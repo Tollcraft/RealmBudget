@@ -7,9 +7,9 @@ Status: all rules are drafts (ROADMAP 1.9). Nothing measured yet.
 
 | Rule | Flag | Fixtures | Measured difference | Status |
 |------|------|----------|---------------------|--------|
-| RB001 | Unbounded loop over stored data | `testdata/lint/rb001` | not measured | draft |
-| RB002 | Large or growing map where avl.Tree is cheaper | `testdata/lint/rb002` | not measured | draft |
-| RB003 | String concatenation inside a loop | `testdata/lint/rb003` | not measured | draft |
-| RB004 | Whole stored collection scanned before filtering | `testdata/lint/rb004` | not measured | draft |
-| RB005 | State written before validation | `testdata/lint/rb005` | not measured | draft |
-| RB006 | Repeated reads of the same stored value (P2) | `testdata/lint/rb006` | not measured | draft, cut first |
+| RB001 | `for range` over a package-level collection with no bound or pagination | `testdata/lint/rb001` | not measured | draft |
+| RB002 | package-level `map` used as persistent state | `testdata/lint/rb002` | not measured | draft |
+| RB003 | string concatenation with `+=` inside a loop | `testdata/lint/rb003` | not measured | draft |
+| RB004 | `append` to a package-level slice with no length cap | `testdata/lint/rb004` | not measured | draft |
+| RB005 | `Render` that iterates a whole collection with no paging | `testdata/lint/rb005` | not measured | draft |
+| RB006 | nested loops that both range over state (P2) | `testdata/lint/rb006` | not measured | draft, cut first |

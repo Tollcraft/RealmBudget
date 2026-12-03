@@ -1,18 +1,16 @@
 // Package report holds the canonical report model, its JSON form, its hash and
 // its Markdown rendering.
 //
-// Reported numbers must be byte identical for the same inputs
-// (ARCHITECTURE_ESSENTIALS.md section 4), so the model deliberately has no
-// timestamps and no map fields.
+// The JSON shape follows ARCHITECTURE section 4.2. The hashed form has no
+// timestamp, so the same inputs give the same bytes and the same hash.
 package report
 
 import (
-	"encoding/json"
 	"errors"
 )
 
-// Schema identifies the report format. Bump it on breaking changes.
-const Schema = "realmbudget/v1"
+// Schema is the report format version.
+const Schema = 1
 
 // HashPrefix marks the digest algorithm used in Report.Hash.
 const HashPrefix = "sha256:"
@@ -20,10 +18,10 @@ const HashPrefix = "sha256:"
 // ErrNotImplemented marks scaffolding that later roadmap tasks replace.
 var ErrNotImplemented = errors.New("report: not implemented yet (ROADMAP 1.6)")
 
-// Status is the outcome of comparing one function against its budget.
+// Status is the outcome of comparing one call against its budget.
 type Status string
 
-// Statuses recorded per function. The same strings travel on chain (D3).
+// Statuses recorded per call. The same strings travel on chain (D3).
 const (
 	StatusPass       Status = "pass"
 	StatusOver       Status = "over"
@@ -33,59 +31,49 @@ const (
 
 // Report is the artifact written by measure and read by check and publish.
 type Report struct {
-	Schema    string     `json:"schema"`
-	Realm     Realm      `json:"realm"`
-	Source    Source     `json:"source"`
-	Tool      Tool       `json:"tool"`
-	Functions []Function `json:"functions"`
-	// Hash is the digest of the report with this field empty.
-	Hash string `json:"hash,omitempty"`
+	Schema      int    `json:"schema"`
+	ToolVersion string `json:"tool_version"`
+	Source      string `json:"source"`
+	Realm       string `json:"realm"`
+	Calls       []Call `json:"calls"`
+	Lint        Lint   `json:"lint"`
+	Hash        string `json:"hash,omitempty"`
 }
 
-// Realm identifies what was measured.
-type Realm struct {
-	Path       string `json:"path"`
-	Name       string `json:"name"`
-	PackageDir string `json:"package_dir,omitempty"`
+// Call is one measured scenario and its budget comparison. MaxGas of 0 means
+// the call had no budget.
+type Call struct {
+	Name   string `json:"name"`
+	Func   string `json:"func"`
+	Gas    int64  `json:"gas"`
+	MaxGas int64  `json:"max_gas"`
+	Status Status `json:"status"`
+	Error  string `json:"error,omitempty"`
 }
 
-// Source records where the numbers came from. Reports are never compared
-// across sources.
-type Source struct {
-	Kind    string `json:"kind"`
-	ChainID string `json:"chain_id"`
-	Remote  string `json:"remote"`
+// Lint counts the findings that went into this report.
+type Lint struct {
+	Errors   int       `json:"errors"`
+	Warnings int       `json:"warnings"`
+	Findings []Finding `json:"findings"`
 }
 
-// Tool records the version of the measuring toolchain.
-type Tool struct {
-	Name    string `json:"name"`
-	Version string `json:"version"`
-	Gno     string `json:"gno,omitempty"`
-}
-
-// Function is one measured function and its budget comparison.
-type Function struct {
-	Name         string `json:"name"`
-	Status       Status `json:"status"`
-	GasUsed      int64  `json:"gas_used"`
-	StorageDelta int64  `json:"storage_delta"`
-	StorageFee   int64  `json:"storage_fee"`
-	// BudgetGas is nil when the function has no budget.
-	BudgetGas *int64 `json:"budget_gas,omitempty"`
-	Error     string `json:"error,omitempty"`
+// Finding is one lint hit carried in the report.
+type Finding struct {
+	Rule    string `json:"rule"`
+	File    string `json:"file"`
+	Line    int    `json:"line"`
+	Message string `json:"message"`
+	Fix     string `json:"fix,omitempty"`
 }
 
 // CanonicalJSON returns the deterministic JSON form of a report with the hash
 // field cleared, so the digest can be computed over the same bytes.
+//
+// TODO(ROADMAP 1.6): sorted keys, fixed number formatting and a trailing
+// newline. The draft below is not canonical yet and must not be hashed.
 func CanonicalJSON(r Report) ([]byte, error) {
-	cleared := r
-	cleared.Hash = ""
-	body, err := json.MarshalIndent(cleared, "", "  ")
-	if err != nil {
-		return nil, err
-	}
-	return append(body, '\n'), nil
+	return nil, ErrNotImplemented
 }
 
 // Hash returns "sha256:" plus the hex digest of CanonicalJSON.

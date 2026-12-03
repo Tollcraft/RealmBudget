@@ -1,45 +1,303 @@
 # ARCHITECTURE: RealmBudget
 
-Status: stub. `ARCHITECTURE_ESSENTIALS.md` holds the decisions that must not be
-broken. This file grows into the full design as sections are needed.
+Version 0.1 | 2026-12-03 | Companion docs: `PRD.md`, `ARCHITECTURE_ESSENTIALS.md` (short form for agents), `project_structure.md`, `ROADMAP.md`
 
-> **ROADMAP RULE (mandatory):** every contribution updates `ROADMAP.md` in the
-> same commit or PR. Changing a decision also updates
-> `ARCHITECTURE_ESSENTIALS.md` and the decision log below.
+> **ROADMAP RULE (mandatory for everyone, human or agent):** every contribution must update `ROADMAP.md` in the same commit or pull request. Tick finished tasks, add any new work you discovered, adjust the progress numbers, and add a line to the progress log. A change without a matching roadmap update is not finished.
 
-## 1. Parts
+Convention: anything about the Gno toolchain or APIs that has not been run and confirmed is marked **[Unverified]** and listed in section 11. Do not build on an unverified item without first checking it.
 
-TODO: wiring, boundaries, and the data flow from config to report to chain.
+---
 
-## 2. Data models in code
+## 1. System overview
 
-The draft models live next to the code that will use them:
+```
+ realm author's repo                          Gno.land testnet (onyx-1)
+ +--------------------+                      +---------------------------+
+ | realm/*.gno        |                      | r/<addr>/budgetboard      |
+ | realmbudget.toml   |                      |   Publish / Render        |
+ +---------+----------+                      |   imports p/.../costreport|
+           |                                 +-------------^-------------+
+           v                                               |
+ +---------------------------------------------+           | gnokey maketx call
+ |  realmbudget CLI (Go)                       |           |
+ |  config -> measure -> check -> report ------+-----------+
+ |         \-> lint -----------/               |
+ +--------------+------------------------------+
+                | os/exec (gnokey, gnodev)
+                v
+        local node (gnodev) or testnet RPC
+```
 
-| Model | File |
-|-------|------|
-| Config, Scenario, Budget | `internal/config/config.go` |
-| Command, Output, Runner | `internal/exec/runner.go` |
-| Call, Measurement, Source | `internal/measure/measure.go` |
-| Report, Function, Status | `internal/report/model.go` |
-| Finding, Rule, Engine | `internal/lint/engine.go` |
-| Request, Plan | `internal/publish/publish.go` |
-| Entry, FuncCost (on chain) | `gno/p/costreport/costreport.gno` |
-| Board state and entry | `gno/r/budgetboard/budgetboard.gno` |
+Three deployable parts:
+- **CLI** (Go, runs on the author's machine or in CI).
+- **Package** `p/<addr>/costreport` (Gno): report types, parsing, validation.
+- **Realm** `r/<addr>/budgetboard` (Gno): stores published summaries and renders them.
 
-## 3. Decision log
+The CLI never holds private keys. It shells out to `gnokey`, which owns key storage.
 
-| ID | Decision | Status |
-|----|----------|--------|
-| D1 | Measure with `gnokey maketx call -simulate only` | proposed, not run |
-| D2 | Parse with `go/parser` | proposed, not run |
-| D3 | On chain: per-function numbers and hash only | accepted |
-| D4 | Self-reported, attributed, verifiable, no admin | accepted |
-| D5 | Latest entry only, keyed realm path and publisher | accepted |
-| D6 | Delimited wire format, not JSON | accepted |
-| D7 | Budgets belong to scenarios, not functions | accepted |
-| D8 | No lint rule without a measured fixture | accepted |
-| D9 | The CLI never touches private keys | accepted |
+## 2. Tech stack
 
-## 4. Open assumptions
+| Layer | Choice | Reason |
+|-------|--------|--------|
+| CLI language | Go 1.24+ [Unverified minimum; one participant repo states it] | Gno is Go-like; same toolchain; single static binary. |
+| Source parsing | Go standard library `go/parser`, `go/ast` | No heavy dependency. Fallback: gnovm's own parser. |
+| Config | TOML via `github.com/pelletier/go-toml/v2` | Human-editable, comments allowed. |
+| CLI framework | Standard library `flag` with subcommand dispatch | Fewer dependencies; five commands do not need cobra. |
+| Gno code | Gno realm and package | Required by the hackathon. |
+| Ordered storage in the realm | `avl.Tree` from `gno.land/p/nt/avl/v0` | Avoids unbounded cost on writes. |
+| Test (Go) | `go test`, golden files, recorded fixtures | Deterministic, no network. |
+| Test (Gno) | `gno test`, `_test.gno` and `_filetest.gno` | Native. |
+| CI | GitHub Actions | Lives next to the repo. |
+| Deploy | `gnokey maketx addpkg` via `scripts/deploy.sh` | One command from empty chain to working board. |
 
-See `docs/assumptions.md`. Nothing has been run on this machine yet.
+New dependencies need an entry in the decision log (section 12).
+
+## 3. Component design
+
+### 3.1 `internal/config`
+Loads and validates `realmbudget.toml`. Returns typed errors that name the field. No defaults that hide mistakes: if `max_gas` is missing, the call has no budget and is reported as "unbudgeted", never as passing.
+
+### 3.2 `internal/exec`
+Thin wrapper around `os/exec` behind an interface so tests inject recorded output. Every external command has a timeout and returns stdout, stderr, and exit code separately.
+
+### 3.3 `internal/measure`
+```go
+type Source interface {
+    Name() string                                   // "gnodev", "onyx-1"
+    Measure(ctx context.Context, c Call) (Result, error)
+}
+```
+One implementation ships (see decision D1). The interface exists so tests can fake it, not so we can build several sources.
+
+### 3.4 `internal/lint`
+```go
+type Rule interface {
+    ID() string
+    Run(fset *token.FileSet, f *ast.File) []Finding
+}
+```
+Rules are pure functions of the syntax tree. Findings are sorted by file, line, rule ID so output is deterministic. Test files (`*_test.gno`, `*_filetest.gno`) are skipped.
+
+Initial rules. Each ships only with a fixture pair and a measured gas difference recorded in `docs/lint-rules.md`. A rule without a measurement is deleted, not kept as a guess.
+
+| ID | Pattern | Why it matters (to be confirmed by measurement) |
+|----|---------|-------------------------------------------------|
+| RB001 | `for range` over a package-level collection with no bound or pagination | Docs say each iterator step over stored data costs gas and advise bounded, paginated loops. [Documented] |
+| RB002 | Package-level `map` used as persistent state | Docs advise tree-backed indexes for large or growing data. Map iteration order is insertion order, so this is a cost flag, not a correctness one. Confirm by measurement. |
+| RB003 | String concatenation with `+=` inside a loop | Repeated allocation. |
+| RB004 | `append` to a package-level slice with no length cap | Unbounded growth. |
+| RB005 | `Render` that iterates a whole collection with no paging | Render cost grows until it fails. |
+| RB006 | Nested loops that both range over state | Quadratic cost. |
+
+### 3.5 `internal/report`
+Builds the report from measurements and findings, marshals canonical JSON (sorted keys, no timestamp inside the hashed section), computes SHA-256, and renders Markdown.
+
+### 3.6 `internal/publish`
+Builds the `gnokey maketx call` invocation for `Publish`, runs it through `internal/exec`, and surfaces the transaction result. It validates sizes locally with the same limits the realm enforces.
+
+### 3.7 `p/<addr>/costreport` (Gno)
+Pure package, no state. Contains `FuncCost`, `Summary`, `ParseFuncs(string)`, and `Validate(Summary)`. Everything the realm accepts is checked here, so the realm itself stays small and the validation can be reused by other realms.
+
+### 3.8 `r/<addr>/budgetboard` (Gno)
+Holds state and authentication. Public functions: `Publish`, `Render`. `Retract` is deliberately not in the first version.
+
+## 4. Data models
+
+### 4.1 Budget file (`realmbudget.toml`)
+```toml
+[realm]
+path = "gno.land/r/<addr>/counter"   # path under test
+dir  = "./realm"                      # source directory for lint
+
+[node]
+source   = "gnodev"                   # or "testnet"
+remote   = "127.0.0.1:26657"
+chain_id = "dev"
+key      = "mykey"                    # gnokey key name, never a secret
+
+[[call]]
+name    = "Increment"                 # scenario name, unique
+func    = "Increment"                 # realm function
+args    = []
+send    = ""                          # coins to attach, optional
+max_gas = 150000                      # omit for "unbudgeted"
+setup   = []                          # names of earlier calls to run first
+
+[lint]
+fail_on = "error"                     # "error" or "warn" or "never"
+```
+
+### 4.2 Report (JSON, off-chain)
+```json
+{
+  "schema": 1,
+  "tool_version": "0.1.0",
+  "source": "gnodev",
+  "realm": "gno.land/r/<addr>/counter",
+  "calls": [
+    {"name": "Increment", "func": "Increment", "gas": 98123,
+     "max_gas": 150000, "status": "pass"}
+  ],
+  "lint": {"errors": 0, "warnings": 2, "findings": []},
+  "hash": "sha256:<hex of everything above this line, canonical form>"
+}
+```
+`status` is one of `pass`, `over`, `unbudgeted`, `failed` (the call itself panicked).
+
+### 4.3 On-chain entry (Gno)
+```go
+type FuncCost struct {
+    Name   string
+    Gas    int64
+    Max    int64  // 0 means unbudgeted
+    Status string // "pass" | "over" | "unbudgeted" | "failed"
+}
+
+type Entry struct {
+    Realm       string
+    Publisher   address
+    ToolVersion string
+    Source      string
+    Funcs       []FuncCost // capped at 64
+    LintErrors  int
+    LintWarns   int
+    ReportHash  string
+    Height      int64
+}
+```
+Storage: one `avl.Tree` keyed by `realmPath + "|" + publisherAddress`. Latest entry wins; no history. `realmPath` must not contain `|`.
+
+### 4.4 Wire format for `Publish`
+Arguments are plain strings, not JSON, so the realm needs no JSON dependency:
+
+```
+Publish(cur realm, realmPath, toolVersion, source, funcs string,
+        lintErrors, lintWarns int, reportHash string) string
+```
+`funcs` is `Name:gas:max:status;Name:gas:max:status`. The parser lives in `costreport` and rejects anything malformed. [Signature style `cur realm` is documented; the caller address comes from `chain/runtime/unsafe` (`PreviousRealm().Address()` or `OriginCaller()`). Run the two-key test (ROADMAP 2.8) before relying on either.]
+
+## 5. Key decisions
+
+**D1. Measurement source.** Run each measured call with `gnokey maketx call ... -simulate only` and parse `GAS USED`, `STORAGE DELTA`, and `STORAGE FEE` from the printed receipt. The docs describe this mode as not executing on chain and not advancing the account sequence, and state that the same transaction on the same state uses the same gas every time. Setup calls that must change state run as real transactions on a local `gnodev` only, never on the testnet. Rejected: parsing `gno test` metrics (not documented), and embedding the Gno VM as a library (heavy dependency, version churn). Still to confirm by running (ROADMAP 0.5): `-simulate only` on `maketx call` (the docs show it for `addpkg`), three identical runs, and the gap between `gnodev` and the testnet. If it fails, see the fallback in section 9.
+
+**D2. Parser.** `go/parser` first. Switch to gnovm's parser only if spike S2 shows real realms fail to parse.
+
+**D3. What goes on chain.** Per-function numbers and a hash, not the full report. Chain storage is paid for and bounded; the full report lives in the author's repo, and the hash lets anyone check it.
+
+**D4. Trust model.** Entries are self-reported and attributed to the publisher address. The board makes no claim of verification. Anyone can re-run the CLI and compare against the stored hash. No admin, no authority.
+
+**D5. Latest only.** No history of reports in the realm. History is the author's git log.
+
+**D6. Wire format.** Delimited strings over JSON, to avoid a JSON dependency on chain.
+
+**D7. Budgets are per scenario.** Cost depends on arguments and state, so the unit is a named call, not a function.
+
+**D8. Lint rules require evidence.** No rule ships without a measured fixture.
+
+**D9. No key handling.** The CLI delegates signing to `gnokey`.
+
+## 6. Realm behaviour and limits
+
+- `Publish` is a crossing function; the caller address becomes `Publisher`.
+- Limits enforced in `costreport.Validate`: realm path must start with `gno.land/r/` and be at most 200 bytes; at most 64 functions; function names at most 64 bytes using `[A-Za-z0-9_]`; gas values non-negative; status from the fixed set; hash must be `sha256:` plus 64 hex characters.
+- All loops in the realm are bounded by these limits.
+- `Render` paths: `""` (board: realms, latest status, publisher), `realm/<path>` (detail), `about`. Every user-supplied string is escaped before output. Use the community sanitizer package if one exists at a stable path [Unverified; one entry's README references `gno.land/p/nt/markdown/sanitize/v0`], otherwise write a small escaper in `costreport` and test it.
+- The board pages are paginated at 20 entries.
+
+## 7. CLI contract
+
+| Command | Purpose | Exit codes |
+|---------|---------|-----------|
+| `realmbudget init` | Write a starter `realmbudget.toml`. | 0 or 2 |
+| `realmbudget lint [dir]` | Run lint rules. | 0, 1 findings at or above `fail_on`, 2 config |
+| `realmbudget measure` | Run scenarios, write report. | 0, 3 environment failure |
+| `realmbudget check` | measure plus compare plus lint. | 0, 1, 2, 3 |
+| `realmbudget publish` | Send summary to the board. | 0, 2, 3 |
+| `realmbudget version` | Print version and detected toolchain versions. | 0 |
+
+Global flags: `--config`, `--format text|json|markdown`, `--timeout`, `--verbose`. Human messages go to stderr; only the requested format goes to stdout.
+
+## 8. Error handling and determinism
+
+- Errors wrap with context (`fmt.Errorf("measure %q: %w", name, err)`); no panics outside `main`.
+- No global mutable state; clock and exec are injected.
+- Report JSON is canonical: sorted keys, fixed number formatting, UTF-8, trailing newline.
+- A call that panics on chain is recorded as `failed` with the gas it consumed if available, never silently dropped.
+
+## 9. Fallback if D1 fails
+
+If gas cannot be read per call by any available method by 2026-12-05 EOD:
+1. Keep the lint engine and registry.
+2. Replace "measure" with "declare": the author supplies observed gas numbers manually or from a transaction receipt, and `check` compares those. This is weaker and must be described honestly in the README.
+3. Reconsider the project: a linter plus registry is a thin entry. Write down in `ROADMAP.md` whether to continue or switch idea.
+
+## 10. Testing strategy
+
+- **Go unit tests:** config validation, report canonicalisation, lint rules (golden files), exit codes.
+- **Fixtures:** recorded `gnokey` and `gnodev` output in `testdata/`; the measurement parser is tested against them, so drift is visible as a failing test after a re-record.
+- **Gno tests:** `costreport` parsing and validation including malformed and hostile input; `budgetboard` publish, overwrite, size limits, render escaping.
+- **End to end:** `scripts/demo.sh` runs init, measure, check, publish against local `gnodev`; a manual run against the testnet before submission.
+- A deliberate "bad" sample realm and a "good" version prove the tool catches regressions.
+
+## 11. Assumptions register
+
+Status key: **Documented** means confirmed in the official docs on 2026-12-03 but not yet run on our machine. **Run** means we executed it and recorded the output in `docs/assumptions.md`. Nothing is marked Run yet.
+
+| ID | Assumption | Status |
+|----|-----------|--------|
+| A1 | Gas used per call is readable from outside the node. | Documented: `gnokey maketx call` prints `GAS USED`, `STORAGE DELTA`, `STORAGE FEE` |
+| A2 | `-simulate only` reports gas without executing on chain or advancing the account sequence. | Documented for `addpkg`; assumed for `maketx call`. Confirm by running. |
+| A3 | `gnodev` gas matches the testnet closely enough for regression use. | Unverified. Docs say the same transaction on the same state uses the same gas, which says nothing about parity across chains. |
+| A4 | Real `.gno` files parse with `go/parser`. | Unverified |
+| A5 | Crossing functions are `func F(cur realm, ...)` or `func F(_ realm, ...)`; tests call `F(cross(cur), ...)`. | Documented |
+| A6 | `avl` is `gno.land/p/nt/avl/v0`; sequential IDs via `gno.land/p/nt/seqid/v0`. | Documented |
+| A7 | `gno test` prints gas metrics. | Unverified; no longer needed |
+| A8 | `Render(path string) string` returns Markdown; `gnokey query vm/qrender` reads it with no gas. | Documented |
+| A9 | Top-level realm variables persist; storage is billed as a deposit of 100ugnot per byte, reported as `STORAGE DELTA` and `STORAGE FEE`. | Documented |
+| A10 | Caller and chain info: `chain/runtime/unsafe` has `OriginCaller()` and `PreviousRealm()`; `chain/runtime` has `ChainID()` and `ChainHeight()`; tests use `testing.SetOriginCaller`, `testing.NewUserRealm`, `testing.SetRealm`. | Documented |
+| A11 | Testnet: chain ID `onyx-1`, RPC `https://rpc.onyx.testnets.gno.land:443`. The docs also describe a `latest` endpoint and say the chain ID changes with each testnet. | Documented; recheck the networks page at deploy time |
+| A12 | No equivalent cost-regression tool exists. | Unverified. `gno lint` exists but checks common mistakes, not cost. |
+| A13 | Module file is `gnomod.toml` with `module = "<path>"` and `gno = "0.9"`; created by `gno mod init <path>`. | Documented |
+| A14 | Install: one-line installer, binaries in `$HOME/.gno/bin`; Linux and macOS only, WSL on Windows. | Documented |
+| A15 | Deploy with `gnokey maketx addpkg -pkgpath -pkgdir -gas-fee -gas-wanted -chainid -remote <key>`; faucet at `faucet.gno.land`; own namespace is `gno.land/r/<g1-address>/...`; optional `-max-deposit`. | Documented |
+| A16 | `gno fmt`, `gno lint`, `gno test ./...` and `gnodev .` (local chain, gnoweb on port 8888) exist. | Documented |
+
+Evidence and sources: `docs/assumptions.md`. Resolve the remaining rows there with the command you ran and its output.
+
+## 12. Decision log
+
+| Date | Decision | By |
+|------|----------|----|
+| 2026-12-03 | Initial decisions D1 to D9 proposed. D1 open pending spike. | draft |
+| 2026-12-03 | D1 refined: measure with `-simulate only`; state-changing setup only on local `gnodev`. Docs verification recorded in `docs/assumptions.md`. | agent |
+
+Add a row for every new dependency or changed decision, and update `ARCHITECTURE_ESSENTIALS.md` in the same change.
+
+## 13. Hard questions
+
+### What would break?
+1. **D1.** Everything measurement-related. Mitigation: spike first, gate G1, section 9 fallback.
+2. **Chain-side limits.** Our `Publish` could itself exceed gas or storage limits with 64 functions. Measure it with RealmBudget and set the cap from evidence.
+3. **Hash mismatch.** If canonicalisation differs between runs or operating systems, the hash is useless. Golden tests on Linux and macOS.
+4. **Realm upgrade story.** Gno realms are hard to change once deployed. If the wire format changes after launch, old entries and new clients disagree. Version the wire format in the first argument or accept that a redeploy is the upgrade path.
+5. **Resource exhaustion on `Render`.** Paginate and bound everything.
+6. **Authentication confusion.** If the caller identity API differs from what we expect, `Publisher` could be wrong or empty. Test with two different keys.
+
+### What edge cases are we missing?
+- Calls with attached coins, different callers, or multi-step setup.
+- Different gas for the first call (cold) and later calls (warm).
+- The same function measured with different arguments.
+- Negative or overflow gas values from a malicious publisher.
+- Publishing for a realm path that does not exist on chain.
+- Unicode, newline, or delimiter characters in names and strings.
+- Chain halted or RPC slow: timeouts and retries.
+- Clock or block height unavailable.
+- Two entries from the same publisher in the same block.
+- Lint false positives on bounded loops that look unbounded.
+
+### What is overengineered?
+- Section 3.3's interface for one implementation: keep it only because tests need the seam.
+- A per-publisher keyspace in the registry; one entry per realm would be simpler, but it removes the ability to compare two people's measurements. Keep unless time is tight.
+- Schema versioning and canonical hashing: valuable only if people verify. If nobody does, it is ceremony. Keep the hash; skip everything beyond it.
+- Six lint rules: ship five, drop RB006 first.
+- CLI `--format markdown` for every command: only `check` and `measure` need it.

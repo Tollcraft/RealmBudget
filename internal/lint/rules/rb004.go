@@ -1,20 +1,22 @@
 package rules
 
-import "github.com/Tollcraft/RealmBudget/internal/lint"
+import (
+	"go/ast"
+	"go/token"
 
-// RB004 flags a stored collection that is read in full and then filtered in
-// memory, where a narrower query or an index would cost less.
+	"github.com/Tollcraft/RealmBudget/internal/lint"
+)
+
+// RB004 flags append to a package-level slice with no length cap. The slice grows
+// without bound and every later render pays for it.
 //
-// TODO(ROADMAP 1.9): implement and measure.
+// TODO(ROADMAP 1.9): implement, measure, and add fixtures.
 type RB004 struct{}
 
 // ID returns the rule code.
 func (RB004) ID() string { return "RB004" }
 
-// Description returns the one line rule summary.
-func (RB004) Description() string {
-	return "whole stored collection scanned before filtering"
+// Run reports uncapped appends. Draft: always returns nil.
+func (RB004) Run(fset *token.FileSet, f *ast.File) []lint.Finding {
+	return nil
 }
-
-// Check reports full scans. Draft: always returns nil.
-func (RB004) Check(file lint.File) []lint.Finding { return nil }
