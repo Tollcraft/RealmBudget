@@ -174,6 +174,7 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-03 | Checked docs.gno.land. gno.sh is an unrelated product (GNO knowledge workspace) and was discarded as a source. Verified in docs: gas and storage in tx receipts, `-simulate only`, crossing syntax, avl path, caller API, deploy flow. Split 0.7 into 0.7a (done) and 0.7b. Narrowed 0.5 from 4h to 2.5h. Added `docs/assumptions.md`. Nothing run yet. | agent |
 | 2026-12-03 | Doc set committed to `Tollcraft/RealmBudget` `main`. Added `PRD.md` and `ARCHITECTURE.md` stubs the other docs already referenced, moved `assumptions.md` to `docs/` as `project_structure.md` says. Task 0.1 ticked. | agent |
 | 2026-12-03 | Added task 0.12 to the roadmap for the scaffold work and started it: Go module, `.gitignore`, CLI entrypoint with flag dispatch and exit codes, and the `internal/` package skeletons with their data models. `go build ./...` and `go vet ./...` pass. | agent |
+| 2026-12-03 | Added the Gno skeletons: `gno/p/costreport` with the wire types and `gno/r/budgetboard` with the board state and Render stub, both with `gnomod.toml` placeholders and test files that skip. Nothing compiled or run yet; the Gno details are marked [Unverified]. | agent |
 
 ## How to update this file
 

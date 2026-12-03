@@ -1,0 +1,4 @@
+# Deployer address is substituted by scripts/deploy.sh (ROADMAP 2.5).
+# TODO(ROADMAP 2.1): confirm local module resolution before this path is real.
+module = "gno.land/p/<DEPLOYER_ADDR>/costreport"
+gno = "0.9"

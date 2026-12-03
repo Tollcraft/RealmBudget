@@ -1,0 +1,7 @@
+# Deployer address is substituted by scripts/deploy.sh (ROADMAP 2.5).
+# TODO(ROADMAP 2.1): confirm the p/costreport import resolves locally and on chain.
+module = "gno.land/r/<DEPLOYER_ADDR>/budgetboard"
+gno = "0.9"
+
+[dependencies]
+# costreport is deployed first; the exact require line is [Unverified].
