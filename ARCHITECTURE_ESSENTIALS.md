@@ -29,7 +29,7 @@ Outline of the decisions that must not be broken. Read this first. Open `ARCHITE
 - D7 Budgets belong to named scenarios, not functions.
 - D8 A lint rule ships only with a measured fixture.
 - D9 CLI never touches private keys; `gnokey` signs.
-- D10 TOML parsing uses `github.com/BurntSushi/toml` (owner approved), not the pelletier parser named in the original stack table.
+- D10 TOML parsing uses `github.com/pelletier/go-toml/v2` v2.4.3, the library the stack table names.
 
 ## 4. Invariants
 - Same inputs give a byte-identical report.

@@ -6,12 +6,14 @@
 package config
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"regexp"
 	"strings"
 
-	"github.com/BurntSushi/toml"
+	"github.com/pelletier/go-toml/v2"
 )
 
 // Limits from ARCHITECTURE section 6 that the config can check locally.
@@ -103,21 +105,26 @@ func Load(path string) (*Config, error) {
 // unknown keys, so a typo is an error rather than a silently ignored line.
 func Decode(data []byte) (*Config, error) {
 	var cfg Config
-	md, err := toml.Decode(string(data), &cfg)
-	if err != nil {
-		// Syntax errors carry a position. Type errors are plain errors in the
-		// TOML library, so they are reported without a line here.
-		if parseErr, ok := err.(toml.ParseError); ok {
+	decoder := toml.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&cfg); err != nil {
+		var strict *toml.StrictMissingError
+		if errors.As(err, &strict) && len(strict.Errors) > 0 {
+			return nil, &ValidationError{
+				Field:  strings.Join(strict.Errors[0].Key(), "."),
+				Reason: "unknown field",
+			}
+		}
+		var decodeErr *toml.DecodeError
+		if errors.As(err, &decodeErr) {
+			line, column := decodeErr.Position()
 			return nil, &SyntaxError{
-				Line:   parseErr.Position.Line,
-				Column: parseErr.Position.Col,
-				Reason: parseErr.Message,
+				Line:   line,
+				Column: column,
+				Reason: fmt.Sprintf("%s: %s", decodeErr.Key(), decodeErr.Error()),
 			}
 		}
 		return nil, &SyntaxError{Reason: err.Error()}
-	}
-	if undecoded := md.Undecoded(); len(undecoded) > 0 {
-		return nil, &ValidationError{Field: undecoded[0].String(), Reason: "unknown field"}
 	}
 	if err := cfg.Validate(); err != nil {
 		return nil, err

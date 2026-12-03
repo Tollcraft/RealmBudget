@@ -55,7 +55,7 @@ Facts learned while running, all to be relied on only for this version:
 - `gnodev` has no version flag (`flag provided but not defined: -version`). `scripts/check-env.sh` reports presence only.
 - `gno test` passes on a stub file that only calls `t.Skip`. A green test run does not mean the drafts do anything yet.
 - `go build` and `go test` pass with Go 1.23.4. ARCHITECTURE section 2 states 1.24+ as an [Unverified] minimum; it was not needed for any code so far.
-- The config loader was tested against `github.com/BurntSushi/toml` v1.6.0. Its decode errors are plain errors, not `ParseError`, so a type mismatch is reported without a line number; syntax errors do carry line and column.
+- The config loader was tested against `github.com/pelletier/go-toml/v2` v2.4.3. Unknown keys come back as `*toml.StrictMissingError`, and parse and type errors as `*toml.DecodeError` with `Key()` and `Position()`. A short attempt with BurntSushi/toml was reverted because the stack table names pelletier.
 - A top-level `var entries = map[string]Entry{}` and a `Publish(cur realm, ...)` signature compile in v1.8.1. That does not prove persistence or caller identity on chain; A9 and A10 are still unverified.
 
 ## Unverified (must be run or searched)
