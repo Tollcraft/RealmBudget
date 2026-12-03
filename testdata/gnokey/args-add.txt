@@ -1,0 +1,16 @@
+# Recorded with gno, gnokey v1.8.1 on 2026-12-03 from gnodev.
+Enter password.
+(5 int)
+
+
+OK!
+GAS WANTED: 1000000000
+GAS USED:   1687932
+HEIGHT:     0
+STORAGE DELTA:  10 bytes
+STORAGE FEE:    1000ugnot
+TOTAL TX COST:  1001000ugnot
+EVENTS:     [{"bytes_delta":10,"fee_delta":{"denom":"ugnot","amount":1000},"pkg_path":"gno.land/r/myname/myrealm"}]
+INFO:       estimated gas usage: 1687932 (suggested, with 5% margin: 1772329), gas fee: 1772ugnot, current gas price: 1ugnot/1000gas
+
+TX HASH:    

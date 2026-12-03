@@ -1,0 +1,30 @@
+# Recorded with gno, gnokey v1.8.1 on 2026-12-03 from gnodev.
+Enter password.
+GAS WANTED: 1000000000
+GAS USED:   1967213
+HEIGHT:     0
+EVENTS:     []
+INFO:       vm.version=v1.8.1, suggested gas-wanted (gas used + 5%): 2065574
+TX HASH:    
+--= Error =--
+Data: coins were sent but the called function never read them
+Msg Traces:
+    0  /__w/gno/gno/tm2/pkg/errors/errors.go:103 - deliver transaction failed: log:msg:0,success:false,log:--= Error =--
+Data: vm.UnobservedSendError{abciError:vm.abciError{}}
+Msg Traces:
+    0  /__w/gno/gno/gno.land/pkg/sdk/vm/errors.go:121 - 10ugnot sent to gno.land/r/myname/myrealm.Increment, which never read the send-envelope
+Stack Trace:
+    0  /__w/gno/gno/tm2/pkg/errors/errors.go:93
+    1  /__w/gno/gno/gno.land/pkg/sdk/vm/errors.go:121
+    2  /__w/gno/gno/gno.land/pkg/sdk/vm/keeper.go:1486
+    3  /__w/gno/gno/gno.land/pkg/sdk/vm/handler.go:56
+    4  /__w/gno/gno/gno.land/pkg/sdk/vm/handler.go:32
+    5  /__w/gno/gno/tm2/pkg/sdk/baseapp.go:833
+    6  /__w/gno/gno/tm2/pkg/sdk/baseapp.go:1104
+    7  /__w/gno/gno/tm2/pkg/sdk/helpers.go:127
+    8  /__w/gno/gno/tm2/pkg/sdk/baseapp.go:503
+    9  /__w/gno/gno/tm2/pkg/sdk/baseapp.go:466
+   10  /__w/gno/gno/tm2/pkg/bft/abci/client/local_client.go:193
+... 19 more lines elided,events:[]
+--= /Error =--
+

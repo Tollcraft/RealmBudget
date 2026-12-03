@@ -81,6 +81,30 @@ TX HASH:
   for 10 bytes.
 - A failing call was not tried in this spike; that is roadmap 1.5.
 
+## Args and attached coins
+
+`Add(5)` used 1687932 gas on three identical runs, distinct from the 1678077
+of `Increment` with no args. A budget per function cannot work; the named
+scenario is the unit (D7).
+
+`Increment` with `-send 10ugnot` failed with `coins were sent but the called
+function never read them` (`UnobservedSendError`). Simulate only still printed
+`GAS USED 1967213` and `HEIGHT: 0`, and the exit code was 1. A failed call is
+recorded as `failed` with its gas, never dropped.
+
+## Fixtures
+
+Recorded from the runs above, with the tool version in the first line:
+
+| File | Scenario | Gas | Status |
+|------|----------|-----|--------|
+| `testdata/gnokey/increment.txt` | `Increment`, no args | 1678077 | pass |
+| `testdata/gnokey/args-add.txt` | `Add(5)` | 1687932 | pass |
+| `testdata/gnokey/send-failed.txt` | `Increment` with `-send 10ugnot` | 1967213 | failed |
+
+The parser and its tests read these files, so a change in gnokey output shows
+up as a failing test after a re-record.
+
 ## Decision D1
 
 Confirmed for local `gnodev`: gas, storage delta and storage fee per call can be

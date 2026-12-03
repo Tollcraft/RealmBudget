@@ -19,17 +19,11 @@ Not yet fetched: Networks, gnodev, Running and testing Gno code, Storage deposit
 
 | ID | Claim | Where | How to run it |
 |----|-------|-------|---------------|
-| A1 | `gnokey maketx call` prints `GAS USED`, `STORAGE DELTA`, `STORAGE FEE`, `TOTAL TX COST`. | getting-started, gas-fees | Ran 2026-12-03 on `gnodev`: GAS USED 1678077, STORAGE DELTA 10 bytes, STORAGE FEE 1000ugnot, TOTAL TX COST 1001000ugnot. See `docs/spike-measurement.md`. |
 | A5 | Crossing function: `func Increment(_ realm) int`; tests use `func TestX(cur realm, t *testing.T)` and call `Increment(cross(cur))`. | getting-started, stdlibs | `gno test ./...` on the counter. |
 | A6 | `import "gno.land/p/nt/avl/v0"`; `seqid` at `gno.land/p/nt/seqid/v0`; `Tree.Set/Get/Has/Iterate`. | data-structures | Import both in a test package and run `gno test`. |
 | A8 | `Render(path string) string`; read free with `gnokey query vm/qrender -data "<pkgpath>:" -remote <rpc>`. | getting-started | Run the query and confirm no gas is charged. |
-| A9 | Top-level vars persist; deposit is 100ugnot per stored byte; receipt shows `STORAGE DELTA`/`STORAGE FEE`. | getting-started, gas-fees | Ran 2026-12-03: a 10 byte delta cost 1000ugnot, so 100ugnot per byte. Persistence itself is not re-checked. |
 | A10 | `chain/runtime/unsafe`: `OriginCaller()`, `PreviousRealm()`, `CurrentRealm()`, `OriginSend()`. `chain/runtime`: `ChainID()`, `ChainHeight()`, `AssertOriginCall()`. Tests: `testing.SetOriginCaller`, `SetRealm`, `NewUserRealm`, `NewCodeRealm`, `SkipHeights`. | stdlibs | Write a test that publishes under two addresses and check the stored publisher. Decide between `PreviousRealm().Address()` and `OriginCaller()`. |
-| A11 | Networks: local `dev` at `http://localhost:26657`, staging `staging` at `https://rpc.staging.gno.land:443`, testnet `pearl-1` at `https://rpc.pearl.testnets.gno.land:443`, betanet `gnoland1`. The chain ID changes per testnet. | getting-started | Checked 2026-12-03: `onyx-1` in the earlier note was wrong. Recheck the Networks page at deploy time. |
-| A13 | `gno mod init gno.land/r/<name>/<realm>` writes `gnomod.toml` with `module` and `gno = "0.9"`. | getting-started | Run it. |
-| A14 | Installer: `curl -fsSL https://raw.githubusercontent.com/gnolang/gno/master/misc/install.sh \| sh`; binaries in `$HOME/.gno/bin`; Linux and macOS; WSL on Windows. | getting-started | Run it; `gno version && gnokey version && gnodev --help`. |
 | A15 | Deploy: `gnokey maketx addpkg -pkgpath -pkgdir -gas-fee -gas-wanted -chainid -remote <key>`; faucet `faucet.gno.land`; balance via `gnokey query bank/balances/<addr>`; own namespace `gno.land/r/<g1-address>/...`; `-max-deposit`. | getting-started | Deploy the hello realm (ROADMAP 0.4). |
-| A16 | `gno fmt ./...`, `gno lint ./...`, `gno test ./...`, `gnodev .` (gnoweb on `http://localhost:8888`). | getting-started | Run each. |
 
 Useful extra facts from the docs, also to be confirmed by running:
 - Gas is deterministic: the same transaction on the same state uses the same gas. Cost depends on state, so scenarios need a fixed setup.
@@ -50,6 +44,9 @@ Toolchain: Go 1.23.4, and gno, gnokey, gnodev v1.8.1 installed from the precompi
 | A16 | `gno fmt .`, `gno test .` in `gno/p/costreport`, `gno/r/budgetboard`, and both sample realms | `costreport` and `budgetboard` report `ok`; the sample realms report `[no test files]`. `gno fmt .` prints formatted source; it does not rewrite without `-w`. | 2026-12-03 |
 | A2 | `gnokey maketx call ... -simulate only` | `HEIGHT: 0`, empty `TX HASH`, sequence stayed 0, and `qrender` still showed `Count: 0` after three runs. | 2026-12-03 |
 | A17 | `gnokey add` and `gnokey maketx call` with `-insecure-password-stdin` | Both accept a piped passphrase, so key creation and signing work non-interactively. | 2026-12-03 |
+| A1 | `gnokey maketx call` prints `GAS USED`, `STORAGE DELTA`, `STORAGE FEE`, `TOTAL TX COST` | Ran 2026-12-03 on `gnodev`: GAS USED 1678077, STORAGE DELTA 10 bytes, STORAGE FEE 1000ugnot, TOTAL TX COST 1001000ugnot. | 2026-12-03 |
+| A9 | Top-level vars persist; deposit is 100ugnot per stored byte; receipt shows `STORAGE DELTA`/`STORAGE FEE` | Ran 2026-12-03: a 10 byte delta cost 1000ugnot. Persistence itself is not re-checked. | 2026-12-03 |
+| A11 | Networks: local `dev`, staging, testnet `pearl-1` at `https://rpc.pearl.testnets.gno.land:443`, betanet `gnoland1`; the chain ID changes per testnet | Checked 2026-12-03: `onyx-1` in the earlier note was wrong. Recheck the Networks page at deploy time. | 2026-12-03 |
 
 Facts learned while running, all to be relied on only for this version:
 
@@ -58,6 +55,8 @@ Facts learned while running, all to be relied on only for this version:
 - `gno test` passes on a stub file that only calls `t.Skip`. A green test run does not mean the drafts do anything yet.
 - `gnodev` auto-funds every key in the local keybase and needs no faucet, and its key creation works non-interactively with a piped password.
 - A `-simulate only` receipt prints `Enter password.` on stdout, so the parser must ignore that line.
+- Args change the gas: `Add(5)` used 1687932 against 1678077 for `Increment`, on three identical runs. A budget per function cannot work; the scenario is the unit (D7).
+- `-send 10ugnot` to a function that never reads the send envelope fails with `UnobservedSendError`, but simulate only still prints `GAS USED 1967213` and `HEIGHT: 0`, with exit code 1. A failed call must be recorded with its gas.
 - `go build` and `go test` pass with Go 1.23.4. ARCHITECTURE section 2 states 1.24+ as an [Unverified] minimum; it was not needed for any code so far.
 - The config loader was tested against `github.com/pelletier/go-toml/v2` v2.4.3. Unknown keys come back as `*toml.StrictMissingError`, and parse and type errors as `*toml.DecodeError` with `Key()` and `Position()`. A short attempt with BurntSushi/toml was reverted because the stack table names pelletier.
 - A top-level `var entries = map[string]Entry{}` and a `Publish(cur realm, ...)` signature compile in v1.8.1. That does not prove persistence or caller identity on chain; A9 and A10 are still unverified.
@@ -79,3 +78,4 @@ Facts learned while running, all to be relied on only for this version:
 | 2026-12-03 | Created. Docs checked; gno.sh discarded as unrelated. No commands run. |
 | 2026-12-03 | Installed the toolchain and ran fmt and test on the Gno drafts. Added the Run section above, the `GNOROOT` requirement, the gnodev flag finding, and the gnomod `<` rejection. |
 | 2026-12-03 | Ran spike S1a and confirmed D1 and gate G1 for local `gnodev`; A1, A2, A9 and A17 moved to Run. Corrected A11 to the current networks: staging, testnet `pearl-1`, betanet `gnoland1`. Testnet parity (A3) is still unverified. |
+| 2026-12-03 | Ran the args and coins checks and moved A1, A9 and A11 into the Run table, which also removed the duplicate rows (A1, A9, A11, A13, A14 and A16 were listed twice). Added the args and send facts above. |

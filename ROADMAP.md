@@ -12,12 +12,12 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 
 | Phase | Window | P0 done / total | P0 hours | Status |
 |-------|--------|-----------------|----------|--------|
-| 0 Spike and setup | Dec 3 to 5 | 6 / 13 | 14 | In progress |
-| 1 CLI core | Dec 5 to 9 | 1 / 10 | 31.5 | In progress |
+| 0 Spike and setup | Dec 3 to 5 | 7 / 14 | 14.5 | In progress |
+| 1 CLI core | Dec 5 to 9 | 2 / 11 | 31.5 | In progress |
 | 2 On chain | Dec 8 to 12 | 0 / 7 | 20 | Not started |
 | 3 Polish and docs | Dec 12 to 15 | 0 / 6 | 14 | Not started |
 | 4 Submission | Dec 15 to 17 | 0 / 4 | 4 | Not started |
-| **Total** | | **7 / 40** | **83.5** | **17%** |
+| **Total** | | **9 / 42** | **84** | **21%** |
 
 Readiness % = P0 tasks done divided by 38, rounded down. Recompute on every update.
 
@@ -47,6 +47,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [ ] | 0.4 | Deploy a hello realm to onyx-1 with `addpkg`; open it in `gnoweb` | P0 | 1.5 | 0.3 | Public URL renders; steps saved for `deploy.sh` |
 | [x] | 0.5a | **Spike S1a (confirm by running, local):** `gnokey maketx call -simulate only` on `gnodev`; parse `GAS USED`, `STORAGE DELTA`, `STORAGE FEE`; confirm three identical runs; write `docs/spike-measurement.md` | P0 | 2 | 0.4 | Done 2026-12-03: three identical runs, D1 confirmed for local `gnodev` |
 | [ ] | 0.5b | **Spike S1b (testnet parity):** repeat the same call on the current testnet (`pearl-1`) and record the gap to `gnodev` (A3) | P0 | 0.5 | 0.5a, 0.3 | Numbers for both sources in `docs/spike-measurement.md` |
+| [x] | 0.5c | **Spike S1c (restore the check the split dropped):** args and attached coins; two calls with different args and one with `-send` show distinct gas and the correct status | P0 | 0.5 | 0.5a | Done 2026-12-03: `Add(5)` at 1687932 gas differs from `Increment` at 1678077; `-send 10ugnot` to a function that never reads it fails with 1967213 gas recorded |
 | [ ] | 0.6 | **Spike S2:** parse at least 10 real `.gno` files with `go/parser`; record failures | P0 | 2 | 0.2 | Result recorded; D2 confirmed or changed |
 | [x] | 0.7a | Verify A1, A2, A5, A6, A8 to A11, A13 to A16 against docs.gno.land | P0 | 0.5 | none | Done 2026-12-03; see `docs/assumptions.md` |
 | [ ] | 0.7b | Re-verify by running code: crossing signature, avl import, `gnomod.toml`, and caller identity (`PreviousRealm` versus `OriginCaller`) | P0 | 1 | 0.4 | Each row in `docs/assumptions.md` has the command and its output |
@@ -63,7 +64,8 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [ ] | 1.1 | Go module, `cmd/realmbudget`, flag dispatch, exit codes | P0 | 1.5 | G1 | `realmbudget version` runs; exit codes tested |
 | [ ] | 1.2 | `internal/exec` runner with timeouts and a fake for tests | P0 | 1.5 | 1.1 | Tests run with no real tools |
 | [x] | 1.3 | `internal/config`: load and validate TOML, typed errors naming the field | P0 | 2.5 | 1.1 | Done 2026-12-03: 20-case invalid-file table test passes; done ahead of 1.1, the package does not need CLI dispatch |
-| [ ] | 1.4 | `internal/measure`: the D1 source and a parser for its output, tested against recorded fixtures | P0 | 6 | 1.2, 0.5 | Fixtures in `testdata/gnokey`; three live runs give the same number |
+| [x] | 1.4a | `internal/measure`: the D1 source and a parser for its output, tested against recorded fixtures | P0 | 4.5 | 1.2, 0.5 | Done 2026-12-03: source, parser and fixture tests pass against the injected fake runner; setup calls are 1.5 |
+| [ ] | 1.4b | `internal/measure`: run the source through the real OS runner against a live node, end to end | P0 | 1.5 | 1.4a, 1.2 | One real call parses and matches its fixture |
 | [ ] | 1.5 | Setup ordering between calls and handling of panicking calls (`failed` status) | P0 | 2 | 1.4 | A deliberately failing call is reported, not dropped |
 | [ ] | 1.6 | `internal/report`: model, canonical JSON, SHA-256, Markdown, golden tests | P0 | 3 | 1.4 | Byte-identical output on repeat runs |
 | [ ] | 1.7 | `check` command: compare, statuses (`pass`, `over`, `unbudgeted`, `failed`), exit codes | P0 | 2 | 1.3, 1.6 | Sample realm: good passes, bad exits 1 |
@@ -183,6 +185,8 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-03 | Switched the TOML parser for task 1.3 to `github.com/pelletier/go-toml/v2` v2.4.3, the library `ARCHITECTURE.md` section 2 names, and removed BurntSushi/toml. Unknown keys arrive as `*StrictMissingError`; parse and type errors as `*DecodeError` with position. `go test ./internal/config/` passes. | agent |
 | 2026-12-03 | Spike S1a: with gnodev v1.8.1, `gnokey maketx call -simulate only` returned `GAS USED 1678077`, `STORAGE DELTA 10 bytes`, `STORAGE FEE 1000ugnot` and `TOTAL TX COST 1001000ugnot` on three identical runs, with `HEIGHT 0`, an empty `TX HASH` and the sequence unchanged at 0; `qrender` still showed `Count: 0`. D1 is confirmed for local gnodev and gate G1 passed early on the local source. Split 0.5 into 0.5a (done) and 0.5b (testnet parity, needs a funded key). Wrote `docs/spike-measurement.md`. | agent |
 | 2026-12-03 | Corrected assumption A11 from the docs: networks are local `dev`, staging, testnet `pearl-1` at `https://rpc.pearl.testnets.gno.land:443`, and betanet `gnoland1`. The earlier `onyx-1` name was wrong. | agent |
+| 2026-12-03 | Restored the args and attached-coins check that the 0.5 split dropped, as 0.5c, and ticked it: `Add(5)` used 1687932 gas against 1678077 for `Increment`, and `-send 10ugnot` to `Increment` failed with `UnobservedSendError` at 1967213 gas. Removed the duplicate assumption rows (A1, A9, A11, A13, A14 and A16 were listed twice). | agent |
+| 2026-12-03 | Task 1.4a: implemented `internal/measure` `GNOKEYSource` and `ParseOutput`, with fixtures in `testdata/gnokey` (increment, args-add, send-failed) and tests. Setup calls defer to 1.5. Split 1.4 into 1.4a (done against the fake runner) and 1.4b (real runner, depends on 1.2). | agent |
 
 ## How to update this file
 
