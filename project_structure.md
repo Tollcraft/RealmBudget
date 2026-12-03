@@ -1,0 +1,80 @@
+# Project Structure: RealmBudget
+
+> **ROADMAP RULE (mandatory):** every contribution updates `ROADMAP.md` in the same commit or PR (tick tasks, add discovered work, update progress numbers, add a log line). If you add, move, or delete a directory, update this file too.
+
+## Layout
+
+```
+realmbudget/
+├── README.md                    Quickstart, install, demo link (written in Phase 3)
+├── PRD.md                       What and for whom
+├── ARCHITECTURE.md              Full design, data models, decision log
+├── ARCHITECTURE_ESSENTIALS.md   Outline of critical decisions (read first)
+├── AGENTS.md                    Instructions for coding agents
+├── CLAUDE.md                    Claude-specific additions, imports AGENTS.md
+├── ROADMAP.md                   All remaining work; updated on every contribution
+├── project_structure.md         This file
+├── LICENSE                      MIT
+├── go.mod / go.sum
+│
+├── cmd/
+│   └── realmbudget/
+│       └── main.go              Flag parsing and dispatch only
+│
+├── internal/
+│   ├── config/                  TOML load, validation, typed errors
+│   ├── exec/                    External command runner (injectable, timeouts)
+│   ├── measure/                 Source interface and the one real implementation
+│   ├── lint/
+│   │   ├── engine.go            Walks files, runs rules, sorts findings
+│   │   └── rules/               One file per rule: rb001.go ... rb006.go
+│   ├── report/                  Model, canonical JSON, hash, Markdown
+│   └── publish/                 Builds and runs the gnokey call for Publish
+│
+├── gno/
+│   ├── p/
+│   │   └── costreport/          gnomod.toml, costreport.gno, costreport_test.gno
+│   └── r/
+│       └── budgetboard/         gnomod.toml, budgetboard.gno, render.gno, *_test.gno
+│
+├── examples/
+│   ├── sample-realm-bad/        Realm with deliberate cost problems
+│   ├── sample-realm-good/       Same realm, fixed
+│   ├── realmbudget.toml         Working config for the sample
+│   └── ci.yml                   Sample GitHub Actions workflow
+│
+├── testdata/
+│   ├── lint/                    pass/ and fail/ fixtures per rule, plus golden output
+│   ├── gnokey/                  Recorded tool output used by measure tests
+│   └── reports/                 Golden reports
+│
+├── scripts/
+│   ├── deploy.sh                From empty chain to deployed package and realm
+│   ├── demo.sh                  End-to-end run used for the demo video
+│   └── check-env.sh             Prints toolchain versions, fails if missing
+│
+├── docs/
+│   ├── assumptions.md           Every assumption: command run, output, status
+│   ├── spike-measurement.md     Result of spike S1 and decision D1
+│   ├── lint-rules.md            Each rule with measured gas difference
+│   └── demo-script.md           Shot list and narration for the video
+│
+└── .github/
+    └── workflows/ci.yml         vet, go test, gno test
+```
+
+## Placement rules
+
+- New CLI behaviour goes in `internal/<area>`; `cmd/` stays thin.
+- Anything that spawns a process goes through `internal/exec`, nowhere else.
+- One lint rule per file in `internal/lint/rules/`, with fixtures in `testdata/lint/<rule>/pass` and `fail`.
+- Gno code lives only under `gno/`. Gno module paths use the deployer address placeholder `<DEPLOYER_ADDR>` until deploy time; `scripts/deploy.sh` substitutes it.
+- Test fixtures are recorded from real tool output, not typed by hand. Note the tool version in the fixture header.
+- Docs about what we learned go in `docs/`, not in code comments.
+- Do not create new top-level directories without updating this file and the roadmap.
+
+## Hard questions for this layout
+
+- **What would break?** Recorded fixtures go stale when the toolchain updates; `check-env.sh` prints versions so a mismatch is visible.
+- **What edge cases are missing?** Windows path separators in `scripts/`; the Gno workspace needs local module resolution before anything is deployed, so confirm how `gno test` finds `p/costreport` from the realm (ROADMAP 2.1).
+- **What is overengineered?** Six rule files and two sample realms are a lot for 14 days. Cut order: `rb006.go`, `examples/ci.yml`, `docs/demo-script.md` (keep the video, drop the written script).

@@ -1,0 +1,64 @@
+# ARCHITECTURE ESSENTIALS: RealmBudget
+
+Outline of the decisions that must not be broken. Read this first. Open `ARCHITECTURE.md` only for the section you need.
+
+> **ROADMAP RULE (mandatory):** every contribution updates `ROADMAP.md` in the same commit or PR (tick tasks, add discovered work, update progress numbers, add a log line). Changing a decision below also means updating this file and the decision log in `ARCHITECTURE.md`.
+
+## 1. What it is
+- Go CLI + Gno package (`costreport`) + Gno realm (`budgetboard`).
+- Measures gas per scenario call, enforces budgets, lints `.gno` source, publishes summaries on chain.
+
+## 2. Parts and boundaries
+- `cmd/realmbudget`: wiring only, no logic.
+- `internal/config`: TOML load and validation.
+- `internal/exec`: the only place that runs external commands. Injectable.
+- `internal/measure`: one `Source` interface, one implementation.
+- `internal/lint`: pure rules over the syntax tree.
+- `internal/report`: canonical JSON, hash, Markdown.
+- `internal/publish`: builds the `gnokey` call.
+- `gno/p/costreport`: stateless types, parsing, validation.
+- `gno/r/budgetboard`: state, auth, `Render`.
+
+## 3. Decisions (D1 to D9)
+- D1 Measurement: `gnokey maketx call ... -simulate only`, parse `GAS USED`, `STORAGE DELTA`, `STORAGE FEE`. State-changing setup runs only on local `gnodev`. Documented, **not yet run (ROADMAP 0.5)**.
+- D2 Parser: `go/parser`; fall back to gnovm parser only if spike S2 fails.
+- D3 On chain: per-function numbers plus hash, never the full report.
+- D4 Trust: self-reported, attributed to publisher, verifiable by re-running. No admin.
+- D5 Latest entry only, keyed `realmPath|publisherAddr`. No history.
+- D6 Wire format: delimited strings, not JSON.
+- D7 Budgets belong to named scenarios, not functions.
+- D8 A lint rule ships only with a measured fixture.
+- D9 CLI never touches private keys; `gnokey` signs.
+
+## 4. Invariants
+- Same inputs give a byte-identical report.
+- Every loop in the realm is bounded by a validated limit.
+- All user-supplied text is escaped in `Render`.
+- A panicking call is recorded as `failed`, never dropped.
+- Exit codes: 0 pass, 1 budget or lint failure, 2 config error, 3 environment failure.
+- Reports record where they were measured; never compare across sources.
+- Test files are excluded from lint.
+
+## 5. Never do
+- Name anything with the `Gno` prefix or imply an official link.
+- Commit keys, mnemonics, or passphrases.
+- Add a dependency without a decision-log row.
+- Invent Gno APIs: check docs or run it, then record the result in `docs/assumptions.md`.
+- Add a lint rule without a fixture pair and a measurement.
+- Add history, ranking, retract, or a frontend before the minimum winning slice is done.
+
+## 6. Limits enforced on chain
+- Realm path starts with `gno.land/r/`, at most 200 bytes, no `|`.
+- At most 64 functions per entry; names at most 64 bytes, `[A-Za-z0-9_]`.
+- Gas values non-negative; status in `pass|over|unbudgeted|failed`.
+- Hash is `sha256:` plus 64 hex characters.
+- Board paginated at 20.
+
+## 7. Open assumptions that block work
+- Still unverified: A2 simulate-only on `maketx call`, A3 `gnodev` versus testnet gas parity, A4 `.gno` parses with `go/parser`.
+- Documented but not yet run: A1, A5, A6, A10. Full list: `ARCHITECTURE.md` section 11 and `docs/assumptions.md`.
+
+## 8. Hard questions, short form
+- **Breaks:** D1 fails; testnet reset; gas differs between local and testnet; toolchain output changes; fake or spam reports; Render injection.
+- **Missing edge cases:** coins and callers; panicking calls; arguments change cost; cold versus warm calls; hostile numbers on chain; delimiter characters in strings.
+- **Overengineered:** registry history and ranking, pluggable sources, extra lint rules, formatting options beyond `check` and `measure`.

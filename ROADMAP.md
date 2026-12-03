@@ -1,0 +1,185 @@
+# ROADMAP: RealmBudget
+
+Last updated: 2026-12-03 | Submission closes: 2026-12-18 01:00 UTC (02:00 WAT) | Our submit date: 2026-12-16
+
+> **ROADMAP RULE (mandatory for everyone, human or agent):** this file is updated on every contribution, in the same commit or pull request as the change. Tick finished tasks, add newly discovered work, update the progress table, and append a line to the progress log. A change without a roadmap update is not finished. See "How to update this file" at the bottom.
+
+Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submission is accepted on DoraHacks, and the deployment is live and re-verified on the day before the deadline.
+
+---
+
+## 1. Progress snapshot
+
+| Phase | Window | P0 done / total | P0 hours | Status |
+|-------|--------|-----------------|----------|--------|
+| 0 Spike and setup | Dec 3 to 5 | 2 / 11 | 12.5 | In progress |
+| 1 CLI core | Dec 5 to 9 | 0 / 10 | 31.5 | Not started |
+| 2 On chain | Dec 8 to 12 | 0 / 7 | 20 | Not started |
+| 3 Polish and docs | Dec 12 to 15 | 0 / 6 | 14 | Not started |
+| 4 Submission | Dec 15 to 17 | 0 / 4 | 4 | Not started |
+| **Total** | | **2 / 38** | **82** | **5%** |
+
+Readiness % = P0 tasks done divided by 38, rounded down. Recompute on every update.
+
+Effort check: 82 P0 hours across the 13 days from Dec 3 to Dec 16 is about 6.3 hours a day, with no slack for toolchain surprises. If the real pace is lower, use the cut list (section 4) early, not at the end.
+
+## 2. Decision gates
+
+| Gate | Date (end of day) | Question | Pass | Fail |
+|------|-------------------|----------|------|------|
+| G1 | Dec 5 | Can gas be read per call, reproducibly, from a script? (3 identical runs) | Fix D1, go to phase 1 | Use the fallback in `ARCHITECTURE.md` section 9, or switch project. Write the decision here. |
+| G2 | Dec 9 | Does `check` work on the sample realm and do 5 lint rules pass their fixtures? | Phase 2 | Cut P1s, drop to 3 lint rules, extend phase 1 by one day |
+| G3 | Dec 12 | Are package and realm deployed on onyx-1 and does `publish` work end to end? | Phase 3 | Drop `Render` detail page and per-publisher keys; ship list only |
+| G4 | Dec 15 | README and demo video done? | Feature freeze, bug fixes only | Cut to the minimum winning slice and record the video on what works |
+| G5 | Dec 16 | Submitted on DoraHacks? | Verify on Dec 17 | Submit immediately; do not wait for the deadline day |
+
+## 3. Tasks
+
+Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
+
+### Phase 0: Spike and setup (Dec 3 to 5)
+
+| Done | ID | Task | Pri | Est | Depends | Done when |
+|------|----|------|-----|-----|---------|-----------|
+| [x] | 0.1 | Create `Tollcraft/realmbudget`, MIT license, commit this doc set | P0 | 1 | none | Done 2026-12-03: `Tollcraft/RealmBudget` exists, docs are on `main` |
+| [ ] | 0.2 | Install and verify Go, `gno`, `gnokey`, `gnodev` (installer supports Linux and macOS; use WSL on Windows); write `scripts/check-env.sh`; correct the commands in `AGENTS.md` | P0 | 1.5 | 0.1 | Script prints versions; commands in AGENTS.md are real |
+| [ ] | 0.3 | Create a `gnokey` key and fund it from the testnet faucet (onyx-1) | P0 | 0.5 | 0.2 | Balance shown by a query |
+| [ ] | 0.4 | Deploy a hello realm to onyx-1 with `addpkg`; open it in `gnoweb` | P0 | 1.5 | 0.3 | Public URL renders; steps saved for `deploy.sh` |
+| [ ] | 0.5 | **Spike S1 (confirm by running):** `gnokey maketx call -simulate only` on `gnodev` and onyx-1; parse `GAS USED`, `STORAGE DELTA`, `STORAGE FEE`; confirm three identical runs, behaviour with args and attached coins, and the gap between `gnodev` and the testnet; write `docs/spike-measurement.md` | P0 | 2.5 | 0.4 | Document lists each command, its output, the numbers from three runs, and the confirmed D1 |
+| [ ] | 0.6 | **Spike S2:** parse at least 10 real `.gno` files with `go/parser`; record failures | P0 | 2 | 0.2 | Result recorded; D2 confirmed or changed |
+| [x] | 0.7a | Verify A1, A2, A5, A6, A8 to A11, A13 to A16 against docs.gno.land | P0 | 0.5 | none | Done 2026-12-03; see `docs/assumptions.md` |
+| [ ] | 0.7b | Re-verify by running code: crossing signature, avl import, `gnomod.toml`, and caller identity (`PreviousRealm` versus `OriginCaller`) | P0 | 1 | 0.4 | Each row in `docs/assumptions.md` has the command and its output |
+| [ ] | 0.8 | Competitive check: `awesome-gno`, Discord, other DoraHacks entries; is there already a gas or cost tool? | P0 | 1 | none | Findings written in `docs/assumptions.md` (A12) |
+| [ ] | 0.9 | Ask in the builders Discord channel: is AI-assisted code acceptable, any issue with a pre-existing org hosting the repo, any issue with the name `realmbudget` | P0 | 0.5 | none | Answers recorded here |
+| [ ] | 0.10 | Read Drips and SCF terms for overlap with a hackathon-funded project | P1 | 0.5 | none | Result recorded |
+| [ ] | 0.11 | **Gate G1** | P0 | 0.5 | 0.5, 0.6, 0.7b, 0.8 | Decision and date written in the progress log |
+
+### Phase 1: CLI core (Dec 5 to 9)
+
+| Done | ID | Task | Pri | Est | Depends | Done when |
+|------|----|------|-----|-----|---------|-----------|
+| [ ] | 1.1 | Go module, `cmd/realmbudget`, flag dispatch, exit codes | P0 | 1.5 | G1 | `realmbudget version` runs; exit codes tested |
+| [ ] | 1.2 | `internal/exec` runner with timeouts and a fake for tests | P0 | 1.5 | 1.1 | Tests run with no real tools |
+| [ ] | 1.3 | `internal/config`: load and validate TOML, typed errors naming the field | P0 | 2.5 | 1.1 | Invalid-file table test passes |
+| [ ] | 1.4 | `internal/measure`: the D1 source and a parser for its output, tested against recorded fixtures | P0 | 6 | 1.2, 0.5 | Fixtures in `testdata/gnokey`; three live runs give the same number |
+| [ ] | 1.5 | Setup ordering between calls and handling of panicking calls (`failed` status) | P0 | 2 | 1.4 | A deliberately failing call is reported, not dropped |
+| [ ] | 1.6 | `internal/report`: model, canonical JSON, SHA-256, Markdown, golden tests | P0 | 3 | 1.4 | Byte-identical output on repeat runs |
+| [ ] | 1.7 | `check` command: compare, statuses (`pass`, `over`, `unbudgeted`, `failed`), exit codes | P0 | 2 | 1.3, 1.6 | Sample realm: good passes, bad exits 1 |
+| [ ] | 1.8 | `internal/lint` engine: file walk, skip test files, sorted findings | P0 | 2.5 | 0.6 | Engine runs a dummy rule over the sample |
+| [ ] | 1.9 | Rules RB001 to RB005, each with pass and fail fixtures and a measured gas difference in `docs/lint-rules.md` | P0 | 8 | 1.8, 1.4 | A rule with no measurement is deleted |
+| [ ] | 1.10 | Rule RB006 | P2 | 1.5 | 1.9 | Same standard as 1.9 |
+| [ ] | 1.11 | `examples/sample-realm-bad` and `sample-realm-good` with a working `realmbudget.toml` | P0 | 2.5 | 1.4 | The bad one trips a budget and lint; the good one passes |
+| [ ] | 1.12 | `init` command | P1 | 1 | 1.3 | Generates a config that validates |
+| [ ] | 1.13 | `--format json` on every command | P1 | 1 | 1.6 | Output validates against the schema |
+
+### Phase 2: On chain (Dec 8 to 12)
+
+| Done | ID | Task | Pri | Est | Depends | Done when |
+|------|----|------|-----|-----|---------|-----------|
+| [ ] | 2.1 | Confirm local module resolution so the realm imports `costreport` in tests and on chain | P0 | 1.5 | 0.4 | `gno test` passes with the import |
+| [ ] | 2.2 | `costreport`: types, `ParseFuncs`, `Validate`, escaper; tests with malformed and hostile input | P0 | 4 | 2.1 | Tests cover each limit in `ARCHITECTURE.md` section 6 |
+| [ ] | 2.3 | `budgetboard`: state, `Publish`, caller attribution, overwrite of same publisher | P0 | 4 | 2.2 | `gno test` covers publish, overwrite, and rejection |
+| [ ] | 2.4 | `budgetboard` `Render`: board, detail, pagination, escaping | P0 | 4 | 2.3 | Injection test passes; renders in `gnoweb` locally |
+| [ ] | 2.5 | `scripts/deploy.sh` (idempotent) and deployment to onyx-1; record package and realm paths | P0 | 2.5 | 2.4 | One command deploys from nothing; live URLs recorded in README |
+| [ ] | 2.6 | `internal/publish` and the `publish` command; end-to-end publish to onyx-1 | P0 | 3 | 2.5, 1.6 | Entry visible on the live board |
+| [ ] | 2.7 | Measure `Publish` with RealmBudget itself and set the function cap from evidence | P1 | 1.5 | 2.6 | Cap and measurement recorded |
+| [ ] | 2.8 | Two-key test: confirm `Publisher` is the caller address | P0 | 1 | 2.6 | Two keys give two distinct entries |
+| [ ] | 2.9 | Scaling probe (FR-10) | P2 | 5 | 1.4 | O(n) sample flagged, O(log n) not |
+
+### Phase 3: Polish and docs (Dec 12 to 15)
+
+| Done | ID | Task | Pri | Est | Depends | Done when |
+|------|----|------|-----|-----|---------|-----------|
+| [ ] | 3.1 | README with a copy-paste quickstart, live links, and an honest limits section | P0 | 3 | 2.6 | A fresh machine reaches a passing `check` using only the README |
+| [ ] | 3.2 | Run the tool on at least 3 third-party realms; record results and any false positives | P0 | 4 | 1.9, 2.6 | Results in `docs/`; lint false positives fixed or documented |
+| [ ] | 3.3 | Demo video, 3 minutes or less: regression caught, fixed, published, seen on the board | P0 | 3 | 3.1 | Video uploaded and linked |
+| [ ] | 3.4 | CI workflow: vet, `go test`, `gno test` | P1 | 1.5 | 2.2 | Green on the default branch |
+| [ ] | 3.5 | `examples/ci.yml` | P1 | 0.5 | 3.4 | File present and tested once |
+| [ ] | 3.6 | `docs/lint-rules.md` complete with measurements | P0 | 1 | 1.9 | Every shipped rule has numbers |
+| [ ] | 3.7 | Post in the builders Discord channel inviting entrants to try it | P1 | 0.5 | 3.1 | Post made |
+| [ ] | 3.8 | Review pass: answer the three hard questions across all docs and code; fix or log each | P0 | 2 | 3.2 | Hard-question sections updated with what was found |
+| [ ] | 3.9 | Tag `v0.1.0` with install instructions | P0 | 1 | 3.8 | `go install` from a clean machine works |
+
+### Phase 4: Submission (Dec 15 to 17)
+
+Hackathon requirements checklist: live testnet deployment with link; public repo; genuine Gno component; README; demo video; short description; no `Gno` prefix in the name.
+
+| Done | ID | Task | Pri | Est | Depends | Done when |
+|------|----|------|-----|-----|---------|-----------|
+| [ ] | 4.1 | Re-verify both deployments on onyx-1; redeploy if the testnet reset | P0 | 1 | 3.9 | Board loads and a publish succeeds |
+| [ ] | 4.2 | Repo public; license present; scan history for secrets | P0 | 1 | 3.9 | Scan clean; repo opens logged out |
+| [ ] | 4.3 | Submit on DoraHacks with description, deployment link, repo, video (**by Dec 16**) | P0 | 1.5 | 4.1, 4.2 | Submission visible and in the right status |
+| [ ] | 4.4 | Final check on Dec 17: every link opens, testnet alive | P0 | 0.5 | 4.3 | Checked and logged |
+
+### Phase 5: After submission (not counted in readiness)
+
+| Done | ID | Task | Pri | Est | Done when |
+|------|----|------|-----|-----|-----------|
+| [ ] | 5.1 | Watch the testnet during judging (Dec 18 to 21); redeploy if it resets | P0 | 1 | Deployment live through Dec 21 |
+| [ ] | 5.2 | If selected: KYC with legal identity by Dec 22, tax form (W-8BEN for non-US individuals), a Gno.land wallet address | P1 | 1 | Documents submitted |
+| [ ] | 5.3 | Retention plan (mainnet, usage thresholds) only if a prize is won; the thresholds need real users and cannot be met by team wallets | P2 | 2 | Decision written here |
+
+## 4. Cut list (cut in this order when behind)
+
+1. 2.9 scaling probe
+2. 1.10 RB006
+3. 3.5 and 3.4 CI items
+4. 1.13 `--format json` everywhere
+5. 1.12 `init`
+6. Per-publisher keyspace: one entry per realm
+7. `Render` detail page: list only
+8. Lint rules from 5 down to 3 (keep the ones with the clearest measured difference)
+9. 3.2 from 3 third-party realms to 2
+
+Never cut: 0.5, 1.4, 1.7, 2.3, 2.5, 2.6, 3.1, 3.3, 4.x. These are the submission.
+
+## 5. Hard questions, tracked as work
+
+| Question | Concern | Mitigation task |
+|----------|---------|-----------------|
+| What would break? | D1 fails | 0.5, G1, fallback in `ARCHITECTURE.md` section 9 |
+| | Testnet reset | 2.5 (`deploy.sh`), 4.1, 5.1 |
+| | Gas differs between local and testnet | 1.4 (record source in report), 3.2 |
+| | Toolchain output changes | 1.4 fixtures, 0.2 `check-env.sh` |
+| | Parser rejects Gno syntax | 0.6 |
+| | Fake or spam entries | 2.3, 2.2 (limits); D4 trust model stated in README (3.1) |
+| | Render injection | 2.2, 2.4 |
+| What edge cases are missing? | Coins, callers, setup calls | 1.5, config fields |
+| | Panicking calls | 1.5 |
+| | Arguments change cost | D7, README guidance (3.1) |
+| | Cold versus warm first call | 1.4 (measure; document) |
+| | Hostile numbers and delimiters | 2.2 |
+| | Lint false positives | 3.2, 3.8 |
+| What is overengineered? | Registry history, ranking, retract | Out of scope; see cut list 6 and 7 |
+| | Pluggable sources, formats | One implementation only (1.4), cut 4 |
+| | Extra lint rules | Cut 2 and 8 |
+
+Review this table at every gate and add rows when a new concern appears.
+
+## 6. Open decisions
+
+| ID | Decision | Owner | Status |
+|----|----------|-------|--------|
+| D1 | Measurement source | Ademola | Proposed: `-simulate only` (documented, not yet run); confirm at G1 |
+| N1 | Project name `realmbudget` | Ademola | Proposed; confirm with 0.9 |
+| N2 | Org: `Tollcraft` hosts the repo | Ademola | Proposed; confirm with 0.9 |
+| N3 | Whether Drips or SCF terms restrict this project | Ademola | Open until 0.10 |
+
+## 7. Progress log
+
+| Date | Change | By |
+|------|--------|----|
+| 2026-12-03 | Doc set drafted: PRD, ARCHITECTURE, ARCHITECTURE_ESSENTIALS, project_structure, AGENTS, CLAUDE, ROADMAP. No code, no tasks started. | agent |
+| 2026-12-03 | Checked docs.gno.land. gno.sh is an unrelated product (GNO knowledge workspace) and was discarded as a source. Verified in docs: gas and storage in tx receipts, `-simulate only`, crossing syntax, avl path, caller API, deploy flow. Split 0.7 into 0.7a (done) and 0.7b. Narrowed 0.5 from 4h to 2.5h. Added `docs/assumptions.md`. Nothing run yet. | agent |
+| 2026-12-03 | Doc set committed to `Tollcraft/RealmBudget` `main`. Added `PRD.md` and `ARCHITECTURE.md` stubs the other docs already referenced, moved `assumptions.md` to `docs/` as `project_structure.md` says. Task 0.1 ticked. | agent |
+
+## How to update this file
+
+Do all of these in the same commit as your change:
+1. Tick the box for each task you finished. If a task is only partly done, split it and tick the finished part.
+2. Add tasks for any new work you found, with ID, priority, estimate, dependency, and a done-when line.
+3. Update the progress table: P0 done count per phase, status text, and the total percentage.
+4. If you passed or failed a gate, write the outcome and the reason in the progress log.
+5. Append one line to the progress log: date, what changed, who or what made the change.
+6. If you changed a decision, update section 6 here, `ARCHITECTURE_ESSENTIALS.md`, and the decision log in `ARCHITECTURE.md`.
+7. Update the "Last updated" line at the top.
