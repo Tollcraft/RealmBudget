@@ -31,8 +31,8 @@ const (
 var ErrNotImplemented = errors.New("measure: not implemented yet")
 
 // Call is one named scenario from realmbudget.toml. Setup holds the names of
-// earlier calls that must run first; setup calls are not part of the measured
-// cost.
+// earlier calls that must run first as real transactions. A setup call is not
+// compared against a budget.
 type Call struct {
 	Name   string
 	Func   string
@@ -93,12 +93,18 @@ func (s *GNOKEYSource) Name() string {
 // error. A receipt that cannot be parsed after a successful exit is an error,
 // because that means the tool output changed.
 func (s *GNOKEYSource) Measure(ctx context.Context, c Call) (Result, error) {
+	if len(c.Setup) > 0 {
+		// A single call cannot run setup calls; Run resolves them by name.
+		return Result{}, fmt.Errorf("measure %q: setup calls need a scenario, use Run", c.Name)
+	}
+	return s.measure(ctx, c)
+}
+
+// measure runs one simulated call. Run calls it for measured calls after
+// their setup calls have run.
+func (s *GNOKEYSource) measure(ctx context.Context, c Call) (Result, error) {
 	if s.Runner == nil {
 		return Result{}, errors.New("measure: no exec runner configured")
-	}
-	if len(c.Setup) > 0 {
-		// Setup calls must change state, so they cannot use simulate only.
-		return Result{}, fmt.Errorf("measure %q: setup calls are not implemented yet (ROADMAP 1.5)", c.Name)
 	}
 
 	out, err := s.Runner.Run(ctx, exec.Command{Path: "gnokey", Args: s.commandArgs(c)})
@@ -129,8 +135,98 @@ func (s *GNOKEYSource) Measure(ctx context.Context, c Call) (Result, error) {
 	return result, nil
 }
 
+// Scenario is a group of calls measured in order. Setup entries name
+// earlier calls in the same scenario.
+type Scenario struct {
+	Calls []Call
+}
+
+// Run measures every call in order. Before a call is measured, its setup
+// calls run as real transactions, once per scenario, so the state they
+// change is really on the node. A setup receipt is checked but never
+// returned. If a setup call fails or panics, Run stops with an error naming
+// it: the measured call cannot trust the state. Results include every call
+// in order, including calls used as setup.
+func (s *GNOKEYSource) Run(ctx context.Context, scenario Scenario) ([]Result, error) {
+	if s.Runner == nil {
+		return nil, errors.New("measure: no exec runner configured")
+	}
+
+	position := make(map[string]int, len(scenario.Calls))
+	for i, c := range scenario.Calls {
+		position[c.Name] = i
+	}
+
+	applied := make(map[string]bool, len(scenario.Calls))
+	var apply func(name string) error
+	apply = func(name string) error {
+		if applied[name] {
+			return nil
+		}
+		index, ok := position[name]
+		if !ok {
+			return fmt.Errorf("setup call %q is not in the scenario", name)
+		}
+		for _, dependency := range scenario.Calls[index].Setup {
+			if err := apply(dependency); err != nil {
+				return err
+			}
+		}
+		if err := s.runSetup(ctx, scenario.Calls[index]); err != nil {
+			return err
+		}
+		applied[name] = true
+		return nil
+	}
+
+	results := make([]Result, 0, len(scenario.Calls))
+	for _, c := range scenario.Calls {
+		for _, name := range c.Setup {
+			if err := apply(name); err != nil {
+				return nil, fmt.Errorf("measure %q: %w", c.Name, err)
+			}
+		}
+		result, err := s.measure(ctx, c)
+		if err != nil {
+			return nil, err
+		}
+		results = append(results, result)
+	}
+	return results, nil
+}
+
+// runSetup broadcasts one setup call. It must change state, so it cannot
+// use simulate only. gnokey broadcasts by default and does not prompt.
+func (s *GNOKEYSource) runSetup(ctx context.Context, c Call) error {
+	out, err := s.Runner.Run(ctx, exec.Command{Path: "gnokey", Args: s.setupArgs(c)})
+	if err != nil {
+		return fmt.Errorf("setup call %q: %w", c.Name, err)
+	}
+	result, parseErr := ParseOutput(string(out.Stdout))
+	if parseErr != nil {
+		return fmt.Errorf("setup call %q: parse receipt: %w", c.Name, parseErr)
+	}
+	if out.ExitCode != 0 || result.Status != StatusPass {
+		text := result.Error
+		if text == "" {
+			text = firstErrorText(out)
+		}
+		return fmt.Errorf("setup call %q failed: %s", c.Name, text)
+	}
+	return nil
+}
+
 // commandArgs builds the gnokey argv for a simulated call.
 func (s *GNOKEYSource) commandArgs(c Call) []string {
+	return s.maketxArgs(c, true)
+}
+
+// setupArgs builds the gnokey argv for a real setup transaction.
+func (s *GNOKEYSource) setupArgs(c Call) []string {
+	return s.maketxArgs(c, false)
+}
+
+func (s *GNOKEYSource) maketxArgs(c Call, simulate bool) []string {
 	gasFee := s.GasFee
 	if gasFee == "" {
 		gasFee = defaultGasFee
@@ -159,9 +255,11 @@ func (s *GNOKEYSource) commandArgs(c Call) []string {
 		"-gas-wanted", strconv.FormatInt(gasWanted, 10),
 		"-chainid", s.ChainID,
 		"-remote", s.Remote,
-		"-simulate", "only",
-		s.Key,
 	)
+	if simulate {
+		args = append(args, "-simulate", "only")
+	}
+	args = append(args, s.Key)
 	return args
 }
 

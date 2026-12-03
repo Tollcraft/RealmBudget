@@ -184,11 +184,106 @@ func TestMeasureParseDrift(t *testing.T) {
 	}
 }
 
-func TestMeasureSetupNotImplemented(t *testing.T) {
+func TestMeasureRejectsSetup(t *testing.T) {
 	source, _ := newSource(t)
-	_, err := source.Measure(context.Background(), Call{Name: "Increment", Func: "Increment", Setup: []string{"List"}})
-	if err == nil || !strings.Contains(err.Error(), "ROADMAP 1.5") {
-		t.Fatalf("Measure error = %v, want the setup deferral", err)
+	_, err := source.Measure(context.Background(), Call{Name: "Increment", Func: "Increment", Setup: []string{"Seed"}})
+	if err == nil || !strings.Contains(err.Error(), "use Run") {
+		t.Fatalf("Measure error = %v, want a pointer to Run", err)
+	}
+}
+
+func TestRunAppliesSetupOnceAndMeasuresAll(t *testing.T) {
+	receipt := exec.Output{Stdout: []byte(readFixture(t, "increment.txt"))}
+	source, fake := newSource(t, receipt, receipt, receipt, receipt)
+	results, err := source.Run(context.Background(), Scenario{Calls: []Call{
+		{Name: "Seed", Func: "Increment"},
+		{Name: "Add", Func: "Add", Args: []string{"5"}, Setup: []string{"Seed"}},
+		{Name: "Double", Func: "Double", Setup: []string{"Seed"}},
+	}})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if len(results) != 3 {
+		t.Fatalf("len(results) = %d, want 3", len(results))
+	}
+	for i, want := range []string{"Seed", "Add", "Double"} {
+		if results[i].Name != want {
+			t.Errorf("results[%d].Name = %q, want %q", i, results[i].Name, want)
+		}
+	}
+
+	if len(fake.Calls) != 4 {
+		t.Fatalf("len(Calls) = %d, want 4", len(fake.Calls))
+	}
+	if !strings.Contains(strings.Join(fake.Calls[0].Args, " "), "-simulate only") {
+		t.Errorf("first call %q is not simulated", fake.Calls[0].Args)
+	}
+	setup := strings.Join(fake.Calls[1].Args, " ")
+	if strings.Contains(setup, "-simulate") {
+		t.Errorf("setup call %q is simulated, so it cannot change state", setup)
+	}
+	if !strings.Contains(setup, "-func Increment") || !strings.Contains(setup, "mykey") {
+		t.Errorf("setup call %q does not run the named call", setup)
+	}
+	simulated := 0
+	for _, command := range fake.Calls {
+		if strings.Contains(strings.Join(command.Args, " "), "-simulate only") {
+			simulated++
+		}
+	}
+	if simulated != 3 {
+		t.Errorf("simulated calls = %d, want 3 measured calls and one real setup", simulated)
+	}
+}
+
+func TestRunSetupFailureStops(t *testing.T) {
+	source, fake := newSource(t,
+		exec.Output{Stdout: []byte(readFixture(t, "increment.txt"))},
+		exec.Output{Stdout: []byte(readFixture(t, "send-failed.txt")), ExitCode: 1},
+	)
+	_, err := source.Run(context.Background(), Scenario{Calls: []Call{
+		{Name: "Seed", Func: "Increment"},
+		{Name: "Add", Func: "Add", Setup: []string{"Seed"}},
+	}})
+	if err == nil {
+		t.Fatal("Run accepted a failed setup call")
+	}
+	for _, want := range []string{`setup call "Seed" failed`, `measure "Add"`} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("Run error = %v, want %q", err, want)
+		}
+	}
+	if len(fake.Calls) != 2 {
+		t.Errorf("len(Calls) = %d, want the measured Seed and the failed setup", len(fake.Calls))
+	}
+}
+
+func TestRunRejectsUnknownSetup(t *testing.T) {
+	source, fake := newSource(t, exec.Output{Stdout: []byte(readFixture(t, "increment.txt"))})
+	_, err := source.Run(context.Background(), Scenario{Calls: []Call{
+		{Name: "Add", Func: "Add", Setup: []string{"Missing"}},
+	}})
+	if err == nil || !strings.Contains(err.Error(), "is not in the scenario") {
+		t.Fatalf("Run error = %v, want the unknown setup error", err)
+	}
+	if len(fake.Calls) != 0 {
+		t.Errorf("Run ran %d calls before rejecting the scenario", len(fake.Calls))
+	}
+}
+
+func TestRunPanickingCallIsFailed(t *testing.T) {
+	source, _ := newSource(t, exec.Output{Stdout: []byte("GAS USED:   1000\nSTORAGE DELTA:  0 bytes\nSTORAGE FEE:    0ugnot\nData: panic: boom\n")})
+	results, err := source.Run(context.Background(), Scenario{Calls: []Call{
+		{Name: "Increment", Func: "Increment"},
+	}})
+	if err != nil {
+		t.Fatalf("Run dropped a panicking call: %v", err)
+	}
+	if len(results) != 1 || results[0].Status != StatusFailed {
+		t.Fatalf("results = %+v, want one failed result", results)
+	}
+	if results[0].Gas != 1000 || !strings.Contains(results[0].Error, "panic") {
+		t.Errorf("result = %+v, want the consumed gas and the panic text", results[0])
 	}
 }
 
