@@ -16,8 +16,8 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 | 1 CLI core | Dec 5 to 9 | 7 / 13 | 35.5 | In progress |
 | 2 On chain | Dec 8 to 12 | 0 / 7 | 20 | Not started |
 | 3 Polish and docs | Dec 12 to 15 | 0 / 6 | 14 | Not started |
-| 4 Submission | Dec 15 to 17 | 0 / 4 | 4 | Not started |
-| **Total** | | **14 / 44** | **88** | **32%** |
+| 4 Submission | Dec 15 to 17 | 1 / 5 | 5 | In progress |
+| **Total** | | **15 / 45** | **89** | **33%** |
 
 Readiness % = P0 tasks done divided by 38, rounded down. Recompute on every update.
 
@@ -65,9 +65,9 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [x] | 1.2 | `internal/exec` runner with timeouts and a fake for tests | P0 | 1.5 | 1.1 | Done 2026-12-03: the OS runner separates streams and exit codes, times out the direct process, and the fake is tested; done ahead of 1.1, the package is standalone |
 | [x] | 1.3 | `internal/config`: load and validate TOML, typed errors naming the field | P0 | 2.5 | 1.1 | Done 2026-12-03: 20-case invalid-file table test passes; done ahead of 1.1, the package does not need CLI dispatch |
 | [x] | 1.4a | `internal/measure`: the D1 source and a parser for its output, tested against recorded fixtures | P0 | 4.5 | 1.2, 0.5 | Done 2026-12-03: source, parser and fixture tests pass against the injected fake runner; setup calls are 1.5 |
-| [x] | 1.4b | `internal/measure`: run the source through the real OS runner against a live node, end to end | P0 | 1.5 | 1.4a, 1.2 | Done 2026-12-03: the live call matched the fixture exactly (1678077 gas, 10 bytes, 1000ugnot, pass) |
+| [x] | 1.4b | `internal/measure`: run the source through the real OS runner against a live node, end to end | P0 | 1.5 | 1.4a, 1.2 | Done 2026-12-03: the live call matched the fixture exactly with one key (1678077 gas, 10 bytes, 1000ugnot, pass); the key caveat is 1.4d |
 | [x] | 1.4c | Vendor the live realm in `testdata` and run the live test from a clean checkout (temporary `GNOHOME`, free port) | P0 | 1 | 1.4b | Done 2026-12-03: the test starts its own gnodev and passes in about 3s |
-| [x] | 1.4d | Live gas comparison that tolerates the signer-dependent part of a simulated receipt (generated test key, 0.1 percent) | P0 | 1 | 1.4c | Done 2026-12-03: three keys measured 1678077 or 1678153 on one node, so exact equality needs a committed key, which D9 forbids |
+| [x] | 1.4d | Live gas comparison that tolerates the signer-dependent part of a simulated receipt (generated test key, 0.1 percent) | P0 | 1 | 1.4c | Done 2026-12-03: keys measured 1678077 or 1678153 on one node while repeats matched, and a fee change moved gas by 24; the drift is transaction overhead, so exact equality needs a committed key, which D9 forbids |
 | [x] | 1.5 | Setup ordering between calls and handling of panicking calls (`failed` status) | P0 | 2 | 1.4 | Done 2026-12-03: a setup call runs as a real transaction once per scenario, and a panicking call is reported as `failed`, not dropped |
 | [ ] | 1.6 | `internal/report`: model, canonical JSON, SHA-256, Markdown, golden tests | P0 | 3 | 1.4 | Byte-identical output on repeat runs |
 | [ ] | 1.7 | `check` command: compare, statuses (`pass`, `over`, `unbudgeted`, `failed`), exit codes | P0 | 2 | 1.3, 1.6 | Sample realm: good passes, bad exits 1 |
@@ -112,6 +112,7 @@ Hackathon requirements checklist: live testnet deployment with link; public repo
 
 | Done | ID | Task | Pri | Est | Depends | Done when |
 |------|----|------|-----|-----|---------|-----------|
+| [x] | 4.1a | README ready to be judged: honest status, evidence, hackathon checklist, demo plan | P0 | 1 | 3.9 | Done 2026-12-03: README states what works and what does not |
 | [ ] | 4.1 | Re-verify both deployments on onyx-1; redeploy if the testnet reset | P0 | 1 | 3.9 | Board loads and a publish succeeds |
 | [ ] | 4.2 | Repo public; license present; scan history for secrets | P0 | 1 | 3.9 | Scan clean; repo opens logged out |
 | [ ] | 4.3 | Submit on DoraHacks with description, deployment link, repo, video (**by Dec 16**) | P0 | 1.5 | 4.1, 4.2 | Submission visible and in the right status |
@@ -170,7 +171,7 @@ Review this table at every gate and add rows when a new concern appears.
 | N1 | Project name `realmbudget` | Ademola | Proposed; confirm with 0.9 |
 | N2 | Org: `Tollcraft` hosts the repo | Ademola | Proposed; confirm with 0.9 |
 | N3 | Whether Drips or SCF terms restrict this project | Ademola | Open until 0.10 |
-| D12 | Gas comparison tolerance | Ademola | Proposed: 0.1 percent, from three live keys; confirm in 1.6 |
+| D12 | Gas comparison tolerance | Ademola | Confirmed cause: transaction overhead, not the realm; 0.1 percent live, 1.6 picks the comparison |
 
 ## 7. Progress log
 
@@ -191,10 +192,11 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-03 | Restored the args and attached-coins check that the 0.5 split dropped, as 0.5c, and ticked it: `Add(5)` used 1687932 gas against 1678077 for `Increment`, and `-send 10ugnot` to `Increment` failed with `UnobservedSendError` at 1967213 gas. Removed the duplicate assumption rows (A1, A9, A11, A13, A14 and A16 were listed twice). | agent |
 | 2026-12-03 | Task 1.4a: implemented `internal/measure` `GNOKEYSource` and `ParseOutput`, with fixtures in `testdata/gnokey` (increment, args-add, send-failed) and tests. Setup calls defer to 1.5. Split 1.4 into 1.4a (done against the fake runner) and 1.4b (real runner, depends on 1.2). | agent |
 | 2026-12-03 | Task 1.2: implemented the real `internal/exec` runner with separate stdout, stderr and exit code, a per-command timeout that stops the direct process, stdin, and a missing-command error; added tests and kept the fake. Ticked ahead of 1.1 like 1.3, because the package is standalone. | agent |
-| 2026-12-03 | Task 1.4b: added the opt-in live test that runs `GNOKEYSource` through the real OS runner against `gnodev`; it matched the fixture exactly (1678077 gas, 10 bytes, 1000ugnot, pass). Learned that adding a function to the realm changed `Increment` from 1678077 to 1687216 with the same stored count, so the realm version is part of the measured state; the docs record it. Also recorded that `gnodev`'s `/status` is up before `abci_query`, and that gnokey needs `-insecure-password-stdin` for a piped passphrase. | agent |
+| 2026-12-03 | Task 1.4b: added the opt-in live test that runs `GNOKEYSource` through the real OS runner against `gnodev`; with one key it matched the fixture exactly (1678077 gas, 10 bytes, 1000ugnot, pass), and 1.4d later narrowed that to the key. Learned that adding a function to the realm changed `Increment` from 1678077 to 1687216 with the same stored count, so the realm version is part of the measured state; the docs record it. Also recorded that `gnodev`'s `/status` is up before `abci_query`, and that gnokey needs `-insecure-password-stdin` for a piped passphrase. | agent |
 | 2026-12-03 | Task 1.4c: vendored the live realm in `testdata/live-realm` at the fixture's realm version, so adding code to it means re-recording the fixtures. The live test now starts its own gnodev with a temporary `GNOHOME`, a free RPC port, `-no-web` and a generated key, so it runs from a clean checkout in about 3s. Added `Command.Env` to the runner for that isolation. Logged decision D11 for the opt-in `-insecure-password-stdin`. | agent |
 | 2026-12-03 | Task 1.5: added `Scenario` and `Run`. Each setup call runs as a real transaction through the same runner and key, once per scenario, before the first measured call that lists it, following chained setup calls; its receipt is checked but not returned. A failed setup stops the run with an error naming it, and a panicking measured call is a `failed` Result rather than a dropped one. `Measure` still rejects a single call with setup and points to `Run`. Tested against the fake runner, and a real setup transaction on a temporary `gnodev` changed `Count` to 1 with no prompt. | agent |
 | 2026-12-03 | Task 1.4d: the live test drifted by 76 gas. On one node and state, keys measured 1678077, 1678153 and 1678153, while two runs with one key matched, so the difference comes from the signer. A committed fixture key would violate D9, so the live test allows 0.1 percent on gas and keeps the storage delta and fee exact; logged D12. This also corrects the 1.4b/1.4c claim that the fixture matched exactly. | agent |
+| 2026-12-03 | Confirmed the cause of the 76 gas drift before keeping the tolerance. On one node and realm, keys measured 1678077, 1678153 and 1678153 while one key repeated, and changing only the fee moved gas by 24 on an identical call. The drift sits in transaction overhead, not the realm or the node state; the exact 76 gas line item is not identified. Reconciled the exact-match claims in this file, `docs/assumptions.md`, `docs/spike-measurement.md` and the D12 row: they now say the match was exact with one key, which 1.4d narrowed. Wrote a judged README with honest status, evidence and the hackathon checklist in 4.1a. | agent |
 
 ## How to update this file
 

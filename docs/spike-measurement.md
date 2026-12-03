@@ -125,8 +125,9 @@ realm version), in a temporary `GNOHOME`, on a free RPC port with `-no-web`,
 creates a key with a random passphrase, waits for a bank query, then runs the
 call through the real OS runner. It matched the fixture within 0.1 percent on
 gas: 1678077 gas with one key and 1678153 with two others, 10 bytes and
-1000ugnot, pass, in about 3 seconds. Committing a key would make the match
-exact but breaks D9, so D12 keeps the tolerance.
+1000ugnot, pass, in about 3 seconds. A fee-only change moved gas by 24, so the
+diff stands in transaction overhead rather than the call. Committing a key would
+make the match exact but breaks D9, so D12 keeps the tolerance.
 
 The test is skipped unless `REALMBUDGET_LIVE=1`, and when gnodev or gnokey is
 not installed. The passphrase is generated in the test and fed to gnokey through

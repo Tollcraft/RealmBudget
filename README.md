@@ -1,2 +1,179 @@
 # RealmBudget
-RealmBudget is a cost-regression toolkit for Gno realms.
+
+RealmBudget is a cost-regression toolkit for Gno realms. It measures what each
+call costs in gas and storage, compares the numbers with a budget, lints the
+source, and publishes a per-function summary to an on-chain board.
+
+Built for the [Gnome Tavern hackathon](https://dorahacks.io/hackathon/gnome-tavern/detail)
+on Gno.land. The project name has no official connection to Gno.land.
+
+## What it does
+
+A Gno realm's gas depends on its stored state and its arguments, so a change
+that looks harmless can raise costs for every caller. RealmBudget makes that
+change visible before it ships. A scenario file names realm calls with arguments,
+setup steps and a gas budget. The tool records the cost of each call, fails when
+a call goes over its budget, and keeps a reference number for a pull request.
+Lint rules add a second layer for common mistakes that are cheap to detect.
+
+The published summary is per function, plus a hash of the full report. The full
+report stays in the author's repository; the hash lets anyone check the numbers
+without paying chain storage for them.
+
+## Status
+
+This is a work in progress, and the README says exactly where it stands.
+
+Working today:
+
+- `internal/config`: strict TOML loading with typed field errors, duplicate
+  detection, setup ordering and realm limits.
+- `internal/exec`: a real OS runner with timeouts, separate stdout, stderr and
+  exit code, stdin, environment, and a fake runner for tests.
+- `internal/measure`: `gnokey maketx call -simulate only` measurement, receipt
+  parsing, a recorded fixture set, setup calls as real transactions, and a
+  `failed` result for a panicking call.
+- An opt-in live test that starts its own `gnodev` on the vendored realm in a
+  temporary key home and passes from a clean checkout.
+
+Not working yet:
+
+- The CLI commands in `cmd/realmbudget` are not wired.
+- Lint rules and the report/check/publish pipeline are stubs.
+- `gno/p/costreport` and `gno/r/budgetboard` compile in `gno test` but are
+  marked `[Unverified]`; they are not deployed.
+- There is no testnet deployment yet. `scripts/deploy.sh` and
+  `scripts/demo.sh` exit with "not implemented". The blocker is a funded key:
+  testnet deployment needs GNOT from the faucet, and the project has none.
+
+No gas number in this repository is a testnet number.
+
+## Quick start
+
+Requirements: Go 1.23.4, Gno v1.8.1, and a `GNOROOT` source checkout.
+
+```sh
+git clone https://github.com/Tollcraft/RealmBudget
+cd RealmBudget
+./scripts/check-env.sh
+go build ./... && go vet ./... && go test ./...
+for d in gno/p/costreport gno/r/budgetboard; do (cd "$d" && gno test .); done
+```
+
+Measure a call against a local chain:
+
+```sh
+gnodev .                                  # local chain, gnoweb on :8888
+./scripts/measure.sh gno.land/r/...       # not written yet; see ROADMAP 1.7
+```
+
+The opt-in live check used while building the tool:
+
+```sh
+REALMBUDGET_LIVE=1 go test ./internal/measure/ -run TestLiveMeasureMatchesFixture -v
+```
+
+It starts a temporary `gnodev`, a free RPC port, a temporary key home, a
+generated key, and stops the node afterwards. It takes about 3 seconds. When
+`gnodev` or `gnokey` is missing, it skips.
+
+## How it works
+
+1. **Measure.** Each scenario call runs with `gnokey maketx call -simulate only`
+   against a local `gnodev` or the testnet. The tool parses `GAS USED`,
+   `STORAGE DELTA` and `STORAGE FEE` from the printed receipt. A call that
+   panics is recorded as `failed` with the gas it still used.
+2. **Compare.** Each call has an optional gas budget. A call over it is `over`; a
+   call with no budget is `unbudgeted`. The report is canonical JSON with a
+   `sha256` hash over its content.
+3. **Lint and publish.** Lint rules run on the source, and the summary goes to
+   `budgetboard` with a short wire format. The board keeps the latest entry per
+   realm and publisher, with no history and no admin.
+
+The measurement contract and its limits are in `ARCHITECTURE.md` and
+`ARCHITECTURE_ESSENTIALS.md`. Decisions made with evidence are in the decision
+log there; every Gno fact that was run is in `docs/assumptions.md`.
+
+## What the numbers look like
+
+Recorded on a local `gnodev` with the counter realm in `testdata/live-realm`:
+
+| Call | Gas | Storage | Status |
+|------|-----|---------|--------|
+| `Increment`, no arguments | 1,678,077 or 1,678,153 | 10 bytes, 1000ugnot | pass |
+| `Add(5)` | 1,687,932 | 10 bytes, 1000ugnot | pass |
+| `Increment` with `-send 10ugnot` | 1,967,213 | 0 bytes | failed |
+
+Read those numbers as local references, not as testnet costs.
+
+Two findings matter for anyone comparing gas:
+
+- The realm version is part of the measured state. Adding a function to the
+  realm raised `Increment` from 1678077 to 1687216, with the same stored count
+  and unchanged code for `Increment`. Record the realm version with any number.
+- The receipt includes transaction overhead that depends on the signing key. On
+  one node and state, three keys measured 1678077, 1678153 and 1678153, while
+  two runs with one key matched exactly. Changing only the fee changed gas too,
+  by 24. A test cannot commit a key, so the live check allows 0.1 percent on
+  gas and keeps the storage delta and fee exact.
+
+## Repository map
+
+```
+cmd/realmbudget/       CLI entrypoint (commands not wired yet)
+internal/config/       TOML config, validation
+internal/exec/         process runner, fake runner for tests
+internal/measure/      gnokey measurement, receipt parser, live test
+internal/report/       canonical report (stub)
+internal/lint/         rules (stub)
+internal/publish/      board publishing (stub)
+gno/p/costreport/      on-chain wire format and validation [Unverified]
+gno/r/budgetboard/     on-chain board [Unverified]
+testdata/              recorded tool output, live realm, sample configs
+examples/              sample scenarios and CI
+docs/                  assumptions, spike results, lint rules
+```
+
+## Hackathon checklist
+
+| Requirement | State |
+|-------------|-------|
+| Public repository | yes, Apache 2.0 |
+| README | this file |
+| Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard`, not deployed yet |
+| Live testnet deployment with link | missing, needs a funded key |
+| Demo video | missing |
+| Short description | "A cost-regression tool for Gno realms: budget gas per call, catch regressions, publish the numbers to an on-chain board." |
+| Name without the "Gno" prefix | yes |
+
+The one honest blocker is the testnet deployment. The next steps are: fund a
+key from the faucet, finish `deploy.sh` (ROADMAP 2.5), deploy `costreport` then
+`budgetboard`, record the deployment link here, and record the demo video. Until
+then the project is not eligible under the hackathon rules, and this README does
+not claim it is.
+
+## Demo plan
+
+The three-minute demo in ROADMAP 3.3 will show one function going over budget,
+the report naming it, the fix, and the board entry with the new hash. Today only
+the measurement half of that story runs, against a local chain.
+
+## Docs
+
+- `PRD.md`: problem, users, scope, the minimum winning slice.
+- `ARCHITECTURE.md`: contracts, decisions, error handling, the fallback plan.
+- `ARCHITECTURE_ESSENTIALS.md`: what a reviewer needs in five minutes.
+- `ROADMAP.md`: tasks, evidence and progress; the source of truth for status.
+- `docs/assumptions.md`: every Gno fact checked by running it.
+- `docs/spike-measurement.md`: the spike that confirmed the measurement source.
+- `docs/lint-rules.md`: lint rules and their evidence.
+
+## Credits
+
+Go standard library, `github.com/pelletier/go-toml/v2`, the Gno toolchain, and
+the Gno documentation. No other code was copied. The work is the author's own,
+written task by task with the evidence recorded in `ROADMAP.md`.
+
+## License
+
+Apache License 2.0. See `LICENSE`.
