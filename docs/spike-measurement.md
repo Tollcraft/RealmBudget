@@ -98,12 +98,34 @@ Recorded from the runs above, with the tool version in the first line:
 
 | File | Scenario | Gas | Status |
 |------|----------|-----|--------|
-| `testdata/gnokey/increment.txt` | `Increment`, no args | 1678077 | pass |
-| `testdata/gnokey/args-add.txt` | `Add(5)` | 1687932 | pass |
-| `testdata/gnokey/send-failed.txt` | `Increment` with `-send 10ugnot` | 1967213 | failed |
+| `testdata/gnokey/increment.txt` | `Increment`, no args, realm without `Add` | 1678077 | pass |
+| `testdata/gnokey/args-add.txt` | `Add(5)`, realm with `Add` | 1687932 | pass |
+| `testdata/gnokey/send-failed.txt` | `Increment` with `-send 10ugnot`, realm without `Add` | 1967213 | failed |
 
 The parser and its tests read these files, so a change in gnokey output shows
 up as a failing test after a re-record.
+
+## Realm version sensitivity
+
+The same `Increment`, with the same stored count, cost 1678077 in a realm with
+only `Increment` and `Render`, and 1687216 in a realm that also had `Add`.
+`Increment`'s source did not change. The realm code is part of the measured
+state, so a fixture and any comparison must record the realm version, and two
+numbers from different realm versions are not comparable.
+
+The fixtures split across two realm versions: `increment.txt` and
+`send-failed.txt` came from the realm with only `Increment` and `Render`;
+`args-add.txt` came from the realm that also has `Add`.
+
+## Live run through the tool
+
+The opt-in test `TestLiveMeasureMatchesFixture` runs `GNOKEYSource` through the
+real OS runner against a local `gnodev`, with the realm at the fixture version.
+It matched the fixture exactly: 1678077 gas, 10 bytes, 1000ugnot, pass.
+
+The test is skipped unless `REALMBUDGET_LIVE=1`; it reads the development key
+passphrase from `REALMBUDGET_KEY_PASSWORD` and feeds it to gnokey through a
+test-only stdin wrapper, never through config.
 
 ## Decision D1
 

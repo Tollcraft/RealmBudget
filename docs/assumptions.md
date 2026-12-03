@@ -57,6 +57,11 @@ Facts learned while running, all to be relied on only for this version:
 - A `-simulate only` receipt prints `Enter password.` on stdout, so the parser must ignore that line.
 - Args change the gas: `Add(5)` used 1687932 against 1678077 for `Increment`, on three identical runs. A budget per function cannot work; the scenario is the unit (D7).
 - `-send 10ugnot` to a function that never reads the send envelope fails with `UnobservedSendError`, but simulate only still prints `GAS USED 1967213` and `HEIGHT: 0`, with exit code 1. A failed call must be recorded with its gas.
+- The OS runner separates stdout, stderr and the exit code, and times out the direct process. A shell that spawns a child keeps the pipes open until the child exits, so the timeout test uses `sleep` directly.
+- Without `-insecure-password-stdin`, gnokey exits 1 with only `Enter password.` A piped passphrase with the flag works. The live test supplies it through a test-only stdin wrapper; it never goes in config or the CLI.
+- Adding `Add` to the realm changed `Increment` from 1678077 to 1687216 gas, with `Increment`'s source and the stored count unchanged. The realm code is part of the measured state, so a fixture and any comparison must record the realm version.
+- `gnodev` answers `/status` before `abci_query`, which returns 502 for a few seconds. Wait for a query, not the status endpoint, before measuring.
+- A live `Increment` through the real runner matched the fixture exactly: 1678077 gas, 10 bytes, 1000ugnot, pass.
 - `go build` and `go test` pass with Go 1.23.4. ARCHITECTURE section 2 states 1.24+ as an [Unverified] minimum; it was not needed for any code so far.
 - The config loader was tested against `github.com/pelletier/go-toml/v2` v2.4.3. Unknown keys come back as `*toml.StrictMissingError`, and parse and type errors as `*toml.DecodeError` with `Key()` and `Position()`. A short attempt with BurntSushi/toml was reverted because the stack table names pelletier.
 - A top-level `var entries = map[string]Entry{}` and a `Publish(cur realm, ...)` signature compile in v1.8.1. That does not prove persistence or caller identity on chain; A9 and A10 are still unverified.
@@ -79,3 +84,4 @@ Facts learned while running, all to be relied on only for this version:
 | 2026-12-03 | Installed the toolchain and ran fmt and test on the Gno drafts. Added the Run section above, the `GNOROOT` requirement, the gnodev flag finding, and the gnomod `<` rejection. |
 | 2026-12-03 | Ran spike S1a and confirmed D1 and gate G1 for local `gnodev`; A1, A2, A9 and A17 moved to Run. Corrected A11 to the current networks: staging, testnet `pearl-1`, betanet `gnoland1`. Testnet parity (A3) is still unverified. |
 | 2026-12-03 | Ran the args and coins checks and moved A1, A9 and A11 into the Run table, which also removed the duplicate rows (A1, A9, A11, A13, A14 and A16 were listed twice). Added the args and send facts above. |
+| 2026-12-03 | Ran the real OS runner and a live call through measure. It matched the fixture exactly. Added the timeout, passphrase, realm-version and gnodev readiness facts above. |

@@ -5,8 +5,11 @@
 package exec
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
+	"os/exec"
 	"time"
 )
 
@@ -43,10 +46,50 @@ type OSRunner struct {
 	Timeout time.Duration
 }
 
+// DefaultTimeout is used when neither the command nor the runner sets one.
+const DefaultTimeout = 60 * time.Second
+
 // Run executes a command and returns its output. A non-zero exit is reported
-// in Output.ExitCode, not as an error.
+// in Output.ExitCode, not as an error. A command that cannot start, or that
+// runs past its timeout, is an error with context.
 func (r OSRunner) Run(ctx context.Context, cmd Command) (Output, error) {
-	return Output{}, ErrNotImplemented
+	if cmd.Path == "" {
+		return Output{}, errors.New("exec: empty command path")
+	}
+	timeout := cmd.Timeout
+	if timeout == 0 {
+		timeout = r.Timeout
+	}
+	if timeout == 0 {
+		timeout = DefaultTimeout
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	process := exec.CommandContext(ctx, cmd.Path, cmd.Args...)
+	process.Dir = cmd.Dir
+	if len(cmd.Stdin) > 0 {
+		process.Stdin = bytes.NewReader(cmd.Stdin)
+	}
+	var stdout, stderr bytes.Buffer
+	process.Stdout = &stdout
+	process.Stderr = &stderr
+
+	err := process.Run()
+	out := Output{Stdout: stdout.Bytes(), Stderr: stderr.Bytes()}
+	if err == nil {
+		return out, nil
+	}
+
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return out, fmt.Errorf("exec %s: timed out after %s: %w", cmd.Path, timeout, ctx.Err())
+	}
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) {
+		out.ExitCode = exitErr.ExitCode()
+		return out, nil
+	}
+	return out, fmt.Errorf("exec %s: %w", cmd.Path, err)
 }
 
 // Fake records calls and replays canned responses. Tests use it instead of

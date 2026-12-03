@@ -74,6 +74,10 @@ type GNOKEYSource struct {
 	GasFee      string
 	GasWanted   int64
 	Runner      exec.Runner
+	// InsecurePasswordStdin passes the gnokey flag of the same name so stdin
+	// can carry the passphrase. gnokey owns the key; the program never reads
+	// or stores the passphrase. Development and CI use only (D9).
+	InsecurePasswordStdin bool
 }
 
 // Name returns the configured source name, defaulting to "gnodev".
@@ -146,6 +150,9 @@ func (s *GNOKEYSource) commandArgs(c Call) []string {
 	}
 	if c.Send != "" {
 		args = append(args, "-send", c.Send)
+	}
+	if s.InsecurePasswordStdin {
+		args = append(args, "-insecure-password-stdin")
 	}
 	args = append(args,
 		"-gas-fee", gasFee,
