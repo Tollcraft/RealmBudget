@@ -60,12 +60,14 @@ go build ./... && go vet ./... && go test ./...
 for d in gno/p/costreport gno/r/budgetboard; do (cd "$d" && gno test .); done
 ```
 
-Measure a call against a local chain:
+A local chain and gnoweb:
 
 ```sh
 gnodev .                                  # local chain, gnoweb on :8888
-./scripts/measure.sh gno.land/r/...       # not written yet; see ROADMAP 1.7
 ```
+
+The `measure` command is not wired yet (ROADMAP 1.7), so today the only
+measurement entry point is the package tests and the live test.
 
 The opt-in live check used while building the tool:
 
@@ -111,11 +113,14 @@ Two findings matter for anyone comparing gas:
 - The realm version is part of the measured state. Adding a function to the
   realm raised `Increment` from 1678077 to 1687216, with the same stored count
   and unchanged code for `Increment`. Record the realm version with any number.
-- The receipt includes transaction overhead that depends on the signing key. On
-  one node and state, three keys measured 1678077, 1678153 and 1678153, while
-  two runs with one key matched exactly. Changing only the fee changed gas too,
-  by 24. A test cannot commit a key, so the live check allows 0.1 percent on
-  gas and keeps the storage delta and fee exact.
+- The receipt includes ante-handler overhead, and part of it depends on the
+  signing key. On one node and state, three keys measured 1678077, 1678153 and
+  1678153, while repeats with one key matched. The tx-size charge is 10 gas
+  per byte (calibrated with a memo: +10 per byte after the first), signature
+  verification is a constant per key type in the source, and the exact 76 gas
+  line item is not identified. A test cannot commit a key, so the live check
+  allows 0.1 percent on gas and keeps the storage delta and fee exact; the
+  tolerance is an allowance, not a proven workaround (open decision D12).
 
 ## Repository map
 
@@ -141,16 +146,16 @@ docs/                  assumptions, spike results, lint rules
 | Public repository | yes, Apache 2.0 |
 | README | this file |
 | Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard`, not deployed yet |
-| Live testnet deployment with link | missing, needs a funded key |
+| Live testnet deployment with link | none yet, needs a funded key; there is no link to give |
 | Demo video | missing |
 | Short description | "A cost-regression tool for Gno realms: budget gas per call, catch regressions, publish the numbers to an on-chain board." |
 | Name without the "Gno" prefix | yes |
 
-The one honest blocker is the testnet deployment. The next steps are: fund a
-key from the faucet, finish `deploy.sh` (ROADMAP 2.5), deploy `costreport` then
-`budgetboard`, record the deployment link here, and record the demo video. Until
-then the project is not eligible under the hackathon rules, and this README does
-not claim it is.
+The one honest blocker is the testnet deployment: this README has no testnet
+link because none exists. The next steps are: fund a key from the faucet, finish
+`deploy.sh` (ROADMAP 2.5), deploy `costreport` then `budgetboard`, put the link
+here, and record the demo video. Until then the project is not eligible under
+the hackathon rules, and this README does not claim it is.
 
 ## Demo plan
 
