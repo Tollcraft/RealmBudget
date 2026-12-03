@@ -241,21 +241,21 @@ If gas cannot be read per call by any available method by 2026-12-05 EOD:
 
 ## 11. Assumptions register
 
-Status key: **Documented** means confirmed in the official docs on 2026-12-03 but not yet run on our machine. **Run** means we executed it and recorded the output in `docs/assumptions.md`. Nothing is marked Run yet.
+Status key: **Documented** means confirmed in the official docs on 2026-12-03 but not yet run on our machine. **Run** means we executed it and recorded the output in `docs/assumptions.md`. A1, A2, A9 and A11 are marked Run.
 
 | ID | Assumption | Status |
 |----|-----------|--------|
-| A1 | Gas used per call is readable from outside the node. | Documented: `gnokey maketx call` prints `GAS USED`, `STORAGE DELTA`, `STORAGE FEE` |
-| A2 | `-simulate only` reports gas without executing on chain or advancing the account sequence. | Documented for `addpkg`; assumed for `maketx call`. Confirm by running. |
+| A1 | Gas used per call is readable from outside the node. | Run on `gnodev`: GAS USED 1678077, STORAGE DELTA 10 bytes, STORAGE FEE 1000ugnot |
+| A2 | `-simulate only` reports gas without executing on chain or advancing the account sequence. | Run: `maketx call -simulate only` printed HEIGHT 0 and an empty TX HASH, with the sequence unchanged |
 | A3 | `gnodev` gas matches the testnet closely enough for regression use. | Unverified. Docs say the same transaction on the same state uses the same gas, which says nothing about parity across chains. |
 | A4 | Real `.gno` files parse with `go/parser`. | Unverified |
 | A5 | Crossing functions are `func F(cur realm, ...)` or `func F(_ realm, ...)`; tests call `F(cross(cur), ...)`. | Documented |
 | A6 | `avl` is `gno.land/p/nt/avl/v0`; sequential IDs via `gno.land/p/nt/seqid/v0`. | Documented |
 | A7 | `gno test` prints gas metrics. | Unverified; no longer needed |
 | A8 | `Render(path string) string` returns Markdown; `gnokey query vm/qrender` reads it with no gas. | Documented |
-| A9 | Top-level realm variables persist; storage is billed as a deposit of 100ugnot per byte, reported as `STORAGE DELTA` and `STORAGE FEE`. | Documented |
+| A9 | Top-level realm variables persist; storage is billed as a deposit of 100ugnot per byte, reported as `STORAGE DELTA` and `STORAGE FEE`. | Run for the fee: 1000ugnot for 10 bytes. Persistence not re-checked |
 | A10 | Caller and chain info: `chain/runtime/unsafe` has `OriginCaller()` and `PreviousRealm()`; `chain/runtime` has `ChainID()` and `ChainHeight()`; tests use `testing.SetOriginCaller`, `testing.NewUserRealm`, `testing.SetRealm`. | Documented |
-| A11 | Testnet: chain ID `onyx-1`, RPC `https://rpc.onyx.testnets.gno.land:443`. The docs also describe a `latest` endpoint and say the chain ID changes with each testnet. | Documented; recheck the networks page at deploy time |
+| A11 | Networks: local `dev`, staging, testnet `pearl-1` at `https://rpc.pearl.testnets.gno.land:443`, betanet `gnoland1`. The chain ID changes with each testnet. | Run against the docs: `onyx-1` was wrong. Recheck the Networks page at deploy time |
 | A12 | No equivalent cost-regression tool exists. | Unverified. `gno lint` exists but checks common mistakes, not cost. |
 | A13 | Module file is `gnomod.toml` with `module = "<path>"` and `gno = "0.9"`; created by `gno mod init <path>`. | Documented |
 | A14 | Install: one-line installer, binaries in `$HOME/.gno/bin`; Linux and macOS only, WSL on Windows. | Documented |

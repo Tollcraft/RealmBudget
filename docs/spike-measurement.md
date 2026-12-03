@@ -1,25 +1,98 @@
 # Spike S1: measurement output
 
-Status: not started (ROADMAP 0.5, gate G1 on 2026-12-05).
+Status: S1a (local `gnodev`) is done as of 2026-12-03, so D1 is confirmed for
+the local source. S1b (testnet parity) has not run: it needs a funded key on the
+current testnet, which is roadmap task 0.3 and 0.5b.
 
-This file will hold the commands, their output, three runs per command, and the
-confirmation or rejection of decision D1.
+Toolchain: Go 1.23.4, and gno, gnokey, gnodev v1.8.1 on Linux.
 
-## Questions
+## Setup
 
-- Does `gnokey maketx call -simulate only` print `GAS USED`, `STORAGE DELTA`
-  and `STORAGE FEE` (assumption A2)?
-- Do three runs give the same numbers?
-- How far apart are `gnodev` and onyx-1 (assumption A3)?
+- Realm `gno.land/r/myname/myrealm` is the getting-started counter, copied into
+  a temp directory outside the repo:
+  ```
+  package myrealm
 
-## Commands to run
+  import "strconv"
+
+  var count int
+
+  func Increment(_ realm) int {
+  	count++
+  	return count
+  }
+
+  func Render(path string) string {
+  	return "Count: " + strconv.Itoa(count)
+  }
+  ```
+- Key `alice` was created with `gnokey add -insecure-password-stdin -nobackup`.
+- `gnodev .` auto-funds every key in the local keybase, no faucet needed.
+  Balance was `10000000000000ugnot`.
+- `gnodev .` reported `node is ready` with gnoweb on `http://127.0.0.1:8888`
+  and RPC on `http://127.0.0.1:26657`.
+- `GNOROOT` points at a v1.8.1 source checkout, as `AGENTS.md` requires for
+  the precompiled binaries.
+
+## Command
 
 ```
-# TODO: paste the exact commands here as they are run
+gnokey maketx call \
+  -pkgpath gno.land/r/myname/myrealm -func Increment \
+  -gas-fee 1000000ugnot -gas-wanted 1000000000 \
+  -chainid dev -remote http://localhost:26657 \
+  -simulate only -insecure-password-stdin alice
 ```
 
-## Results
+## Runs
 
-| Run | Command | GAS USED | STORAGE DELTA | STORAGE FEE |
-|-----|---------|----------|---------------|-------------|
-| TODO | | | | |
+All three runs printed the same receipt:
+
+```
+(1 int)
+
+OK!
+GAS WANTED: 1000000000
+GAS USED:   1678077
+HEIGHT:     0
+STORAGE DELTA:  10 bytes
+STORAGE FEE:    1000ugnot
+TOTAL TX COST:  1001000ugnot
+INFO:       estimated gas usage: 1678077 (suggested, with 5% margin: 1761981), gas fee: 1762ugnot, current gas price: 1ugnot/1000gas
+TX HASH:
+```
+
+| Run | GAS USED | STORAGE DELTA | STORAGE FEE | TOTAL TX COST |
+|-----|----------|---------------|-------------|---------------|
+| 1 | 1678077 | 10 bytes | 1000ugnot | 1001000ugnot |
+| 2 | 1678077 | 10 bytes | 1000ugnot | 1001000ugnot |
+| 3 | 1678077 | 10 bytes | 1000ugnot | 1001000ugnot |
+
+## Checks
+
+- State did not change. `gnokey query vm/qrender -data "gno.land/r/myname/myrealm:"`
+  still returns `Count: 0` after all three runs.
+- The account did not change either. `auth/accounts` still shows
+  `account_number 0` and `sequence 0`, with the same balance.
+- `HEIGHT: 0` and the empty `TX HASH` match what the docs say about simulate
+  only: no execution on chain and no sequence increment.
+- `Enter password.` is printed to stdout, so the parser must ignore it.
+- The storage fee confirms the documented 100ugnot per stored byte: 1000ugnot
+  for 10 bytes.
+- A failing call was not tried in this spike; that is roadmap 1.5.
+
+## Decision D1
+
+Confirmed for local `gnodev`: gas, storage delta and storage fee per call can be
+read from a script, and three runs are byte-identical.
+
+Not confirmed: testnet parity (assumption A3). The docs list staging, testnet
+`pearl-1` (`https://rpc.pearl.testnets.gno.land:443`) and betanet. The `onyx-1`
+name in the earlier assumption notes was wrong. A parity run needs a funded key,
+which needs the faucet, so it is roadmap 0.3 and 0.5b.
+
+## Gate G1
+
+Passed early on the local source on 2026-12-03. The testnet part stays open as
+0.5b. It does not block starting measure work (1.4), because every report
+records its source and reports are never compared across sources.

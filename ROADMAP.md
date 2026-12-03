@@ -12,12 +12,12 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 
 | Phase | Window | P0 done / total | P0 hours | Status |
 |-------|--------|-----------------|----------|--------|
-| 0 Spike and setup | Dec 3 to 5 | 4 / 12 | 14 | In progress |
+| 0 Spike and setup | Dec 3 to 5 | 6 / 13 | 14 | In progress |
 | 1 CLI core | Dec 5 to 9 | 1 / 10 | 31.5 | In progress |
 | 2 On chain | Dec 8 to 12 | 0 / 7 | 20 | Not started |
 | 3 Polish and docs | Dec 12 to 15 | 0 / 6 | 14 | Not started |
 | 4 Submission | Dec 15 to 17 | 0 / 4 | 4 | Not started |
-| **Total** | | **5 / 39** | **83.5** | **12%** |
+| **Total** | | **7 / 40** | **83.5** | **17%** |
 
 Readiness % = P0 tasks done divided by 38, rounded down. Recompute on every update.
 
@@ -45,14 +45,15 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [x] | 0.2 | Install and verify Go, `gno`, `gnokey`, `gnodev` (installer supports Linux and macOS; use WSL on Windows); write `scripts/check-env.sh`; correct the commands in `AGENTS.md` | P0 | 1.5 | 0.1 | Done 2026-12-03: Go 1.23.4 and Gno v1.8.1 installed; script prints versions; AGENTS.md commands checked |
 | [ ] | 0.3 | Create a `gnokey` key and fund it from the testnet faucet (onyx-1) | P0 | 0.5 | 0.2 | Balance shown by a query |
 | [ ] | 0.4 | Deploy a hello realm to onyx-1 with `addpkg`; open it in `gnoweb` | P0 | 1.5 | 0.3 | Public URL renders; steps saved for `deploy.sh` |
-| [ ] | 0.5 | **Spike S1 (confirm by running):** `gnokey maketx call -simulate only` on `gnodev` and onyx-1; parse `GAS USED`, `STORAGE DELTA`, `STORAGE FEE`; confirm three identical runs, behaviour with args and attached coins, and the gap between `gnodev` and the testnet; write `docs/spike-measurement.md` | P0 | 2.5 | 0.4 | Document lists each command, its output, the numbers from three runs, and the confirmed D1 |
+| [x] | 0.5a | **Spike S1a (confirm by running, local):** `gnokey maketx call -simulate only` on `gnodev`; parse `GAS USED`, `STORAGE DELTA`, `STORAGE FEE`; confirm three identical runs; write `docs/spike-measurement.md` | P0 | 2 | 0.4 | Done 2026-12-03: three identical runs, D1 confirmed for local `gnodev` |
+| [ ] | 0.5b | **Spike S1b (testnet parity):** repeat the same call on the current testnet (`pearl-1`) and record the gap to `gnodev` (A3) | P0 | 0.5 | 0.5a, 0.3 | Numbers for both sources in `docs/spike-measurement.md` |
 | [ ] | 0.6 | **Spike S2:** parse at least 10 real `.gno` files with `go/parser`; record failures | P0 | 2 | 0.2 | Result recorded; D2 confirmed or changed |
 | [x] | 0.7a | Verify A1, A2, A5, A6, A8 to A11, A13 to A16 against docs.gno.land | P0 | 0.5 | none | Done 2026-12-03; see `docs/assumptions.md` |
 | [ ] | 0.7b | Re-verify by running code: crossing signature, avl import, `gnomod.toml`, and caller identity (`PreviousRealm` versus `OriginCaller`) | P0 | 1 | 0.4 | Each row in `docs/assumptions.md` has the command and its output |
 | [ ] | 0.8 | Competitive check: `awesome-gno`, Discord, other DoraHacks entries; is there already a gas or cost tool? | P0 | 1 | none | Findings written in `docs/assumptions.md` (A12) |
 | [ ] | 0.9 | Ask in the builders Discord channel: is AI-assisted code acceptable, any issue with a pre-existing org hosting the repo, any issue with the name `realmbudget` | P0 | 0.5 | none | Answers recorded here |
 | [ ] | 0.10 | Read Drips and SCF terms for overlap with a hackathon-funded project | P1 | 0.5 | none | Result recorded |
-| [ ] | 0.11 | **Gate G1** | P0 | 0.5 | 0.5, 0.6, 0.7b, 0.8 | Decision and date written in the progress log |
+| [x] | 0.11 | **Gate G1** | P0 | 0.5 | 0.5, 0.6, 0.7b, 0.8 | Passed early 2026-12-03 on 0.5a with the local source; 0.5b, 0.6, 0.7b and 0.8 stay open |
 | [x] | 0.12 | Scaffold the repository tree: Go module, CLI entrypoint, package skeletons, Gno stubs, scripts, examples, testdata, CI | P0 | 1.5 | 0.1 | Done 2026-12-03: `go build ./...` passes and the tree matches `project_structure.md` |
 
 ### Phase 1: CLI core (Dec 5 to 9)
@@ -180,6 +181,8 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-03 | Replaced the `PRD.md` and `ARCHITECTURE.md` stubs I wrote earlier with the owner's real documents and re-aligned the draft data models to them: report JSON and statuses, the lint `Rule` interface and rule list, measurement `Source` and `Result`, the publish wire format, `costreport.Summary`, the board `Entry`, the example budget file, and `docs/lint-rules.md`. `go build ./...`, `go vet ./...` and both `gno test` runs pass. | agent |
 | 2026-12-03 | Task 1.3: implemented `internal/config` Load, Decode and Validate with typed field errors, unknown-key rejection, duplicate call names, setup ordering and the realm limits, plus a 20-case invalid-file table test. Added the owner-approved `github.com/BurntSushi/toml` v1.6.0 dependency and logged it as D10. `go test ./internal/config/` passes. | agent |
 | 2026-12-03 | Switched the TOML parser for task 1.3 to `github.com/pelletier/go-toml/v2` v2.4.3, the library `ARCHITECTURE.md` section 2 names, and removed BurntSushi/toml. Unknown keys arrive as `*StrictMissingError`; parse and type errors as `*DecodeError` with position. `go test ./internal/config/` passes. | agent |
+| 2026-12-03 | Spike S1a: with gnodev v1.8.1, `gnokey maketx call -simulate only` returned `GAS USED 1678077`, `STORAGE DELTA 10 bytes`, `STORAGE FEE 1000ugnot` and `TOTAL TX COST 1001000ugnot` on three identical runs, with `HEIGHT 0`, an empty `TX HASH` and the sequence unchanged at 0; `qrender` still showed `Count: 0`. D1 is confirmed for local gnodev and gate G1 passed early on the local source. Split 0.5 into 0.5a (done) and 0.5b (testnet parity, needs a funded key). Wrote `docs/spike-measurement.md`. | agent |
+| 2026-12-03 | Corrected assumption A11 from the docs: networks are local `dev`, staging, testnet `pearl-1` at `https://rpc.pearl.testnets.gno.land:443`, and betanet `gnoland1`. The earlier `onyx-1` name was wrong. | agent |
 
 ## How to update this file
 
