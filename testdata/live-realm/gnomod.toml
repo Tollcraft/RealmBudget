@@ -1,0 +1,5 @@
+# Realm used by the opt-in live test. It matches the version of
+# testdata/gnokey/increment.txt and send-failed.txt (Increment and Render only).
+# Changing it changes the measured gas, so re-record the fixtures with it.
+module = "gno.land/r/myname/myrealm"
+gno = "0.9"

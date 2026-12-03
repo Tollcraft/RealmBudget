@@ -45,6 +45,21 @@ func TestOSRunnerStdin(t *testing.T) {
 	}
 }
 
+func TestOSRunnerEnv(t *testing.T) {
+	runner := OSRunner{Timeout: 10 * time.Second}
+	out, err := runner.Run(context.Background(), Command{
+		Path: "sh",
+		Args: []string{"-c", "printf %s \"$REALMBUDGET_TEST\""},
+		Env:  []string{"REALMBUDGET_TEST=value"},
+	})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if got := string(out.Stdout); got != "value" {
+		t.Errorf("Stdout = %q, want %q", got, "value")
+	}
+}
+
 func TestOSRunnerMissingCommand(t *testing.T) {
 	runner := OSRunner{}
 	_, err := runner.Run(context.Background(), Command{Path: "realmbudget-no-such-command"})

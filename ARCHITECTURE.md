@@ -271,6 +271,7 @@ Evidence and sources: `docs/assumptions.md`. Resolve the remaining rows there wi
 | 2026-12-03 | Initial decisions D1 to D9 proposed. D1 open pending spike. | draft |
 | 2026-12-03 | D1 refined: measure with `-simulate only`; state-changing setup only on local `gnodev`. Docs verification recorded in `docs/assumptions.md`. | agent |
 | 2026-12-03 | New dependency for roadmap task 1.3: TOML parsing uses `github.com/pelletier/go-toml/v2` v2.4.3, the library section 2 names. A short attempt with BurntSushi/toml was reverted on owner instruction; section 2 is unchanged and carries the version. | agent |
+| 2026-12-03 | D11: the program may add gnokey's `-insecure-password-stdin` flag behind an explicit opt-in (`InsecurePasswordStdin`), so test and CI runs can pipe a throwaway development passphrase. D9 still holds: the program never reads, stores, logs or writes a passphrase, and the flag is off by default. | agent |
 
 Add a row for every new dependency or changed decision, and update `ARCHITECTURE_ESSENTIALS.md` in the same change.
 

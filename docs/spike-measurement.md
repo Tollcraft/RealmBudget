@@ -119,13 +119,16 @@ The fixtures split across two realm versions: `increment.txt` and
 
 ## Live run through the tool
 
-The opt-in test `TestLiveMeasureMatchesFixture` runs `GNOKEYSource` through the
-real OS runner against a local `gnodev`, with the realm at the fixture version.
-It matched the fixture exactly: 1678077 gas, 10 bytes, 1000ugnot, pass.
+The opt-in test `TestLiveMeasureMatchesFixture` is self-contained from a clean
+checkout: it starts its own `gnodev` on `testdata/live-realm` (the fixture's
+realm version), in a temporary `GNOHOME`, on a free RPC port with `-no-web`,
+creates a key with a random passphrase, waits for a bank query, then runs the
+call through the real OS runner. It matched the fixture exactly: 1678077 gas,
+10 bytes, 1000ugnot, pass, in about 3 seconds.
 
-The test is skipped unless `REALMBUDGET_LIVE=1`; it reads the development key
-passphrase from `REALMBUDGET_KEY_PASSWORD` and feeds it to gnokey through a
-test-only stdin wrapper, never through config.
+The test is skipped unless `REALMBUDGET_LIVE=1`, and when gnodev or gnokey is
+not installed. The passphrase is generated in the test and fed to gnokey through
+a test-only stdin wrapper, never through config (D9, D11).
 
 ## Decision D1
 

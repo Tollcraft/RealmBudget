@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"time"
 )
@@ -23,6 +24,9 @@ type Command struct {
 	Dir  string
 	// Stdin is optional input for commands that read from standard input.
 	Stdin []byte
+	// Env holds extra environment entries, appended to the inherited
+	// environment. It is for test isolation, not for secrets.
+	Env []string
 	// Timeout is the per-command deadline. Zero means the runner default.
 	Timeout time.Duration
 }
@@ -70,6 +74,9 @@ func (r OSRunner) Run(ctx context.Context, cmd Command) (Output, error) {
 	process.Dir = cmd.Dir
 	if len(cmd.Stdin) > 0 {
 		process.Stdin = bytes.NewReader(cmd.Stdin)
+	}
+	if len(cmd.Env) > 0 {
+		process.Env = append(os.Environ(), cmd.Env...)
 	}
 	var stdout, stderr bytes.Buffer
 	process.Stdout = &stdout
