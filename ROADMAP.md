@@ -13,11 +13,11 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 | Phase | Window | P0 done / total | P0 hours | Status |
 |-------|--------|-----------------|----------|--------|
 | 0 Spike and setup | Dec 3 to 5 | 4 / 12 | 14 | In progress |
-| 1 CLI core | Dec 5 to 9 | 0 / 10 | 31.5 | Not started |
+| 1 CLI core | Dec 5 to 9 | 1 / 10 | 31.5 | In progress |
 | 2 On chain | Dec 8 to 12 | 0 / 7 | 20 | Not started |
 | 3 Polish and docs | Dec 12 to 15 | 0 / 6 | 14 | Not started |
 | 4 Submission | Dec 15 to 17 | 0 / 4 | 4 | Not started |
-| **Total** | | **4 / 39** | **83.5** | **10%** |
+| **Total** | | **5 / 39** | **83.5** | **12%** |
 
 Readiness % = P0 tasks done divided by 38, rounded down. Recompute on every update.
 
@@ -61,7 +61,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 |------|----|------|-----|-----|---------|-----------|
 | [ ] | 1.1 | Go module, `cmd/realmbudget`, flag dispatch, exit codes | P0 | 1.5 | G1 | `realmbudget version` runs; exit codes tested |
 | [ ] | 1.2 | `internal/exec` runner with timeouts and a fake for tests | P0 | 1.5 | 1.1 | Tests run with no real tools |
-| [ ] | 1.3 | `internal/config`: load and validate TOML, typed errors naming the field | P0 | 2.5 | 1.1 | Invalid-file table test passes |
+| [x] | 1.3 | `internal/config`: load and validate TOML, typed errors naming the field | P0 | 2.5 | 1.1 | Done 2026-12-03: 20-case invalid-file table test passes; done ahead of 1.1, the package does not need CLI dispatch |
 | [ ] | 1.4 | `internal/measure`: the D1 source and a parser for its output, tested against recorded fixtures | P0 | 6 | 1.2, 0.5 | Fixtures in `testdata/gnokey`; three live runs give the same number |
 | [ ] | 1.5 | Setup ordering between calls and handling of panicking calls (`failed` status) | P0 | 2 | 1.4 | A deliberately failing call is reported, not dropped |
 | [ ] | 1.6 | `internal/report`: model, canonical JSON, SHA-256, Markdown, golden tests | P0 | 3 | 1.4 | Byte-identical output on repeat runs |
@@ -178,6 +178,7 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-03 | Finished task 0.12: `scripts/check-env.sh` and deploy and demo stubs, both sample realms with a working config draft, testdata fixture directories per lint rule, the docs placeholders and the CI workflow. The tree now matches `project_structure.md`. `go build ./...` and `go vet ./...` pass with Go 1.23.4. | agent |
 | 2026-12-03 | Task 0.2: installed Go 1.23.4 and the Gno toolchain v1.8.1 and ran `gno fmt` and `gno test` on `costreport`, `budgetboard` and both sample realms; all compile and the two test files pass. Replaced the `<DEPLOYER_ADDR>` gnomod placeholders with valid local module paths, because the toolchain rejects `<`. Recorded the `GNOROOT` requirement in `AGENTS.md` and `docs/assumptions.md`. | agent |
 | 2026-12-03 | Replaced the `PRD.md` and `ARCHITECTURE.md` stubs I wrote earlier with the owner's real documents and re-aligned the draft data models to them: report JSON and statuses, the lint `Rule` interface and rule list, measurement `Source` and `Result`, the publish wire format, `costreport.Summary`, the board `Entry`, the example budget file, and `docs/lint-rules.md`. `go build ./...`, `go vet ./...` and both `gno test` runs pass. | agent |
+| 2026-12-03 | Task 1.3: implemented `internal/config` Load, Decode and Validate with typed field errors, unknown-key rejection, duplicate call names, setup ordering and the realm limits, plus a 20-case invalid-file table test. Added the owner-approved `github.com/BurntSushi/toml` v1.6.0 dependency and logged it as D10. `go test ./internal/config/` passes. | agent |
 
 ## How to update this file
 

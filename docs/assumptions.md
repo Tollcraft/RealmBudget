@@ -54,6 +54,8 @@ Facts learned while running, all to be relied on only for this version:
 - The precompiled binaries bake in the build machine's `GNOROOT` (`/__w/gno/gno`). Without a fix, `gno fmt` fails with `unable to load ".../gnovm/stdlibs": lstat ...: no such file or directory`. Setting `GNOROOT` to a source checkout of the same version fixes it. Our checkouts live outside the repo; a fresh machine needs `git clone --depth 1 --branch v1.8.1 https://github.com/gnolang/gno.git` and `export GNOROOT=<path>`.
 - `gnodev` has no version flag (`flag provided but not defined: -version`). `scripts/check-env.sh` reports presence only.
 - `gno test` passes on a stub file that only calls `t.Skip`. A green test run does not mean the drafts do anything yet.
+- `go build` and `go test` pass with Go 1.23.4. ARCHITECTURE section 2 states 1.24+ as an [Unverified] minimum; it was not needed for any code so far.
+- The config loader was tested against `github.com/BurntSushi/toml` v1.6.0. Its decode errors are plain errors, not `ParseError`, so a type mismatch is reported without a line number; syntax errors do carry line and column.
 - A top-level `var entries = map[string]Entry{}` and a `Publish(cur realm, ...)` signature compile in v1.8.1. That does not prove persistence or caller identity on chain; A9 and A10 are still unverified.
 
 ## Unverified (must be run or searched)

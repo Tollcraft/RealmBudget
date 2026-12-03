@@ -41,7 +41,7 @@ The CLI never holds private keys. It shells out to `gnokey`, which owns key stor
 |-------|--------|--------|
 | CLI language | Go 1.24+ [Unverified minimum; one participant repo states it] | Gno is Go-like; same toolchain; single static binary. |
 | Source parsing | Go standard library `go/parser`, `go/ast` | No heavy dependency. Fallback: gnovm's own parser. |
-| Config | TOML via `github.com/pelletier/go-toml/v2` | Human-editable, comments allowed. |
+| Config | TOML via `github.com/BurntSushi/toml` v1.6.0 (see decision log) | Human-editable, comments allowed. |
 | CLI framework | Standard library `flag` with subcommand dispatch | Fewer dependencies; five commands do not need cobra. |
 | Gno code | Gno realm and package | Required by the hackathon. |
 | Ordered storage in the realm | `avl.Tree` from `gno.land/p/nt/avl/v0` | Avoids unbounded cost on writes. |
@@ -270,6 +270,7 @@ Evidence and sources: `docs/assumptions.md`. Resolve the remaining rows there wi
 |------|----------|----|
 | 2026-12-03 | Initial decisions D1 to D9 proposed. D1 open pending spike. | draft |
 | 2026-12-03 | D1 refined: measure with `-simulate only`; state-changing setup only on local `gnodev`. Docs verification recorded in `docs/assumptions.md`. | agent |
+| 2026-12-03 | New dependency for roadmap task 1.3: TOML parsing uses `github.com/BurntSushi/toml` v1.6.0, approved by the project owner, instead of the pelletier parser named in section 2. Section 2 updated; `go.mod` and `go.sum` carry it. | agent |
 
 Add a row for every new dependency or changed decision, and update `ARCHITECTURE_ESSENTIALS.md` in the same change.
 

@@ -19,7 +19,7 @@ Outline of the decisions that must not be broken. Read this first. Open `ARCHITE
 - `gno/p/costreport`: stateless types, parsing, validation.
 - `gno/r/budgetboard`: state, auth, `Render`.
 
-## 3. Decisions (D1 to D9)
+## 3. Decisions (D1 to D10)
 - D1 Measurement: `gnokey maketx call ... -simulate only`, parse `GAS USED`, `STORAGE DELTA`, `STORAGE FEE`. State-changing setup runs only on local `gnodev`. Documented, **not yet run (ROADMAP 0.5)**.
 - D2 Parser: `go/parser`; fall back to gnovm parser only if spike S2 fails.
 - D3 On chain: per-function numbers plus hash, never the full report.
@@ -29,6 +29,7 @@ Outline of the decisions that must not be broken. Read this first. Open `ARCHITE
 - D7 Budgets belong to named scenarios, not functions.
 - D8 A lint rule ships only with a measured fixture.
 - D9 CLI never touches private keys; `gnokey` signs.
+- D10 TOML parsing uses `github.com/BurntSushi/toml` (owner approved), not the pelletier parser named in the original stack table.
 
 ## 4. Invariants
 - Same inputs give a byte-identical report.

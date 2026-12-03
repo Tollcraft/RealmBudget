@@ -1,75 +1,69 @@
 // Package config loads and validates realmbudget.toml.
 //
-// Loading is not implemented yet (ROADMAP 1.3). The types below are the shape
-// the rest of the program will compile against.
+// The file shape is ARCHITECTURE section 4.1. Validation returns typed errors
+// that name the field. There are no defaults that hide mistakes: a call without
+// max_gas is unbudgeted, it is never treated as passing (section 3.1).
 package config
 
 import (
-	"errors"
 	"fmt"
-	"time"
+	"os"
+	"regexp"
+	"strings"
+
+	"github.com/BurntSushi/toml"
 )
 
-// ErrNotImplemented marks scaffolding that later roadmap tasks replace.
-var ErrNotImplemented = errors.New("config: not implemented yet (ROADMAP 1.3)")
+// Limits from ARCHITECTURE section 6 that the config can check locally.
+const (
+	maxRealmPath   = 200
+	maxFunctions   = 64
+	maxFunctionLen = 64
+	defaultFailOn  = "error"
+)
+
+var funcName = regexp.MustCompile(`^[A-Za-z0-9_]{1,64}$`)
 
 // Config mirrors one realmbudget.toml file.
 type Config struct {
-	Realm     Realm      `toml:"realm"`
-	Source    Source     `toml:"source"`
-	Defaults  Defaults   `toml:"defaults"`
-	Scenarios []Scenario `toml:"scenario"`
+	Realm Realm  `toml:"realm"`
+	Node  Node   `toml:"node"`
+	Calls []Call `toml:"call"`
+	Lint  Lint   `toml:"lint"`
 }
 
-// Realm names the Gno realm under test and where its source lives.
+// Realm names the realm under test and the source directory for lint.
 type Realm struct {
-	// Path is the on-chain package path, for example gno.land/r/<addr>/<name>.
 	Path string `toml:"path"`
-	Name string `toml:"name"`
-	// PackageDir is the realm source directory used for linting.
-	PackageDir string `toml:"package_dir"`
+	Dir  string `toml:"dir"`
 }
 
-// Source describes where measurements come from. Only "gnokey" is planned (D1).
-type Source struct {
-	Kind      string        `toml:"kind"`
-	ChainID   string        `toml:"chain_id"`
-	Remote    string        `toml:"remote"`
-	Key       string        `toml:"key"`
-	GasWanted int64         `toml:"gas_wanted"`
-	GasFee    string        `toml:"gas_fee"`
-	Timeout   time.Duration `toml:"timeout"`
+// Node describes the chain the measurements run against. Key is a gnokey key
+// name, never a secret.
+type Node struct {
+	Source  string `toml:"source"`
+	Remote  string `toml:"remote"`
+	ChainID string `toml:"chain_id"`
+	Key     string `toml:"key"`
 }
 
-// Defaults apply to every scenario unless the scenario overrides them.
-type Defaults struct {
-	MaxFunctions int `toml:"max_functions"`
-}
-
-// Scenario is a named call with its own setup and budget. Budgets belong to
-// scenarios, not functions (D7).
-type Scenario struct {
-	Name     string   `toml:"name"`
-	Function string   `toml:"function"`
-	Args     []string `toml:"args"`
-	Setup    []Call   `toml:"setup"`
-	Budget   Budget   `toml:"budget"`
-}
-
-// Call is one setup call, run on a local chain before measuring.
+// Call is one named scenario. A nil MaxGas means the call is unbudgeted.
+// Setup lists the names of earlier calls that must run first.
 type Call struct {
-	Function string   `toml:"function"`
-	Args     []string `toml:"args"`
+	Name   string   `toml:"name"`
+	Func   string   `toml:"func"`
+	Args   []string `toml:"args"`
+	Send   string   `toml:"send"`
+	MaxGas *int64   `toml:"max_gas"`
+	Setup  []string `toml:"setup"`
 }
 
-// Budget is the ceiling a scenario must stay under.
-type Budget struct {
-	MaxGas          int64 `toml:"max_gas"`
-	MaxStorageBytes int64 `toml:"max_storage_bytes"`
+// Lint holds the lint policy. FailOn is "error", "warn" or "never".
+type Lint struct {
+	FailOn string `toml:"fail_on"`
 }
 
-// ValidationError names the field that failed and why. Typed errors let the
-// CLI point at the exact TOML key.
+// ValidationError names the field that failed and why.
 type ValidationError struct {
 	Field  string
 	Reason string
@@ -79,13 +73,174 @@ func (e *ValidationError) Error() string {
 	return fmt.Sprintf("config: %s: %s", e.Field, e.Reason)
 }
 
-// Load reads and validates a TOML file.
-func Load(path string) (*Config, error) {
-	return nil, fmt.Errorf("%w: %s", ErrNotImplemented, path)
+// SyntaxError reports a TOML parse error with its location. Validation errors
+// name the field; this one carries the line and column because only the parser
+// knows them.
+type SyntaxError struct {
+	Line   int
+	Column int
+	Reason string
 }
 
-// Validate checks required fields and limits. Every scenario must name a
-// function and set a non-negative gas budget.
+func (e *SyntaxError) Error() string {
+	return fmt.Sprintf("config: line %d, column %d: %s", e.Line, e.Column, e.Reason)
+}
+
+// Load reads and validates a budget file.
+func Load(path string) (*Config, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("config: read %s: %w", path, err)
+	}
+	cfg, err := Decode(data)
+	if err != nil {
+		return nil, fmt.Errorf("config: %s: %w", path, err)
+	}
+	return cfg, nil
+}
+
+// Decode parses and validates the bytes of a budget file. Non-zero returns for
+// unknown keys, so a typo is an error rather than a silently ignored line.
+func Decode(data []byte) (*Config, error) {
+	var cfg Config
+	md, err := toml.Decode(string(data), &cfg)
+	if err != nil {
+		// Syntax errors carry a position. Type errors are plain errors in the
+		// TOML library, so they are reported without a line here.
+		if parseErr, ok := err.(toml.ParseError); ok {
+			return nil, &SyntaxError{
+				Line:   parseErr.Position.Line,
+				Column: parseErr.Position.Col,
+				Reason: parseErr.Message,
+			}
+		}
+		return nil, &SyntaxError{Reason: err.Error()}
+	}
+	if undecoded := md.Undecoded(); len(undecoded) > 0 {
+		return nil, &ValidationError{Field: undecoded[0].String(), Reason: "unknown field"}
+	}
+	if err := cfg.Validate(); err != nil {
+		return nil, err
+	}
+	return &cfg, nil
+}
+
+// Validate checks required fields and the limits the realm enforces. It returns
+// the first problem as a typed error.
 func (c *Config) Validate() error {
-	return ErrNotImplemented
+	if err := c.validateRealm(); err != nil {
+		return err
+	}
+	if err := c.validateNode(); err != nil {
+		return err
+	}
+	if err := c.validateCalls(); err != nil {
+		return err
+	}
+	return c.validateLint()
+}
+
+func (c *Config) validateRealm() error {
+	if c.Realm.Path == "" {
+		return &ValidationError{Field: "realm.path", Reason: "required"}
+	}
+	if !strings.HasPrefix(c.Realm.Path, "gno.land/r/") {
+		return &ValidationError{Field: "realm.path", Reason: `must start with "gno.land/r/"`}
+	}
+	if len(c.Realm.Path) > maxRealmPath {
+		return &ValidationError{
+			Field:  "realm.path",
+			Reason: fmt.Sprintf("must be at most %d bytes", maxRealmPath),
+		}
+	}
+	if strings.Contains(c.Realm.Path, "|") {
+		return &ValidationError{Field: "realm.path", Reason: `must not contain "|"`}
+	}
+	if c.Realm.Dir == "" {
+		return &ValidationError{Field: "realm.dir", Reason: "required"}
+	}
+	return nil
+}
+
+func (c *Config) validateNode() error {
+	switch c.Node.Source {
+	case "":
+		return &ValidationError{Field: "node.source", Reason: "required"}
+	case "gnodev", "testnet":
+	default:
+		return &ValidationError{Field: "node.source", Reason: `must be "gnodev" or "testnet"`}
+	}
+	if c.Node.Remote == "" {
+		return &ValidationError{Field: "node.remote", Reason: "required"}
+	}
+	if c.Node.ChainID == "" {
+		return &ValidationError{Field: "node.chain_id", Reason: "required"}
+	}
+	if c.Node.Key == "" {
+		return &ValidationError{Field: "node.key", Reason: "required"}
+	}
+	return nil
+}
+
+func (c *Config) validateCalls() error {
+	if len(c.Calls) == 0 {
+		return &ValidationError{Field: "call", Reason: "at least one call is required"}
+	}
+	if len(c.Calls) > maxFunctions {
+		return &ValidationError{
+			Field:  "call",
+			Reason: fmt.Sprintf("at most %d calls, the realm stores %d functions", maxFunctions, maxFunctions),
+		}
+	}
+
+	seen := make(map[string]int, len(c.Calls))
+	for i, call := range c.Calls {
+		if call.Name == "" {
+			return fieldError(i, "name", "required")
+		}
+		if previous, ok := seen[call.Name]; ok {
+			return &ValidationError{
+				Field:  fmt.Sprintf("call[%d].name", i),
+				Reason: fmt.Sprintf("duplicate of call[%d].name", previous),
+			}
+		}
+		seen[call.Name] = i
+
+		if call.Func == "" {
+			return fieldError(i, "func", "required")
+		}
+		if !funcName.MatchString(call.Func) {
+			return fieldError(i, "func",
+				fmt.Sprintf("must use [A-Za-z0-9_], at most %d bytes", maxFunctionLen))
+		}
+		if call.MaxGas != nil && *call.MaxGas <= 0 {
+			return fieldError(i, "max_gas", "must be positive when set, omit it for unbudgeted")
+		}
+		for j, name := range call.Setup {
+			if _, ok := seen[name]; !ok || seen[name] >= i {
+				return &ValidationError{
+					Field:  fmt.Sprintf("call[%d].setup[%d]", i, j),
+					Reason: fmt.Sprintf("%q must name an earlier call", name),
+				}
+			}
+		}
+	}
+	return nil
+}
+
+func (c *Config) validateLint() error {
+	switch c.Lint.FailOn {
+	case "":
+		// An empty policy means the default, which is the strict one.
+		c.Lint.FailOn = defaultFailOn
+		return nil
+	case "error", "warn", "never":
+		return nil
+	default:
+		return &ValidationError{Field: "lint.fail_on", Reason: `must be "error", "warn" or "never"`}
+	}
+}
+
+func fieldError(index int, field string, reason string) error {
+	return &ValidationError{Field: fmt.Sprintf("call[%d].%s", index, field), Reason: reason}
 }
