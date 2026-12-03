@@ -1,0 +1,20 @@
+# CI: vet, go test, gno test.
+# TODO(ROADMAP 3.4): install the Gno toolchain, then uncomment the steps.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go build ./...
+      - run: go vet ./...
+      - run: go test ./...
+      # TODO: install the Gno toolchain and run gno test ./...

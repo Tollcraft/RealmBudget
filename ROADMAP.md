@@ -12,12 +12,12 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 
 | Phase | Window | P0 done / total | P0 hours | Status |
 |-------|--------|-----------------|----------|--------|
-| 0 Spike and setup | Dec 3 to 5 | 2 / 12 | 14 | In progress |
+| 0 Spike and setup | Dec 3 to 5 | 3 / 12 | 14 | In progress |
 | 1 CLI core | Dec 5 to 9 | 0 / 10 | 31.5 | Not started |
 | 2 On chain | Dec 8 to 12 | 0 / 7 | 20 | Not started |
 | 3 Polish and docs | Dec 12 to 15 | 0 / 6 | 14 | Not started |
 | 4 Submission | Dec 15 to 17 | 0 / 4 | 4 | Not started |
-| **Total** | | **2 / 39** | **83.5** | **5%** |
+| **Total** | | **3 / 39** | **83.5** | **7%** |
 
 Readiness % = P0 tasks done divided by 38, rounded down. Recompute on every update.
 
@@ -53,7 +53,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [ ] | 0.9 | Ask in the builders Discord channel: is AI-assisted code acceptable, any issue with a pre-existing org hosting the repo, any issue with the name `realmbudget` | P0 | 0.5 | none | Answers recorded here |
 | [ ] | 0.10 | Read Drips and SCF terms for overlap with a hackathon-funded project | P1 | 0.5 | none | Result recorded |
 | [ ] | 0.11 | **Gate G1** | P0 | 0.5 | 0.5, 0.6, 0.7b, 0.8 | Decision and date written in the progress log |
-| [ ] | 0.12 | Scaffold the repository tree: Go module, CLI entrypoint, package skeletons, Gno stubs, scripts, examples, testdata, CI | P0 | 1.5 | 0.1 | `go build ./...` passes and the tree matches `project_structure.md` |
+| [x] | 0.12 | Scaffold the repository tree: Go module, CLI entrypoint, package skeletons, Gno stubs, scripts, examples, testdata, CI | P0 | 1.5 | 0.1 | Done 2026-12-03: `go build ./...` passes and the tree matches `project_structure.md` |
 
 ### Phase 1: CLI core (Dec 5 to 9)
 
@@ -175,6 +175,7 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-03 | Doc set committed to `Tollcraft/RealmBudget` `main`. Added `PRD.md` and `ARCHITECTURE.md` stubs the other docs already referenced, moved `assumptions.md` to `docs/` as `project_structure.md` says. Task 0.1 ticked. | agent |
 | 2026-12-03 | Added task 0.12 to the roadmap for the scaffold work and started it: Go module, `.gitignore`, CLI entrypoint with flag dispatch and exit codes, and the `internal/` package skeletons with their data models. `go build ./...` and `go vet ./...` pass. | agent |
 | 2026-12-03 | Added the Gno skeletons: `gno/p/costreport` with the wire types and `gno/r/budgetboard` with the board state and Render stub, both with `gnomod.toml` placeholders and test files that skip. Nothing compiled or run yet; the Gno details are marked [Unverified]. | agent |
+| 2026-12-03 | Finished task 0.12: `scripts/check-env.sh` and deploy and demo stubs, both sample realms with a working config draft, testdata fixture directories per lint rule, the docs placeholders and the CI workflow. The tree now matches `project_structure.md`. `go build ./...` and `go vet ./...` pass with Go 1.23.4. | agent |
 
 ## How to update this file
 

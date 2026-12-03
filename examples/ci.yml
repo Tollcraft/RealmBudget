@@ -1,0 +1,18 @@
+# Sample GitHub Actions workflow. Draft, not tested.
+# TODO(ROADMAP 3.5): install the toolchain, run realmbudget check, keep it green.
+
+name: realmbudget
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # TODO: install Go and the Gno toolchain
+      # TODO: run ./scripts/check-env.sh
+      # TODO: run realmbudget check
+      - run: echo "realmbudget workflow is a draft"

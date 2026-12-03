@@ -1,0 +1,23 @@
+# Working config for the sample realm.
+# TODO(ROADMAP 1.11): fill in once internal/config exists.
+
+[realm]
+path = "gno.land/r/<DEPLOYER_ADDR>/samplerealm"
+name = "sample"
+package_dir = "examples/sample-realm-bad"
+
+[source]
+kind = "gnokey"
+chain_id = "dev"
+remote = "http://localhost:26657"
+key = "dev"
+gas_wanted = 2000000
+gas_fee = "2000ugnot"
+
+[defaults]
+max_functions = 64
+
+[[scenario]]
+name = "list all items"
+function = "List"
+budget = { max_gas = 0 }

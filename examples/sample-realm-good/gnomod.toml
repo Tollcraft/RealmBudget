@@ -1,0 +1,4 @@
+# Sample realm gnomod. Placeholder paths until deploy time.
+# TODO(ROADMAP 1.11): give the samples a real module path and realm files.
+module = "gno.land/r/<DEPLOYER_ADDR>/samplegood"
+gno = "0.9"
