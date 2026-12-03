@@ -1,0 +1,15 @@
+# Build output
+/realmbudget
+/bin/
+/dist/
+*.out
+coverage.txt
+
+# Local environment. The CLI never handles secrets; this is for local tooling.
+.env
+.env.*
+
+# Editor and OS noise
+.DS_Store
+.idea/
+.vscode/

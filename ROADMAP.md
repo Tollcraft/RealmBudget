@@ -12,12 +12,12 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 
 | Phase | Window | P0 done / total | P0 hours | Status |
 |-------|--------|-----------------|----------|--------|
-| 0 Spike and setup | Dec 3 to 5 | 2 / 11 | 12.5 | In progress |
+| 0 Spike and setup | Dec 3 to 5 | 2 / 12 | 14 | In progress |
 | 1 CLI core | Dec 5 to 9 | 0 / 10 | 31.5 | Not started |
 | 2 On chain | Dec 8 to 12 | 0 / 7 | 20 | Not started |
 | 3 Polish and docs | Dec 12 to 15 | 0 / 6 | 14 | Not started |
 | 4 Submission | Dec 15 to 17 | 0 / 4 | 4 | Not started |
-| **Total** | | **2 / 38** | **82** | **5%** |
+| **Total** | | **2 / 39** | **83.5** | **5%** |
 
 Readiness % = P0 tasks done divided by 38, rounded down. Recompute on every update.
 
@@ -53,6 +53,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [ ] | 0.9 | Ask in the builders Discord channel: is AI-assisted code acceptable, any issue with a pre-existing org hosting the repo, any issue with the name `realmbudget` | P0 | 0.5 | none | Answers recorded here |
 | [ ] | 0.10 | Read Drips and SCF terms for overlap with a hackathon-funded project | P1 | 0.5 | none | Result recorded |
 | [ ] | 0.11 | **Gate G1** | P0 | 0.5 | 0.5, 0.6, 0.7b, 0.8 | Decision and date written in the progress log |
+| [ ] | 0.12 | Scaffold the repository tree: Go module, CLI entrypoint, package skeletons, Gno stubs, scripts, examples, testdata, CI | P0 | 1.5 | 0.1 | `go build ./...` passes and the tree matches `project_structure.md` |
 
 ### Phase 1: CLI core (Dec 5 to 9)
 
@@ -172,6 +173,7 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-03 | Doc set drafted: PRD, ARCHITECTURE, ARCHITECTURE_ESSENTIALS, project_structure, AGENTS, CLAUDE, ROADMAP. No code, no tasks started. | agent |
 | 2026-12-03 | Checked docs.gno.land. gno.sh is an unrelated product (GNO knowledge workspace) and was discarded as a source. Verified in docs: gas and storage in tx receipts, `-simulate only`, crossing syntax, avl path, caller API, deploy flow. Split 0.7 into 0.7a (done) and 0.7b. Narrowed 0.5 from 4h to 2.5h. Added `docs/assumptions.md`. Nothing run yet. | agent |
 | 2026-12-03 | Doc set committed to `Tollcraft/RealmBudget` `main`. Added `PRD.md` and `ARCHITECTURE.md` stubs the other docs already referenced, moved `assumptions.md` to `docs/` as `project_structure.md` says. Task 0.1 ticked. | agent |
+| 2026-12-03 | Added task 0.12 to the roadmap for the scaffold work and started it: Go module, `.gitignore`, CLI entrypoint with flag dispatch and exit codes, and the `internal/` package skeletons with their data models. `go build ./...` and `go vet ./...` pass. | agent |
 
 ## How to update this file
 
