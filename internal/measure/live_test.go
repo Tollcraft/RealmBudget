@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"math"
 	"net"
 	"os"
 	stdos "os/exec"
@@ -20,6 +21,11 @@ import (
 const (
 	liveRealmPath = "gno.land/r/myname/myrealm"
 	liveKeyName   = "livekey"
+	// gasTolerance covers the part of a simulated receipt that depends on
+	// the signing key. On one node and state, one key measured 1678077 and
+	// two others 1678153, while repeat runs with one key matched. Test keys
+	// are generated and never committed (D9, D12).
+	gasTolerance = 0.001
 )
 
 var addressPattern = regexp.MustCompile(`addr: (g1[a-z0-9]+)`)
@@ -168,8 +174,10 @@ func TestLiveMeasureMatchesFixture(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse fixture: %v", err)
 	}
-	if result.Gas != want.Gas {
+	if diff := result.Gas - want.Gas; math.Abs(float64(diff)) > gasTolerance*float64(want.Gas) {
 		t.Errorf("Gas = %d, fixture says %d", result.Gas, want.Gas)
+	} else if diff != 0 {
+		t.Logf("gas differs from the fixture by %d, inside the signer tolerance", diff)
 	}
 	if result.StorageDelta != want.StorageDelta {
 		t.Errorf("StorageDelta = %d, fixture says %d", result.StorageDelta, want.StorageDelta)

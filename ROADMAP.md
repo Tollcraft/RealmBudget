@@ -13,11 +13,11 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 | Phase | Window | P0 done / total | P0 hours | Status |
 |-------|--------|-----------------|----------|--------|
 | 0 Spike and setup | Dec 3 to 5 | 7 / 14 | 14.5 | In progress |
-| 1 CLI core | Dec 5 to 9 | 6 / 12 | 34.5 | In progress |
+| 1 CLI core | Dec 5 to 9 | 7 / 13 | 35.5 | In progress |
 | 2 On chain | Dec 8 to 12 | 0 / 7 | 20 | Not started |
 | 3 Polish and docs | Dec 12 to 15 | 0 / 6 | 14 | Not started |
 | 4 Submission | Dec 15 to 17 | 0 / 4 | 4 | Not started |
-| **Total** | | **13 / 43** | **87** | **30%** |
+| **Total** | | **14 / 44** | **88** | **32%** |
 
 Readiness % = P0 tasks done divided by 38, rounded down. Recompute on every update.
 
@@ -67,6 +67,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [x] | 1.4a | `internal/measure`: the D1 source and a parser for its output, tested against recorded fixtures | P0 | 4.5 | 1.2, 0.5 | Done 2026-12-03: source, parser and fixture tests pass against the injected fake runner; setup calls are 1.5 |
 | [x] | 1.4b | `internal/measure`: run the source through the real OS runner against a live node, end to end | P0 | 1.5 | 1.4a, 1.2 | Done 2026-12-03: the live call matched the fixture exactly (1678077 gas, 10 bytes, 1000ugnot, pass) |
 | [x] | 1.4c | Vendor the live realm in `testdata` and run the live test from a clean checkout (temporary `GNOHOME`, free port) | P0 | 1 | 1.4b | Done 2026-12-03: the test starts its own gnodev and passes in about 3s |
+| [x] | 1.4d | Live gas comparison that tolerates the signer-dependent part of a simulated receipt (generated test key, 0.1 percent) | P0 | 1 | 1.4c | Done 2026-12-03: three keys measured 1678077 or 1678153 on one node, so exact equality needs a committed key, which D9 forbids |
 | [x] | 1.5 | Setup ordering between calls and handling of panicking calls (`failed` status) | P0 | 2 | 1.4 | Done 2026-12-03: a setup call runs as a real transaction once per scenario, and a panicking call is reported as `failed`, not dropped |
 | [ ] | 1.6 | `internal/report`: model, canonical JSON, SHA-256, Markdown, golden tests | P0 | 3 | 1.4 | Byte-identical output on repeat runs |
 | [ ] | 1.7 | `check` command: compare, statuses (`pass`, `over`, `unbudgeted`, `failed`), exit codes | P0 | 2 | 1.3, 1.6 | Sample realm: good passes, bad exits 1 |
@@ -169,6 +170,7 @@ Review this table at every gate and add rows when a new concern appears.
 | N1 | Project name `realmbudget` | Ademola | Proposed; confirm with 0.9 |
 | N2 | Org: `Tollcraft` hosts the repo | Ademola | Proposed; confirm with 0.9 |
 | N3 | Whether Drips or SCF terms restrict this project | Ademola | Open until 0.10 |
+| D12 | Gas comparison tolerance | Ademola | Proposed: 0.1 percent, from three live keys; confirm in 1.6 |
 
 ## 7. Progress log
 
@@ -192,6 +194,7 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-03 | Task 1.4b: added the opt-in live test that runs `GNOKEYSource` through the real OS runner against `gnodev`; it matched the fixture exactly (1678077 gas, 10 bytes, 1000ugnot, pass). Learned that adding a function to the realm changed `Increment` from 1678077 to 1687216 with the same stored count, so the realm version is part of the measured state; the docs record it. Also recorded that `gnodev`'s `/status` is up before `abci_query`, and that gnokey needs `-insecure-password-stdin` for a piped passphrase. | agent |
 | 2026-12-03 | Task 1.4c: vendored the live realm in `testdata/live-realm` at the fixture's realm version, so adding code to it means re-recording the fixtures. The live test now starts its own gnodev with a temporary `GNOHOME`, a free RPC port, `-no-web` and a generated key, so it runs from a clean checkout in about 3s. Added `Command.Env` to the runner for that isolation. Logged decision D11 for the opt-in `-insecure-password-stdin`. | agent |
 | 2026-12-03 | Task 1.5: added `Scenario` and `Run`. Each setup call runs as a real transaction through the same runner and key, once per scenario, before the first measured call that lists it, following chained setup calls; its receipt is checked but not returned. A failed setup stops the run with an error naming it, and a panicking measured call is a `failed` Result rather than a dropped one. `Measure` still rejects a single call with setup and points to `Run`. Tested against the fake runner, and a real setup transaction on a temporary `gnodev` changed `Count` to 1 with no prompt. | agent |
+| 2026-12-03 | Task 1.4d: the live test drifted by 76 gas. On one node and state, keys measured 1678077, 1678153 and 1678153, while two runs with one key matched, so the difference comes from the signer. A committed fixture key would violate D9, so the live test allows 0.1 percent on gas and keeps the storage delta and fee exact; logged D12. This also corrects the 1.4b/1.4c claim that the fixture matched exactly. | agent |
 
 ## How to update this file
 

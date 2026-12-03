@@ -19,7 +19,7 @@ Outline of the decisions that must not be broken. Read this first. Open `ARCHITE
 - `gno/p/costreport`: stateless types, parsing, validation.
 - `gno/r/budgetboard`: state, auth, `Render`.
 
-## 3. Decisions (D1 to D11)
+## 3. Decisions (D1 to D12)
 - D1 Measurement: `gnokey maketx call ... -simulate only`, parse `GAS USED`, `STORAGE DELTA`, `STORAGE FEE`. State-changing setup runs only on local `gnodev`. Documented, **not yet run (ROADMAP 0.5)**.
 - D2 Parser: `go/parser`; fall back to gnovm parser only if spike S2 fails.
 - D3 On chain: per-function numbers plus hash, never the full report.
@@ -31,6 +31,7 @@ Outline of the decisions that must not be broken. Read this first. Open `ARCHITE
 - D9 CLI never touches private keys; `gnokey` signs.
 - D10 TOML parsing uses `github.com/pelletier/go-toml/v2` v2.4.3, the library the stack table names.
 - D11 gnokey's `-insecure-password-stdin` is an explicit opt-in for tests and CI. The program never reads, stores or logs a passphrase; the flag is off by default.
+- D12 simulated gas depends on the signing key, and test keys are never committed. Comparisons allow 0.1 percent on gas, and the storage delta and fee stay exact.
 
 ## 4. Invariants
 - Same inputs give a byte-identical report.
