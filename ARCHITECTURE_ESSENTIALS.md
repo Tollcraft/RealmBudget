@@ -31,7 +31,7 @@ Outline of the decisions that must not be broken. Read this first. Open `ARCHITE
 - D9 CLI never touches private keys; `gnokey` signs.
 - D10 TOML parsing uses `github.com/pelletier/go-toml/v2` v2.4.3, the library the stack table names.
 - D11 gnokey's `-insecure-password-stdin` is an explicit opt-in for tests and CI. The program never reads, stores or logs a passphrase; the flag is off by default.
-- D12 simulated gas depends on the signing key, and test keys are never committed. Comparisons allow 0.1 percent on gas, and the storage delta and fee stay exact.
+- D12 simulated gas is not reproducible across signers, and test keys are never committed. The live test compares two runs with the same key exactly and checks the storage delta and fee exactly; the fixture gas is a reference, and there is no gas tolerance.
 
 ## 4. Invariants
 - Same inputs give a byte-identical report.

@@ -118,9 +118,11 @@ Two findings matter for anyone comparing gas:
   1678153, while repeats with one key matched. The tx-size charge is 10 gas
   per byte (calibrated with a memo: +10 per byte after the first), signature
   verification is a constant per key type in the source, and the exact 76 gas
-  line item is not identified. A test cannot commit a key, so the live check
-  allows 0.1 percent on gas and keeps the storage delta and fee exact; the
-  tolerance is an allowance, not a proven workaround (open decision D12).
+  line item is not identified. A real transaction also moved a later
+  measurement to about 1345k. The live check therefore repeats the call with
+  the same key and state and requires an exact match, and compares the storage
+  delta and fee exactly. The fixture gas is a reference, not a target, and
+  there is no tolerance (D12).
 
 ## Repository map
 
@@ -172,6 +174,8 @@ the measurement half of that story runs, against a local chain.
 - `docs/assumptions.md`: every Gno fact checked by running it.
 - `docs/spike-measurement.md`: the spike that confirmed the measurement source.
 - `docs/lint-rules.md`: lint rules and their evidence.
+- `docs/third-party-measurement.md`: the first third-party realm attempt, and
+  the load failure it hit.
 
 ## Credits
 

@@ -128,8 +128,9 @@ gas: 1678077 gas with one key and 1678153 with two others, 10 bytes and
 1000ugnot, pass, in about 3 seconds. The ante handler charges tx size at 10
 gas per byte (a memo of 10 bytes added 90 gas after the first) and signature
 verification at a constant, and neither explains 76, so the exact line item is
-not pinned. Committing a key would make the match exact but breaks D9, so D12
-keeps the tolerance as an allowance.
+not pinned. Committing a key would make the match exact but breaks D9, so the
+live test now compares two same-key runs exactly and checks the storage delta
+and fee exactly; the fixture gas is a reference, not a target.
 
 The test is skipped unless `REALMBUDGET_LIVE=1`, and when gnodev or gnokey is
 not installed. The passphrase is generated in the test and fed to gnokey through

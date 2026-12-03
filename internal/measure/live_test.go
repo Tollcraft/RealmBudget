@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"math"
 	"net"
 	"os"
 	stdos "os/exec"
@@ -21,11 +20,6 @@ import (
 const (
 	liveRealmPath = "gno.land/r/myname/myrealm"
 	liveKeyName   = "livekey"
-	// gasTolerance covers the part of a simulated receipt that depends on
-	// the signing key. On one node and state, one key measured 1678077 and
-	// two others 1678153, while repeat runs with one key matched. Test keys
-	// are generated and never committed (D9, D12).
-	gasTolerance = 0.001
 )
 
 var addressPattern = regexp.MustCompile(`addr: (g1[a-z0-9]+)`)
@@ -162,28 +156,39 @@ func TestLiveMeasureMatchesFixture(t *testing.T) {
 		},
 	}
 
-	result, err := source.Measure(ctx, Call{Name: "Increment", Func: "Increment"})
+	// Simulated gas is not reproducible across signers: a fresh key measured
+	// 1678077 or 1678153 on one node, depending on the key, and a real
+	// transaction moved a later measurement to about 1345k. The comparison
+	// therefore repeats the call with the same key and state and requires an
+	// exact match, then checks the storage delta and fee, which do not depend
+	// on the signer. The fixture's gas is a recorded reference, not a target
+	// (D12).
+	first, err := source.Measure(ctx, Call{Name: "Increment", Func: "Increment"})
 	if err != nil {
 		t.Fatalf("Measure through the real runner: %v", err)
 	}
-	if result.Status != StatusPass {
-		t.Fatalf("live status = %q: %s", result.Status, result.Error)
+	second, err := source.Measure(ctx, Call{Name: "Increment", Func: "Increment"})
+	if err != nil {
+		t.Fatalf("Measure the second time: %v", err)
+	}
+
+	if first.Status != StatusPass || second.Status != StatusPass {
+		t.Fatalf("live status = %q and %q: %s", first.Status, second.Status, first.Error)
+	}
+	if first != second {
+		t.Errorf("two runs with the same key and state differ: %+v and %+v", first, second)
 	}
 
 	want, err := ParseOutput(readFixture(t, "increment.txt"))
 	if err != nil {
 		t.Fatalf("parse fixture: %v", err)
 	}
-	if diff := result.Gas - want.Gas; math.Abs(float64(diff)) > gasTolerance*float64(want.Gas) {
-		t.Errorf("Gas = %d, fixture says %d", result.Gas, want.Gas)
-	} else if diff != 0 {
-		t.Logf("gas differs from the fixture by %d, inside the signer tolerance", diff)
+	if first.StorageDelta != want.StorageDelta {
+		t.Errorf("StorageDelta = %d, fixture says %d", first.StorageDelta, want.StorageDelta)
 	}
-	if result.StorageDelta != want.StorageDelta {
-		t.Errorf("StorageDelta = %d, fixture says %d", result.StorageDelta, want.StorageDelta)
+	if first.StorageFee != want.StorageFee {
+		t.Errorf("StorageFee = %d, fixture says %d", first.StorageFee, want.StorageFee)
 	}
-	if result.StorageFee != want.StorageFee {
-		t.Errorf("StorageFee = %d, fixture says %d", result.StorageFee, want.StorageFee)
-	}
-	t.Logf("live: gas=%d delta=%d fee=%d status=%s", result.Gas, result.StorageDelta, result.StorageFee, result.Status)
+	t.Logf("live: two runs agree at gas=%d delta=%d fee=%d status=%s; the fixture gas %d is a signer-dependent reference",
+		first.Gas, first.StorageDelta, first.StorageFee, first.Status, want.Gas)
 }
