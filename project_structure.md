@@ -68,7 +68,7 @@ realmbudget/
 - New CLI behaviour goes in `internal/<area>`; `cmd/` stays thin.
 - Anything that spawns a process goes through `internal/exec`, nowhere else.
 - One lint rule per file in `internal/lint/rules/`, with fixtures in `testdata/lint/<rule>/pass` and `fail`.
-- Gno code lives only under `gno/`. Gno module paths use the deployer address placeholder `<DEPLOYER_ADDR>` until deploy time; `scripts/deploy.sh` substitutes it.
+- Gno code lives only under `gno/`. Gno module paths use the local namespace `gno.land/p/realmbudget/...` and `gno.land/r/realmbudget/...` so `gno test` resolves them; `scripts/deploy.sh` rewrites them to the deployer namespace at deploy time. A literal `<DEPLOYER_ADDR>` placeholder is rejected by the toolchain.
 - Test fixtures are recorded from real tool output, not typed by hand. Note the tool version in the fixture header.
 - Docs about what we learned go in `docs/`, not in code comments.
 - Do not create new top-level directories without updating this file and the roadmap.

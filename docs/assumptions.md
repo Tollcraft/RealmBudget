@@ -2,7 +2,7 @@
 
 > **ROADMAP RULE (mandatory):** every contribution updates `ROADMAP.md` in the same commit or PR (tick tasks, add discovered work, update progress numbers, add a log line). When you verify or refute an assumption here, also update the register in `ARCHITECTURE.md` section 11.
 
-Status key: **Documented** = confirmed in official docs, not yet run by us. **Run** = we executed it; command and output recorded below. **Unverified** = neither. Nothing is **Run** yet.
+Status key: **Documented** = confirmed in official docs, not yet run by us. **Run** = we executed it; command and output recorded below. **Unverified** = neither. The Gno toolchain was installed on 2026-12-03, so the entries under Run are executed.
 
 ## Source note
 
@@ -39,6 +39,23 @@ Useful extra facts from the docs, also to be confirmed by running:
 - The docs' own gas tips include "bound iteration" and "each iterator step over stored data costs gas". This supports RB001.
 - In Gno, map iteration order is insertion order. Docs advise `avl.Tree` for large or growing data. This informs RB002, which is a cost flag and not a correctness flag.
 
+## Run (command and output recorded)
+
+Toolchain: Go 1.23.4, and gno, gnokey, gnodev v1.8.1 installed from the precompiled release into `$HOME/.gno/bin`.
+
+| ID | Command | Output | Date |
+|----|---------|--------|------|
+| A13 | `gno mod init gno.land/r/foo/bar` | Wrote `module = "gno.land/r/foo/bar"` and `gno = "0.9"`. A module path containing `<` is rejected: `invalid gnomod.toml: malformed import path ... invalid char '<'`. | 2026-12-03 |
+| A14 | `curl ... install.sh \| sh` | `installed gno v1.8.1 (linux/amd64)`, sha256 verified; `gno version: v1.8.1`, `gnokey version: v1.8.1`. | 2026-12-03 |
+| A16 | `gno fmt .`, `gno test .` in `gno/p/costreport`, `gno/r/budgetboard`, and both sample realms | `costreport` and `budgetboard` report `ok`; the sample realms report `[no test files]`. `gno fmt .` prints formatted source; it does not rewrite without `-w`. | 2026-12-03 |
+
+Facts learned while running, all to be relied on only for this version:
+
+- The precompiled binaries bake in the build machine's `GNOROOT` (`/__w/gno/gno`). Without a fix, `gno fmt` fails with `unable to load ".../gnovm/stdlibs": lstat ...: no such file or directory`. Setting `GNOROOT` to a source checkout of the same version fixes it. Our checkouts live outside the repo; a fresh machine needs `git clone --depth 1 --branch v1.8.1 https://github.com/gnolang/gno.git` and `export GNOROOT=<path>`.
+- `gnodev` has no version flag (`flag provided but not defined: -version`). `scripts/check-env.sh` reports presence only.
+- `gno test` passes on a stub file that only calls `t.Skip`. A green test run does not mean the drafts do anything yet.
+- A top-level `var entries = map[string]Entry{}` and a `Publish(cur realm, ...)` signature compile in v1.8.1. That does not prove persistence or caller identity on chain; A9 and A10 are still unverified.
+
 ## Unverified (must be run or searched)
 
 | ID | Claim | How to settle it |
@@ -56,3 +73,4 @@ Useful extra facts from the docs, also to be confirmed by running:
 | Date | Entry |
 |------|-------|
 | 2026-12-03 | Created. Docs checked; gno.sh discarded as unrelated. No commands run. |
+| 2026-12-03 | Installed the toolchain and ran fmt and test on the Gno drafts. Added the Run section above, the `GNOROOT` requirement, the gnodev flag finding, and the gnomod `<` rejection. |

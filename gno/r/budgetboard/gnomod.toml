@@ -1,7 +1,9 @@
-# Deployer address is substituted by scripts/deploy.sh (ROADMAP 2.5).
-# TODO(ROADMAP 2.1): confirm the p/costreport import resolves locally and on chain.
-module = "gno.land/r/<DEPLOYER_ADDR>/budgetboard"
+# Local module path. scripts/deploy.sh rewrites it to the deployer namespace
+# (gno.land/r/<deployer>/budgetboard) at deploy time (ROADMAP 2.5).
+# A literal <DEPLOYER_ADDR> placeholder is rejected by gno fmt and gno test.
+module = "gno.land/r/realmbudget/budgetboard"
 gno = "0.9"
 
 [dependencies]
 # costreport is deployed first; the exact require line is [Unverified].
+# gno test passes today because budgetboard does not import costreport yet.

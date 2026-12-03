@@ -1,4 +1,5 @@
-# Sample realm gnomod. Placeholder paths until deploy time.
+# Sample realm gnomod. Placeholder path until deploy time; scripts/deploy.sh
+# substitutes the deployer namespace.
 # TODO(ROADMAP 1.11): give the samples a real module path and realm files.
-module = "gno.land/r/<DEPLOYER_ADDR>/samplebad"
+module = "gno.land/r/realmbudget/samplebad"
 gno = "0.9"

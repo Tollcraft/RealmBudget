@@ -20,8 +20,14 @@ check() {
 check go go version
 check gno gno version
 check gnokey gnokey version
-# TODO(ROADMAP 0.2): confirm gnodev's version flag.
-check gnodev gnodev --version
+
+# gnodev has no version flag, so report presence only.
+if command -v gnodev >/dev/null 2>&1; then
+	printf '%-8s %s\n' gnodev "present (no version flag)"
+else
+	printf '%-8s missing\n' gnodev
+	status=1
+fi
 
 if [ "$status" -ne 0 ]; then
 	echo "missing tools; see AGENTS.md for install instructions" >&2

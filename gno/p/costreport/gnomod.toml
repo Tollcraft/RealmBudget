@@ -1,4 +1,5 @@
-# Deployer address is substituted by scripts/deploy.sh (ROADMAP 2.5).
-# TODO(ROADMAP 2.1): confirm local module resolution before this path is real.
-module = "gno.land/p/<DEPLOYER_ADDR>/costreport"
+# Local module path. scripts/deploy.sh rewrites it to the deployer namespace
+# (gno.land/p/<deployer>/costreport) at deploy time (ROADMAP 2.5).
+# A literal <DEPLOYER_ADDR> placeholder is rejected by gno fmt and gno test.
+module = "gno.land/p/realmbudget/costreport"
 gno = "0.9"

@@ -28,7 +28,16 @@ RealmBudget measures gas per call for Gno realms, enforces budgets, lints `.gno`
 
 ## Commands
 
-Toolchain commands below are documented at docs.gno.land (checked 2026-12-03) but not yet run on this machine. Roadmap task 0.2 confirms them; update this section with what actually works. Project scripts do not exist yet.
+Go 1.23.4 and the Gno toolchain v1.8.1 are installed; roadmap task 0.2 confirms the commands below. `scripts/check-env.sh` prints the versions.
+
+The precompiled Gno binaries bake in the build machine's `GNOROOT`, so `gno fmt` and `gno test` fail with `unable to load .../gnovm/stdlibs` unless `GNOROOT` points at a source checkout of the same version:
+
+```
+git clone --depth 1 --branch v1.8.1 https://github.com/gnolang/gno.git ~/.gno/src
+export GNOROOT=$HOME/.gno/src
+```
+
+Other findings: `gno fmt .` prints the formatted source and needs `-w` to write it, `gnodev` has no version flag, and a `gnomod.toml` module path cannot contain `<` or `>`. Details in `docs/assumptions.md`.
 
 ```
 # toolchain (install: curl -fsSL https://raw.githubusercontent.com/gnolang/gno/master/misc/install.sh | sh)

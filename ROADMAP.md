@@ -12,12 +12,12 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 
 | Phase | Window | P0 done / total | P0 hours | Status |
 |-------|--------|-----------------|----------|--------|
-| 0 Spike and setup | Dec 3 to 5 | 3 / 12 | 14 | In progress |
+| 0 Spike and setup | Dec 3 to 5 | 4 / 12 | 14 | In progress |
 | 1 CLI core | Dec 5 to 9 | 0 / 10 | 31.5 | Not started |
 | 2 On chain | Dec 8 to 12 | 0 / 7 | 20 | Not started |
 | 3 Polish and docs | Dec 12 to 15 | 0 / 6 | 14 | Not started |
 | 4 Submission | Dec 15 to 17 | 0 / 4 | 4 | Not started |
-| **Total** | | **3 / 39** | **83.5** | **7%** |
+| **Total** | | **4 / 39** | **83.5** | **10%** |
 
 Readiness % = P0 tasks done divided by 38, rounded down. Recompute on every update.
 
@@ -42,7 +42,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | Done | ID | Task | Pri | Est | Depends | Done when |
 |------|----|------|-----|-----|---------|-----------|
 | [x] | 0.1 | Create `Tollcraft/realmbudget`, MIT license, commit this doc set | P0 | 1 | none | Done 2026-12-03: `Tollcraft/RealmBudget` exists, docs are on `main` |
-| [ ] | 0.2 | Install and verify Go, `gno`, `gnokey`, `gnodev` (installer supports Linux and macOS; use WSL on Windows); write `scripts/check-env.sh`; correct the commands in `AGENTS.md` | P0 | 1.5 | 0.1 | Script prints versions; commands in AGENTS.md are real |
+| [x] | 0.2 | Install and verify Go, `gno`, `gnokey`, `gnodev` (installer supports Linux and macOS; use WSL on Windows); write `scripts/check-env.sh`; correct the commands in `AGENTS.md` | P0 | 1.5 | 0.1 | Done 2026-12-03: Go 1.23.4 and Gno v1.8.1 installed; script prints versions; AGENTS.md commands checked |
 | [ ] | 0.3 | Create a `gnokey` key and fund it from the testnet faucet (onyx-1) | P0 | 0.5 | 0.2 | Balance shown by a query |
 | [ ] | 0.4 | Deploy a hello realm to onyx-1 with `addpkg`; open it in `gnoweb` | P0 | 1.5 | 0.3 | Public URL renders; steps saved for `deploy.sh` |
 | [ ] | 0.5 | **Spike S1 (confirm by running):** `gnokey maketx call -simulate only` on `gnodev` and onyx-1; parse `GAS USED`, `STORAGE DELTA`, `STORAGE FEE`; confirm three identical runs, behaviour with args and attached coins, and the gap between `gnodev` and the testnet; write `docs/spike-measurement.md` | P0 | 2.5 | 0.4 | Document lists each command, its output, the numbers from three runs, and the confirmed D1 |
@@ -176,6 +176,7 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-03 | Added task 0.12 to the roadmap for the scaffold work and started it: Go module, `.gitignore`, CLI entrypoint with flag dispatch and exit codes, and the `internal/` package skeletons with their data models. `go build ./...` and `go vet ./...` pass. | agent |
 | 2026-12-03 | Added the Gno skeletons: `gno/p/costreport` with the wire types and `gno/r/budgetboard` with the board state and Render stub, both with `gnomod.toml` placeholders and test files that skip. Nothing compiled or run yet; the Gno details are marked [Unverified]. | agent |
 | 2026-12-03 | Finished task 0.12: `scripts/check-env.sh` and deploy and demo stubs, both sample realms with a working config draft, testdata fixture directories per lint rule, the docs placeholders and the CI workflow. The tree now matches `project_structure.md`. `go build ./...` and `go vet ./...` pass with Go 1.23.4. | agent |
+| 2026-12-03 | Task 0.2: installed Go 1.23.4 and the Gno toolchain v1.8.1 and ran `gno fmt` and `gno test` on `costreport`, `budgetboard` and both sample realms; all compile and the two test files pass. Replaced the `<DEPLOYER_ADDR>` gnomod placeholders with valid local module paths, because the toolchain rejects `<`. Recorded the `GNOROOT` requirement in `AGENTS.md` and `docs/assumptions.md`. | agent |
 
 ## How to update this file
 
