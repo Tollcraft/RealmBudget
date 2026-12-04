@@ -12,14 +12,14 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 
 | Phase | Window | P0 done / total | P0 hours | Status |
 |-------|--------|-----------------|----------|--------|
-| 0 Spike and setup | Dec 3 to 5 | 7 / 14 | 14.5 | In progress |
-| 1 CLI core | Dec 5 to 9 | 9 / 13 | 40.5 | In progress |
+| 0 Spike and setup | Dec 3 to 5 | 8 / 14 | 16.5 | In progress |
+| 1 CLI core | Dec 5 to 9 | 11 / 13 | 44.5 | In progress |
 | 2 On chain | Dec 8 to 12 | 0 / 7 | 20 | Not started |
 | 3 Polish and docs | Dec 12 to 15 | 1 / 6 | 14 | In progress |
 | 4 Submission | Dec 15 to 17 | 1 / 5 | 5 | In progress |
-| **Total** | | **18 / 45** | **94** | **40%** |
+| **Total** | | **21 / 45** | **100** | **46%** |
 
-Readiness % = P0 tasks done divided by 38, rounded down. Recompute on every update: 18 / 38 = 47%.
+Readiness % = P0 tasks done divided by 38, rounded down. Recompute on every update: 21 / 38 = 55%.
 
 Effort check: 82 P0 hours across the 13 days from Dec 3 to Dec 16 is about 6.3 hours a day, with no slack for toolchain surprises. If the real pace is lower, use the cut list (section 4) early, not at the end.
 
@@ -48,7 +48,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [x] | 0.5a | **Spike S1a (confirm by running, local):** `gnokey maketx call -simulate only` on `gnodev`; parse `GAS USED`, `STORAGE DELTA`, `STORAGE FEE`; confirm three identical runs; write `docs/spike-measurement.md` | P0 | 2 | 0.4 | Done 2026-12-03: three identical runs, D1 confirmed for local `gnodev` |
 | [ ] | 0.5b | **Spike S1b (testnet parity):** repeat the same call on the current testnet (`pearl-1`) and record the gap to `gnodev` (A3) | P0 | 0.5 | 0.5a, 0.3 | Numbers for both sources in `docs/spike-measurement.md` |
 | [x] | 0.5c | **Spike S1c (restore the check the split dropped):** args and attached coins; two calls with different args and one with `-send` show distinct gas and the correct status | P0 | 0.5 | 0.5a | Done 2026-12-03: `Add(5)` at 1687932 gas differs from `Increment` at 1678077; `-send 10ugnot` to a function that never reads it fails with 1967213 gas recorded |
-| [ ] | 0.6 | **Spike S2:** parse at least 10 real `.gno` files with `go/parser`; record failures | P0 | 2 | 0.2 | Result recorded; D2 confirmed or changed |
+| [x] | 0.6 | **Spike S2:** parse at least 10 real `.gno` files with `go/parser`; record failures | P0 | 2 | 0.2 | Done 2026-12-04: a `go/parser` harness parsed 17 real files from Gno demo realms and TavernLedger, TavernQuests and RealmProof with 0 failures, so D2 stands. Recorded in `docs/assumptions.md` A4 |
 | [x] | 0.7a | Verify A1, A2, A5, A6, A8 to A11, A13 to A16 against docs.gno.land | P0 | 0.5 | none | Done 2026-12-03; see `docs/assumptions.md` |
 | [ ] | 0.7b | Re-verify by running code: crossing signature, avl import, `gnomod.toml`, and caller identity (`PreviousRealm` versus `OriginCaller`) | P0 | 1 | 0.4 | Each row in `docs/assumptions.md` has the command and its output |
 | [ ] | 0.8 | Competitive check: `awesome-gno`, Discord, other DoraHacks entries; is there already a gas or cost tool? | P0 | 1 | none | Findings written in `docs/assumptions.md` (A12) |
@@ -61,7 +61,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 
 | Done | ID | Task | Pri | Est | Depends | Done when |
 |------|----|------|-----|-----|---------|-----------|
-| [ ] | 1.1 | Go module, `cmd/realmbudget`, flag dispatch, exit codes | P0 | 1.5 | G1 | `realmbudget version` runs; exit codes tested |
+| [x] | 1.1 | Go module, `cmd/realmbudget`, flag dispatch, exit codes | P0 | 1.5 | G1 | Done 2026-12-04: `version` exits 0, no args and an unknown command exit 2 with usage, a bad flag exits 2, and tests cover `splitCommand` and every dispatch path; the check tests exercise 0, 1, 2 and 3 |
 | [x] | 1.2 | `internal/exec` runner with timeouts and a fake for tests | P0 | 1.5 | 1.1 | Done 2026-12-03: the OS runner separates streams and exit codes, times out the direct process, and the fake is tested; done ahead of 1.1, the package is standalone |
 | [x] | 1.3 | `internal/config`: load and validate TOML, typed errors naming the field | P0 | 2.5 | 1.1 | Done 2026-12-03: 20-case invalid-file table test passes; done ahead of 1.1, the package does not need CLI dispatch |
 | [x] | 1.4a | `internal/measure`: the D1 source and a parser for its output, tested against recorded fixtures | P0 | 4.5 | 1.2, 0.5 | Done 2026-12-03: source, parser and fixture tests pass against the injected fake runner; setup calls are 1.5 |
@@ -71,7 +71,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [x] | 1.5 | Setup ordering between calls and handling of panicking calls (`failed` status) | P0 | 2 | 1.4 | Done 2026-12-03: a setup call runs as a real transaction once per scenario, and a panicking call is reported as `failed`, not dropped |
 | [x] | 1.6 | `internal/report`: model, canonical JSON, SHA-256, Markdown, golden tests | P0 | 3 | 1.4 | Done 2026-12-04: canonical JSON with sorted keys, `sha256:` hash and Markdown; golden files under `testdata/reports`; `TestOutputRepeats` proves byte-identical output on repeat runs |
 | [x] | 1.7 | `check` command: compare, statuses (`pass`, `over`, `unbudgeted`, `failed`), exit codes | P0 | 2 | 1.3, 1.6 | Done 2026-12-04: `check` prints text, JSON or Markdown and exits 0/1/2/3; an unbudgeted call fails and a result mismatch exits 3. `TestLiveCheckEndToEnd` starts gnodev on `testdata/live-realm` with the passphrase piped through the opt-in flag and passes at a 2,000,000ugnot budget; a 1 gas budget exits 1. Unit tests cover every status and mismatch |
-| [ ] | 1.8 | `internal/lint` engine: file walk, skip test files, sorted findings | P0 | 2.5 | 0.6 | Engine runs a dummy rule over the sample |
+| [x] | 1.8 | `internal/lint` engine: file walk, skip test files, sorted findings | P0 | 2.5 | 0.6 | Done 2026-12-04: the engine walks directories or single files, skips `*_test.gno` and `*_filetest.gno`, parses with `go/parser`, fills file and rule IDs, and sorts by file, line, rule and message. Tests use a dummy rule, invalid test files, a parse error, a missing path and `examples/sample-realm-bad` |
 | [ ] | 1.9 | Rules RB001 to RB005, each with pass and fail fixtures and a measured gas difference in `docs/lint-rules.md` | P0 | 8 | 1.8, 1.4 | A rule with no measurement is deleted |
 | [ ] | 1.10 | Rule RB006 | P2 | 1.5 | 1.9 | Same standard as 1.9 |
 | [ ] | 1.11 | `examples/sample-realm-bad` and `sample-realm-good` with a working `realmbudget.toml` | P0 | 2.5 | 1.4 | The bad one trips a budget and lint; the good one passes |
@@ -202,6 +202,7 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-04 | Started and finished 1.6: `internal/report` now marshals a canonical, hash-free JSON form with sorted keys, computes `sha256:` over it, and prints the JSON document with the hash and a trailing newline plus a Markdown rendering with the same fields and hash. Golden files are recorded from the test with `-update`, and `TestOutputRepeats` asserts byte-identical JSON and Markdown across runs; `TestHash` shows the JSON hash equals `Hash` and that a stored hash is ignored. Total 17/45 (37%), phase 1 8/13 (38.5 hours), readiness 44%. | agent |
 | 2026-12-04 | Made `Report.Schema` the single source of truth: the package constant is now `CurrentSchema` for new reports, the canonical JSON and Markdown write `r.Schema`, and `TestSchemaFieldWins` proves a schema 2 report prints 2 and hashes differently. Regenerated the goldens with `-update`; they are unchanged because the sample report keeps the current schema. Started 1.7: `internal/check` maps results to pass, over, unbudgeted and failed; `check` loads the config, measures the scenario, prints text, JSON or Markdown and exits 0/1/2/3. Tests cover each status, a missing result, a node error and both formats. | agent |
 | 2026-12-04 | Finished 1.7: `check --insecure-password-stdin` forwards `os.Stdin` to gnokey through `exec.Command.StdinFile`, so the user types the passphrase into gnokey and the program never reads it. `TestLiveCheckEndToEnd` starts gnodev on `testdata/live-realm`, pipes a generated passphrase for the real key, and passes with a 2,000,000ugnot budget; the same run with a 1 gas budget exits 1 with `over`. An unbudgeted call now fails the check, and a result mismatch (missing, extra or duplicate) exits 3 instead of 2. Total 18/45 (40%), phase 1 9/13 (40.5 hours), readiness 47%. | agent |
+| 2026-12-04 | Finished 0.6: a `go/parser` harness parsed 17 real `.gno` files from `$GNOROOT/examples/gno.land/r/demo`, TavernLedger, TavernQuests and RealmProof with 0 failures, and the result is in `docs/assumptions.md` A4 and the architecture register; D2 stands. Finished 1.1: `version` exits 0 and tests cover no args, an unknown command, a bad flag, `splitCommand` and the check exits 0/1/2/3. Finished 1.8: `internal/lint` now walks directories or single files, skips `*_test.gno` and `*_filetest.gno`, parses with `go/parser`, fills file and rule IDs, and returns findings sorted by file, line, rule and message; the tests include a dummy rule over `examples/sample-realm-bad`. Total 21/45 (46%), phase 0 8/14 (16.5 hours), phase 1 11/13 (44.5 hours), readiness 55%. | agent |
 | 2026-12-03 | Confirmed the cause of the 76 gas drift before keeping the tolerance. On one node and realm, keys measured 1678077, 1678153 and 1678153 while one key repeated. The ante handler source charges tx size at 10 gas per byte, and a memo test confirmed it (10 bytes added 90 gas after the first); signature verification is a constant per key type. Neither explains 76, so the exact line item stays unpinned and the drift is the rest of the ante work, not the realm or the node state. Reconciled the exact-match claims in this file, `docs/assumptions.md`, `docs/spike-measurement.md` and the D12 row: they now say the match was exact with one key, which 1.4d narrowed. Wrote a judged README with honest status, evidence and the hackathon checklist in 4.1a; it has no testnet link because none exists. | agent |
 
 ## How to update this file

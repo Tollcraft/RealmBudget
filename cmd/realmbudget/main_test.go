@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
 	"strings"
 	"testing"
 
@@ -199,5 +200,112 @@ func TestRunCheckUnknownFormatExitsTwo(t *testing.T) {
 
 	if code := runCheck(context.Background(), sampleConfig(150000), source, "yaml", &stdout, &stderr); code != exitConfig {
 		t.Fatalf("exit = %d, want %d", code, exitConfig)
+	}
+}
+
+// captureRun calls run with stdout and stderr redirected to temporary files,
+// because run writes to os.Stdout and os.Stderr directly.
+func captureRun(t *testing.T, args ...string) (int, string, string) {
+	t.Helper()
+	dir := t.TempDir()
+	stdoutFile, err := os.CreateTemp(dir, "stdout")
+	if err != nil {
+		t.Fatalf("stdout file: %v", err)
+	}
+	stderrFile, err := os.CreateTemp(dir, "stderr")
+	if err != nil {
+		t.Fatalf("stderr file: %v", err)
+	}
+	oldStdout, oldStderr := os.Stdout, os.Stderr
+	os.Stdout, os.Stderr = stdoutFile, stderrFile
+	code := run(args)
+	os.Stdout, os.Stderr = oldStdout, oldStderr
+	if err := stdoutFile.Close(); err != nil {
+		t.Fatalf("close stdout: %v", err)
+	}
+	if err := stderrFile.Close(); err != nil {
+		t.Fatalf("close stderr: %v", err)
+	}
+	stdout, err := os.ReadFile(stdoutFile.Name())
+	if err != nil {
+		t.Fatalf("read stdout: %v", err)
+	}
+	stderr, err := os.ReadFile(stderrFile.Name())
+	if err != nil {
+		t.Fatalf("read stderr: %v", err)
+	}
+	return code, string(stdout), string(stderr)
+}
+
+func TestRunVersion(t *testing.T) {
+	code, stdout, stderr := captureRun(t, "version")
+	if code != exitPass {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitPass, stderr)
+	}
+	if !strings.Contains(stdout, "realmbudget devel") {
+		t.Errorf("stdout = %q, want the version", stdout)
+	}
+}
+
+func TestRunNoArgsShowsUsage(t *testing.T) {
+	code, stdout, stderr := captureRun(t)
+	if code != exitConfig {
+		t.Fatalf("exit = %d, want %d", code, exitConfig)
+	}
+	if stdout != "" {
+		t.Errorf("stdout = %q, want empty", stdout)
+	}
+	if !strings.Contains(stderr, "Usage:") {
+		t.Errorf("stderr does not show usage: %q", stderr)
+	}
+}
+
+func TestRunUnknownCommand(t *testing.T) {
+	code, _, stderr := captureRun(t, "frobnicate")
+	if code != exitConfig {
+		t.Fatalf("exit = %d, want %d", code, exitConfig)
+	}
+	if !strings.Contains(stderr, `unknown command "frobnicate"`) {
+		t.Errorf("stderr = %q", stderr)
+	}
+	if !strings.Contains(stderr, "Usage:") {
+		t.Errorf("stderr does not show usage: %q", stderr)
+	}
+}
+
+func TestRunBadFlagExitsTwo(t *testing.T) {
+	code, _, stderr := captureRun(t, "check", "--not-a-flag")
+	if code != exitConfig {
+		t.Fatalf("exit = %d, want %d", code, exitConfig)
+	}
+	if !strings.Contains(stderr, "flag provided but not defined") {
+		t.Errorf("stderr = %q", stderr)
+	}
+}
+
+func TestSplitCommand(t *testing.T) {
+	tests := []struct {
+		args    []string
+		command string
+		rest    []string
+	}{
+		{[]string{"check", "--format=json", "--config", "x.toml"}, "check", []string{"--format=json", "--config", "x.toml"}},
+		{[]string{"--verbose", "version"}, "version", []string{"--verbose"}},
+		{[]string{"--config=x.toml"}, "", []string{"--config=x.toml"}},
+		{nil, "", []string{}},
+	}
+	for _, test := range tests {
+		command, rest := splitCommand(test.args)
+		if command != test.command {
+			t.Errorf("splitCommand(%q) command = %q, want %q", test.args, command, test.command)
+		}
+		if len(rest) != len(test.rest) {
+			t.Fatalf("splitCommand(%q) rest = %q, want %q", test.args, rest, test.rest)
+		}
+		for i := range rest {
+			if rest[i] != test.rest[i] {
+				t.Errorf("splitCommand(%q) rest[%d] = %q, want %q", test.args, i, rest[i], test.rest[i])
+			}
+		}
 	}
 }

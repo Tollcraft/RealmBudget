@@ -58,7 +58,7 @@ Outline of the decisions that must not be broken. Read this first. Open `ARCHITE
 - Board paginated at 20.
 
 ## 7. Open assumptions that block work
-- Still unverified: A2 simulate-only on `maketx call`, A3 `gnodev` versus testnet gas parity, A4 `.gno` parses with `go/parser`.
+- Still unverified: A3 `gnodev` versus testnet gas parity.
 - Documented but not yet run: A1, A5, A6, A10. Full list: `ARCHITECTURE.md` section 11 and `docs/assumptions.md`.
 
 ## 8. Hard questions, short form

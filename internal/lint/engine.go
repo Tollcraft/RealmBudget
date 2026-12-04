@@ -1,17 +1,15 @@
-// Package lint walks .gno source, runs cost rules and returns sorted findings.
-//
-// A rule ships only with pass and fail fixtures and a measured gas difference
-// (D8). The engine is a stub until ROADMAP 1.8.
 package lint
 
 import (
-	"errors"
+	"fmt"
 	"go/ast"
+	"go/parser"
 	"go/token"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
 )
-
-// ErrNotImplemented marks scaffolding that later roadmap tasks replace.
-var ErrNotImplemented = errors.New("lint: not implemented yet (ROADMAP 1.8)")
 
 // Finding is one rule hit at one location. Findings are sorted by file, then
 // line, then rule ID so output is deterministic.
@@ -37,6 +35,82 @@ type Engine struct {
 
 // Run parses paths, skips test files (*_test.gno and *_filetest.gno), runs
 // every rule and sorts the findings.
+//
+// A path may be a directory, which is walked for .gno files, or a .gno file.
+// A non-source file passed directly is ignored. Findings are sorted by file,
+// line, rule ID and message so two runs over the same tree match exactly.
 func (e *Engine) Run(paths []string) ([]Finding, error) {
-	return nil, ErrNotImplemented
+	var files []string
+	for _, path := range paths {
+		info, err := os.Stat(path)
+		if err != nil {
+			return nil, fmt.Errorf("lint: %w", err)
+		}
+		if !info.IsDir() {
+			if isSource(path) {
+				files = append(files, path)
+			}
+			continue
+		}
+		err = filepath.Walk(path, func(current string, currentInfo os.FileInfo, walkErr error) error {
+			if walkErr != nil {
+				return walkErr
+			}
+			if currentInfo.IsDir() || !isSource(current) {
+				return nil
+			}
+			files = append(files, current)
+			return nil
+		})
+		if err != nil {
+			return nil, fmt.Errorf("lint: walk %s: %w", path, err)
+		}
+	}
+	sort.Strings(files)
+
+	var findings []Finding
+	for _, file := range files {
+		fset := token.NewFileSet()
+		parsed, err := parser.ParseFile(fset, file, nil, 0)
+		if err != nil {
+			return nil, fmt.Errorf("lint: parse %s: %w", file, err)
+		}
+		for _, rule := range e.Rules {
+			for _, finding := range rule.Run(fset, parsed) {
+				if finding.File == "" {
+					finding.File = file
+				}
+				if finding.Rule == "" {
+					finding.Rule = rule.ID()
+				}
+				findings = append(findings, finding)
+			}
+		}
+	}
+
+	sort.SliceStable(findings, func(i, j int) bool {
+		a, b := findings[i], findings[j]
+		if a.File != b.File {
+			return a.File < b.File
+		}
+		if a.Line != b.Line {
+			return a.Line < b.Line
+		}
+		if a.Rule != b.Rule {
+			return a.Rule < b.Rule
+		}
+		return a.Message < b.Message
+	})
+	return findings, nil
+}
+
+// isSource reports whether path is a non-test .gno file.
+func isSource(path string) bool {
+	if !strings.HasSuffix(path, ".gno") {
+		return false
+	}
+	if strings.HasSuffix(path, "_test.gno") || strings.HasSuffix(path, "_filetest.gno") {
+		return false
+	}
+	return true
 }

@@ -249,7 +249,7 @@ Status key: **Documented** means confirmed in the official docs on 2026-12-03 bu
 | A1 | Gas used per call is readable from outside the node. | Run on `gnodev`: GAS USED 1678077, STORAGE DELTA 10 bytes, STORAGE FEE 1000ugnot |
 | A2 | `-simulate only` reports gas without executing on chain or advancing the account sequence. | Run: `maketx call -simulate only` printed HEIGHT 0 and an empty TX HASH, with the sequence unchanged |
 | A3 | `gnodev` gas matches the testnet closely enough for regression use. | Unverified. Docs say the same transaction on the same state uses the same gas, which says nothing about parity across chains. |
-| A4 | Real `.gno` files parse with `go/parser`. | Unverified |
+| A4 | Real `.gno` files parse with `go/parser`. | Run 2026-12-04: 17 files, 0 failures |
 | A5 | Crossing functions are `func F(cur realm, ...)` or `func F(_ realm, ...)`; tests call `F(cross(cur), ...)`. | Documented |
 | A6 | `avl` is `gno.land/p/nt/avl/v0`; sequential IDs via `gno.land/p/nt/seqid/v0`. | Documented |
 | A7 | `gno test` prints gas metrics. | Unverified; no longer needed |
