@@ -1,13 +1,14 @@
 # Third-party realm measurements
 
-Roadmap 3.2 asks for at least three third-party realms. Two attempts are
-recorded here. The measured realm is from another builder, not this project
-and not Gno's own demos.
+Roadmap 3.2 asks for at least three third-party realms. The realm that
+counts here must load without `-extra-root`, so it imports only standard
+library packages; that makes the measurement reproducible on a plain
+`gnodev`. Three attempts are recorded.
 
 Gno's `demo/counter` is not counted: it is Gno's own demo realm, so it does
 not meet the third-party requirement.
 
-## Attempt 1: `gno.land/r/nt/commondao/v0` (loads, call unauthorized)
+## Attempt 1: `gno.land/r/nt/commondao/v0` (unauthorized, not counted)
 
 This common DAO realm comes from the Gno source checkout at
 `examples/gno.land/r/nt/commondao/v0`. It has public calls such as `New`,
@@ -19,10 +20,9 @@ Started without extra roots, it failed to load:
 Node  E unable to deliver tx err="invalid gno package; type check failed"
 ```
 
-`gnodev local -extra-root "$GNOROOT/examples"` fixed the load: the flag
-eager-loads the workspace root, so the realm's imports are present. The
-query then answered with `# Common DAO` and the realm's home page text.
-Its `New` call ran and reported 11,823,575 gas, but returned:
+`gnodev local -extra-root "$GNOROOT/examples"` fixed the load, and the
+query then answered with `# Common DAO`. Its `New` call ran and reported
+11,823,575 gas, but returned:
 
 ```
 Data: unauthorized
@@ -32,17 +32,16 @@ Data: unauthorized
 That gas number is not a successful measurement, so this attempt does not
 count.
 
-## Attempt 2: `gno.land/r/berty/social` (measured, 10,575,424 gas)
+## Attempt 2: `gno.land/r/berty/social` (needs extra roots, not counted)
 
 This is Gnoverse's dSocial realm, cloned from
-`https://github.com/gnoverse/dsocial`. It is a social app by another
-builder, not this project and not Gno's demo. Its module path is
-`gno.land/r/berty/social` and it has public write calls such as
-`PostMessage`, `PostReply`, `Follow` and `RefreshHomePosts`.
+`https://github.com/gnoverse/dsocial`, with module path
+`gno.land/r/berty/social` and public write calls such as `PostMessage`,
+`PostReply`, `Follow` and `RefreshHomePosts`.
 
 It imports `p/moul/txlink/v0`, `p/nt/bptree/v0`, `p/nt/markdown/sanitize/v0`,
-`p/nt/ufmt/v0` and `r/sys/users`, all present in the Gno examples tree.
-Starting with both roots made the load work:
+`p/nt/ufmt/v0` and `r/sys/users`, so it does not load on its own. With both
+roots it worked:
 
 ```sh
 git clone --depth 1 https://github.com/gnoverse/dsocial /tmp/dsocial
@@ -56,27 +55,43 @@ gnokey maketx call -pkgpath gno.land/r/berty/social -func PostMessage \
   -remote http://127.0.0.1:26780 -simulate only dskey
 ```
 
-The realm loaded and `vm/qrender` answered `Welcome to dSocial!`. Two
-simulated calls both reported:
+The realm loaded, `vm/qrender` answered `Welcome to dSocial!`, and two
+simulated calls both reported `GAS USED: 10575424`. That number is kept as
+an attempted measurement, not a counted one, because the load depends on
+the extra roots.
+
+## Attempt 3: `gno.land/r/tavernledger` (measured, 2,815,835 gas)
+
+This is xadro23's TavernLedger, a small tavern ledger realm by another
+builder, cloned from `https://github.com/xadro23/tavernledger-gno`. Its
+module is `gno.land/r/tavernledger`, and it imports only `strings` and
+`time` from the standard library, with no `gno.land` imports.
+
+```sh
+git clone --depth 1 https://github.com/xadro23/tavernledger-gno /tmp/tavernledger
+gnodev local -home /tmp/tavern/home -no-web \
+  -node-rpc-listener 127.0.0.1:26781 /tmp/tavernledger
+gnokey maketx call -pkgpath gno.land/r/tavernledger -func Register \
+  -args "RealmBudget" \
+  -gas-fee 1000000ugnot -gas-wanted 1000000000 -chainid dev \
+  -remote http://127.0.0.1:26781 -simulate only tavernkey
+```
+
+It loaded with no extra roots, `vm/qrender` answered `# 🍺 TavernLedger`,
+and two simulated `Register` calls both reported:
 
 ```
-GAS USED:   10575424
-GAS USED:   10575424
+GAS USED:   2815835
+GAS USED:   2815835
 ```
 
-That is a 10.5M gas call against 1.7M for a count increment, which is what
-a real realm with stored posts costs. The call writes state, so the two
-runs repeat the same simulated bytes rather than a cached second call.
-
-## What this settled
-
-`gnodev local` does load packages from `$GNOROOT/examples` on demand, but a
-realm whose imports cross workspace roots needs `-extra-root` for the
-startup load. Without it, the realm fails its type check before any call
-runs. That is the missing-imports fix roadmap 2.x should build on.
+`Register` is a crossing write call: it stores the caller as a patron and
+records the name, so it is a real state change. The number is below both our
+own call and dSocial, which is what a small stdlib-only realm should cost.
 
 ## Status
 
-1 of 3 measured with a valid write call, 1 attempted but unauthorized. The
-next attempt should use another third-party realm that needs no invite, or
-settle the commondao invite path without a committed key.
+1 of 3 measured with a valid call that loads without `-extra-root`
+(TavernLedger), 2 attempts kept as attempts (common DAO unauthorized,
+dSocial needs extra roots). The next attempts should use two more
+stdlib-only realms by other builders.
