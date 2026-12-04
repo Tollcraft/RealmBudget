@@ -2,11 +2,16 @@
 // its Markdown rendering.
 //
 // The JSON shape follows ARCHITECTURE section 4.2. The hashed form has no
-// timestamp, so the same inputs give the same bytes and the same hash.
+// timestamp, so the same inputs give the same bytes and the same hash, and a
+// report can be committed and diffed (ARCHITECTURE 8).
 package report
 
 import (
-	"errors"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"strings"
 )
 
 // Schema is the report format version.
@@ -14,9 +19,6 @@ const Schema = 1
 
 // HashPrefix marks the digest algorithm used in Report.Hash.
 const HashPrefix = "sha256:"
-
-// ErrNotImplemented marks scaffolding that later roadmap tasks replace.
-var ErrNotImplemented = errors.New("report: not implemented yet (ROADMAP 1.6)")
 
 // Status is the outcome of comparing one call against its budget.
 type Status string
@@ -67,21 +69,155 @@ type Finding struct {
 	Fix     string `json:"fix,omitempty"`
 }
 
-// CanonicalJSON returns the deterministic JSON form of a report with the hash
-// field cleared, so the digest can be computed over the same bytes.
-//
-// TODO(ROADMAP 1.6): sorted keys, fixed number formatting and a trailing
-// newline. The draft below is not canonical yet and must not be hashed.
+// payload builds the map that is marshalled. Maps marshal with sorted keys and
+// slices keep their order, so the bytes are stable. The hash field is added
+// only when withHash is set; it is never part of the hashed bytes. Optional
+// fields reproduce the struct tags' omitempty: error and fix are present only
+// when they are set.
+func payload(r Report, withHash bool) map[string]any {
+	calls := make([]map[string]any, 0, len(r.Calls))
+	for _, c := range r.Calls {
+		call := map[string]any{
+			"name":    c.Name,
+			"func":    c.Func,
+			"gas":     c.Gas,
+			"max_gas": c.MaxGas,
+			"status":  string(c.Status),
+		}
+		if c.Error != "" {
+			call["error"] = c.Error
+		}
+		calls = append(calls, call)
+	}
+
+	findings := make([]map[string]any, 0, len(r.Lint.Findings))
+	for _, f := range r.Lint.Findings {
+		finding := map[string]any{
+			"rule":    f.Rule,
+			"file":    f.File,
+			"line":    f.Line,
+			"message": f.Message,
+		}
+		if f.Fix != "" {
+			finding["fix"] = f.Fix
+		}
+		findings = append(findings, finding)
+	}
+
+	body := map[string]any{
+		"schema":       Schema,
+		"tool_version": r.ToolVersion,
+		"source":       r.Source,
+		"realm":        r.Realm,
+		"calls":        calls,
+		"lint": map[string]any{
+			"errors":   r.Lint.Errors,
+			"warnings": r.Lint.Warnings,
+			"findings": findings,
+		},
+	}
+	if withHash {
+		body["hash"] = r.Hash
+	}
+	return body
+}
+
+// CanonicalJSON returns the deterministic, hash-free JSON form of a report, so
+// the digest can be computed over the same bytes. The format is compact, with
+// sorted keys, fixed number formatting, UTF-8 and no trailing newline.
 func CanonicalJSON(r Report) ([]byte, error) {
-	return nil, ErrNotImplemented
+	body, err := json.Marshal(payload(r, false))
+	if err != nil {
+		return nil, fmt.Errorf("report: marshal canonical form: %w", err)
+	}
+	return body, nil
 }
 
-// Hash returns "sha256:" plus the hex digest of CanonicalJSON.
+// Hash returns "sha256:" plus the hex digest of CanonicalJSON. The Report.Hash
+// field is ignored, so a stored report can be checked after a field changed.
 func Hash(r Report) (string, error) {
-	return "", ErrNotImplemented
+	body, err := CanonicalJSON(r)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(body)
+	return HashPrefix + hex.EncodeToString(sum[:]), nil
 }
 
-// Markdown renders the report for humans.
+// JSON returns the report document with its hash field, compact and with a
+// trailing newline. Equal reports give equal bytes on every run.
+func JSON(r Report) ([]byte, error) {
+	hash, err := Hash(r)
+	if err != nil {
+		return nil, err
+	}
+	body, err := json.Marshal(payload(Report{
+		Schema:      r.Schema,
+		ToolVersion: r.ToolVersion,
+		Source:      r.Source,
+		Realm:       r.Realm,
+		Calls:       r.Calls,
+		Lint:        r.Lint,
+		Hash:        hash,
+	}, true))
+	if err != nil {
+		return nil, fmt.Errorf("report: marshal: %w", err)
+	}
+	return append(body, '\n'), nil
+}
+
+// Markdown renders the report for humans with the same fields and the same
+// hash as JSON. Equal reports give equal bytes.
 func Markdown(r Report) ([]byte, error) {
-	return nil, ErrNotImplemented
+	hash, err := Hash(r)
+	if err != nil {
+		return nil, err
+	}
+
+	var b strings.Builder
+	b.WriteString("# RealmBudget report\n\n")
+	fmt.Fprintf(&b, "- Schema: %d\n", Schema)
+	fmt.Fprintf(&b, "- Tool version: %s\n", r.ToolVersion)
+	fmt.Fprintf(&b, "- Source: %s\n", r.Source)
+	fmt.Fprintf(&b, "- Realm: %s\n", r.Realm)
+
+	b.WriteString("\n## Calls\n\n")
+	if len(r.Calls) == 0 {
+		b.WriteString("No calls.\n")
+	} else {
+		b.WriteString("| Name | Function | Gas | Max gas | Status | Error |\n")
+		b.WriteString("|------|----------|-----|---------|--------|-------|\n")
+		for _, c := range r.Calls {
+			fmt.Fprintf(&b, "| %s | %s | %d | %d | %s | %s |\n",
+				cell(c.Name), cell(c.Func), c.Gas, c.MaxGas, cell(string(c.Status)), cell(c.Error))
+		}
+	}
+
+	b.WriteString("\n## Lint\n\n")
+	fmt.Fprintf(&b, "- Errors: %d\n", r.Lint.Errors)
+	fmt.Fprintf(&b, "- Warnings: %d\n", r.Lint.Warnings)
+	fmt.Fprintf(&b, "- Findings: %d\n", len(r.Lint.Findings))
+	if len(r.Lint.Findings) > 0 {
+		b.WriteString("\n| Rule | File | Line | Message | Fix |\n")
+		b.WriteString("|------|------|------|---------|-----|\n")
+		for _, f := range r.Lint.Findings {
+			fmt.Fprintf(&b, "| %s | %s | %d | %s | %s |\n",
+				cell(f.Rule), cell(f.File), f.Line, cell(f.Message), cell(f.Fix))
+		}
+	}
+
+	b.WriteString("\n## Hash\n\n`")
+	b.WriteString(hash)
+	b.WriteString("`\n")
+	return []byte(b.String()), nil
+}
+
+// cell makes a value safe inside a Markdown table cell: a pipe is escaped and
+// a newline becomes a space, so user text cannot break the table.
+func cell(value string) string {
+	value = strings.ReplaceAll(value, "\\", "\\\\")
+	value = strings.ReplaceAll(value, "|", "\\|")
+	value = strings.ReplaceAll(value, "\r", " ")
+	value = strings.ReplaceAll(value, "\n", " ")
+	return value
 }
