@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -19,6 +20,7 @@ import (
 	"github.com/Tollcraft/RealmBudget/internal/lint"
 	lintrules "github.com/Tollcraft/RealmBudget/internal/lint/rules"
 	"github.com/Tollcraft/RealmBudget/internal/measure"
+	"github.com/Tollcraft/RealmBudget/internal/publish"
 	"github.com/Tollcraft/RealmBudget/internal/report"
 )
 
@@ -79,6 +81,7 @@ func run(args []string) int {
 	verbose := fs.Bool("verbose", false, "print progress to stderr")
 	insecurePasswordStdin := fs.Bool("insecure-password-stdin", false,
 		"let gnokey read the passphrase from stdin (the program never reads it)")
+	reportPath := fs.String("report", "", "path to a check report JSON (required for publish)")
 	if err := fs.Parse(rest); err != nil {
 		return exitConfig
 	}
@@ -94,6 +97,9 @@ func run(args []string) int {
 	case "check":
 		return runCheckCommand(context.Background(), *configPath, *format, *timeout,
 			*insecurePasswordStdin, os.Stdout, os.Stderr)
+	case "publish":
+		return runPublishCommand(context.Background(), *configPath, *format, *timeout,
+			*insecurePasswordStdin, *reportPath, os.Stdout, os.Stderr)
 	case "lint":
 		args := fs.Args()
 		if len(args) > 1 {
@@ -105,7 +111,7 @@ func run(args []string) int {
 			target = args[0]
 		}
 		return runLintCommand(*configPath, target, *format, os.Stdout, os.Stderr)
-	case "init", "measure", "publish":
+	case "init", "measure":
 		// TODO(ROADMAP 1.1): dispatch to internal packages once they exist.
 		fmt.Fprintf(os.Stderr, "realmbudget: %s is not implemented yet (see ROADMAP.md)\n", command)
 		return exitConfig
@@ -322,6 +328,92 @@ func writeText(w io.Writer, r report.Report) error {
 		}
 	}
 	return nil
+}
+
+// runPublishCommand loads the config and the report, then publishes. A config or
+// report error exits 2; a chain failure exits 3.
+func runPublishCommand(ctx context.Context, configPath, format string, timeout time.Duration, insecurePasswordStdin bool, reportPath string, stdout, stderr io.Writer) int {
+	if format != "text" {
+		fmt.Fprintf(stderr, "realmbudget: publish: unknown format %q\n", format)
+		return exitConfig
+	}
+	if reportPath == "" {
+		fmt.Fprintln(stderr, "realmbudget: publish: --report is required; run `realmbudget check --format=json > report.json` first")
+		return exitConfig
+	}
+	cfg, err := config.Load(configPath)
+	if err != nil {
+		fmt.Fprintf(stderr, "realmbudget: %v\n", err)
+		return exitConfig
+	}
+	if cfg.Board.Path == "" {
+		fmt.Fprintln(stderr, "realmbudget: publish: board.path is required in the config")
+		return exitConfig
+	}
+	data, err := os.ReadFile(reportPath)
+	if err != nil {
+		fmt.Fprintf(stderr, "realmbudget: publish: read report: %v\n", err)
+		return exitConfig
+	}
+	var r report.Report
+	if err := json.Unmarshal(data, &r); err != nil {
+		fmt.Fprintf(stderr, "realmbudget: publish: parse report: %v\n", err)
+		return exitConfig
+	}
+	req, err := publish.FromReport(r)
+	if err != nil {
+		fmt.Fprintf(stderr, "realmbudget: publish: %v\n", err)
+		return exitConfig
+	}
+	opts := publish.Options{
+		BoardPath:             cfg.Board.Path,
+		ChainID:               cfg.Node.ChainID,
+		Remote:                cfg.Node.Remote,
+		Key:                   cfg.Node.Key,
+		InsecurePasswordStdin: insecurePasswordStdin,
+	}
+	plan, err := publish.Build(req, opts)
+	if err != nil {
+		fmt.Fprintf(stderr, "realmbudget: publish: %v\n", err)
+		return exitConfig
+	}
+	return runPublish(ctx, cfg, req, plan, insecurePasswordStdin, timeout, stdout, stderr)
+}
+
+// runPublish executes a built plan. It is split out so tests can inject a
+// runner through exec.Fake by calling it with a pre-built plan. The runner is
+// created here from the timeout; tests that need a fake call runPublishWithRunner.
+func runPublish(ctx context.Context, cfg *config.Config, req publish.Request, plan publish.Plan, insecurePasswordStdin bool, timeout time.Duration, stdout, stderr io.Writer) int {
+	runner := exec.OSRunner{Timeout: timeout}
+	return runPublishWithRunner(ctx, cfg, req, plan, insecurePasswordStdin, runner, os.Stdin, stdout, stderr)
+}
+
+func runPublishWithRunner(ctx context.Context, cfg *config.Config, req publish.Request, plan publish.Plan, insecurePasswordStdin bool, runner exec.Runner, stdinFile *os.File, stdout, stderr io.Writer) int {
+	var file *os.File
+	if insecurePasswordStdin {
+		file = stdinFile
+	}
+	out, err := publish.Execute(ctx, runner, plan, file)
+	if err != nil {
+		fmt.Fprintf(stderr, "realmbudget: publish: %v\n", err)
+		return exitEnv
+	}
+	if out.ExitCode != 0 {
+		fmt.Fprintf(stderr, "realmbudget: publish: %s\n", strings.TrimSpace(string(out.Stderr)))
+		if strings.TrimSpace(string(out.Stderr)) == "" {
+			fmt.Fprint(stderr, string(out.Stdout))
+		}
+		return exitEnv
+	}
+	if _, err := stdout.Write(out.Stdout); err != nil {
+		return exitEnv
+	}
+	if err := publish.ParseResult(string(out.Stdout)); err != nil {
+		fmt.Fprintf(stderr, "realmbudget: publish: %v\n", err)
+		return exitViolation
+	}
+	fmt.Fprintf(stdout, "published %s to %s (%s)\n", req.RealmPath, cfg.Board.Path, req.ReportHash)
+	return exitPass
 }
 
 // splitCommand returns the first argument that is not a flag as the command,

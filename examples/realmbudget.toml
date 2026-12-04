@@ -19,3 +19,6 @@ max_gas = 1
 
 [lint]
 fail_on = "error"
+
+# [board]
+# path = "gno.land/r/<deployer>/budgetboard"  # required for publish

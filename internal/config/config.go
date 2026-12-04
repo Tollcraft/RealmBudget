@@ -30,8 +30,15 @@ var funcName = regexp.MustCompile(`^[A-Za-z0-9_]{1,64}$`)
 type Config struct {
 	Realm Realm  `toml:"realm"`
 	Node  Node   `toml:"node"`
+	Board Board  `toml:"board"`
 	Calls []Call `toml:"call"`
 	Lint  Lint   `toml:"lint"`
+}
+
+// Board names the budgetboard realm that publish sends to. It is optional
+// for check and lint, and required for publish.
+type Board struct {
+	Path string `toml:"path"`
 }
 
 // Realm names the realm under test and the source directory for lint.
@@ -141,6 +148,9 @@ func (c *Config) Validate() error {
 	if err := c.validateNode(); err != nil {
 		return err
 	}
+	if err := c.validateBoard(); err != nil {
+		return err
+	}
 	if err := c.validateCalls(); err != nil {
 		return err
 	}
@@ -165,6 +175,25 @@ func (c *Config) validateRealm() error {
 	}
 	if c.Realm.Dir == "" {
 		return &ValidationError{Field: "realm.dir", Reason: "required"}
+	}
+	return nil
+}
+
+func (c *Config) validateBoard() error {
+	if c.Board.Path == "" {
+		return nil
+	}
+	if !strings.HasPrefix(c.Board.Path, "gno.land/r/") {
+		return &ValidationError{Field: "board.path", Reason: `must start with "gno.land/r/"`}
+	}
+	if len(c.Board.Path) > maxRealmPath {
+		return &ValidationError{
+			Field:  "board.path",
+			Reason: fmt.Sprintf("must be at most %d bytes", maxRealmPath),
+		}
+	}
+	if strings.Contains(c.Board.Path, "|") {
+		return &ValidationError{Field: "board.path", Reason: `must not contain "|"`}
 	}
 	return nil
 }

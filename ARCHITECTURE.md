@@ -115,6 +115,9 @@ remote   = "127.0.0.1:26657"
 chain_id = "dev"
 key      = "mykey"                    # gnokey key name, never a secret
 
+[board]
+path = "gno.land/r/<addr>/budgetboard"  # required for publish
+
 [[call]]
 name    = "Increment"                 # scenario name, unique
 func    = "Increment"                 # realm function
