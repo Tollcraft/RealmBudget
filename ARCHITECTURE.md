@@ -174,7 +174,7 @@ Arguments are plain strings, not JSON, so the realm needs no JSON dependency:
 Publish(cur realm, realmPath, toolVersion, source, funcs string,
         lintErrors, lintWarns int, reportHash string) string
 ```
-`funcs` is `Name:gas:max:status;Name:gas:max:status`. The parser lives in `costreport` and rejects anything malformed. [Signature style `cur realm` is documented; the caller address comes from `chain/runtime/unsafe` (`PreviousRealm().Address()` or `OriginCaller()`). Run the two-key test (ROADMAP 2.8) before relying on either.]
+`funcs` is `Name:gas:max:status;Name:gas:max:status`. The parser lives in `costreport` and rejects anything malformed. `Publish` returns `ok` on success; invalid input returns `error: ...` and stores nothing, because a VM panic from a crossing call cannot be recovered in a test. The caller address comes from `chain/runtime/unsafe` (`PreviousRealm().Address()`), which the publish tests exercise with `testing.SetRealm`; the two-key test (ROADMAP 2.8) still needs the live chain.
 
 ## 5. Key decisions
 

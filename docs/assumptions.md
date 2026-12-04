@@ -79,6 +79,8 @@ Facts learned while running, all to be relied on only for this version:
 - miftaqun's TavernQuests (`gno.land/r/nym-tavernquest777/tavernquests`) imports only standard library packages (`chain`, `chain/banker`, `chain/runtime`, `chain/runtime/unsafe`, `strconv`, `strings`), loads without `-extra-root`, and `PostQuest` with a 1,000,000ugnot reward measured 3,046,517 gas twice. A call that attaches coins is measurable with `-send` and stores the escrow.
 - helijunior4545-glitch's RealmProof (`gno.land/r/dev/verification`) imports only `strconv`, loads without `-extra-root`, and `RegisterEvidence` measured 2,156,385 gas twice with a valid 64-character lowercase hex hash. Prose instead of a hash failed with `Data: internal error` at 906,832 gas, so input validation ran before the write.
 - Gno's own `demo/counter` is not a third-party realm, so it does not count for roadmap 3.2.
+- `testing.SetRealm(testing.NewUserRealm(addr))` plus `unsafe.PreviousRealm().Address()` gives the test publisher inside a crossing `Publish`, and a VM panic from that crossing call escapes `recover` in the test, so `Publish` returns an `error: ...` string for invalid input instead of panicking.
+- Map iteration in Gno follows insertion order, which is what `budgetboard.Render` relies on for stable pagination; no sort package is needed.
 
 ## Unverified (must be run or searched)
 
