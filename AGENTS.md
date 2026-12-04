@@ -28,7 +28,7 @@ RealmBudget measures gas per call for Gno realms, enforces budgets, lints `.gno`
 
 ## Commands
 
-Go 1.23.4 and the Gno toolchain v1.8.1 are installed; roadmap task 0.2 confirms the commands below. `scripts/check-env.sh` prints the versions.
+Go 1.23.4 and the Gno toolchain v1.8.1 are installed; roadmap task 0.2 confirms the commands below. Tests that use the Gno VM need Go 1.25.9, so `go.mod` carries that version and Go downloads the toolchain automatically. `scripts/check-env.sh` prints the versions.
 
 The precompiled Gno binaries bake in the build machine's `GNOROOT`, so `gno fmt` and `gno test` fail with `unable to load .../gnovm/stdlibs` unless `GNOROOT` points at a source checkout of the same version:
 

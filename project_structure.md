@@ -69,6 +69,7 @@ realmbudget/
 ## Placement rules
 
 - New CLI behaviour goes in `internal/<area>`; `cmd/` stays thin.
+- `internal/samplevm` loads the sample realms into the Gno VM for Go tests; it is the only place that imports `gnovm` packages, and the Gno module is a test dependency (D14).
 - Anything that spawns a process goes through `internal/exec`, nowhere else.
 - One lint rule per file in `internal/lint/rules/`, with fixtures in `testdata/lint/<rule>/pass` and `fail`.
 - Gno code lives only under `gno/`. Gno module paths use the local namespace `gno.land/p/realmbudget/...` and `gno.land/r/realmbudget/...`. The root `gnowork.toml` makes `gno test ./...` resolve the realm's import of `costreport` locally; `scripts/deploy.sh` rewrites both paths to the deployer namespace at deploy time. A literal `<DEPLOYER_ADDR>` placeholder is rejected by the toolchain.

@@ -1,0 +1,21 @@
+# Good sample config: Render stays under 5,000,000 gas and RB005 does not flag,
+# so check exits 0.
+
+[realm]
+path = "gno.land/r/realmbudget/samplegood"
+dir = "examples/sample-realm-good"
+
+[node]
+source = "gnodev"
+remote = "http://127.0.0.1:26657"
+chain_id = "dev"
+key = "checkkey"
+
+[[call]]
+name = "Render"
+func = "Render"
+args = ["board"]
+max_gas = 5000000
+
+[lint]
+fail_on = "error"

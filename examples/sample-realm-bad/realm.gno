@@ -1,11 +1,13 @@
-// The sample realm with deliberate cost problems. It is a fixture for
-// realmbudget and is not deployed.
-//
-// Not compiled yet. TODO(ROADMAP 1.11): write the realm itself once gnodev can
-// call it. On 2026-12-04 an examples workspace root and the repo root with
-// -extra-root both loaded the module, then every call failed with
-// "unexpected node with location ...:0:0" and gnodev logged
-// "invalid gno package; type check failed".
+// The sample realm with a deliberate cost problem. It is a fixture for
+// realmbudget and is not deployed. RB005 flags Render iterating all state.
 package samplebad
 
-// TODO: unbounded loop and a growing map, so RB001 and RB004 both hit.
+var items = []string{"item", "item", "item", "item", "item", "item", "item", "item", "item", "item", "item", "item", "item", "item", "item", "item", "item", "item", "item", "item"}
+
+func Render(cur realm, path string) string {
+	out := path + "\n"
+	for _, item := range items {
+		out += item
+	}
+	return out
+}
