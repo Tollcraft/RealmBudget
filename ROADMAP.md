@@ -15,11 +15,11 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 | 0 Spike and setup | Dec 3 to 5 | 8 / 14 | 16.5 | In progress |
 | 1 CLI core | Dec 5 to 9 | 11 / 13 | 44.5 | In progress |
 | 2 On chain | Dec 8 to 12 | 4 / 7 | 33.5 | In progress |
-| 3 Polish and docs | Dec 12 to 15 | 1 / 6 | 14 | In progress |
+| 3 Polish and docs | Dec 12 to 15 | 2 / 6 | 15 | In progress |
 | 4 Submission | Dec 15 to 17 | 1 / 5 | 5 | In progress |
-| **Total** | | **25 / 45** | **113.5** | **55%** |
+| **Total** | | **26 / 45** | **114.5** | **58%** |
 
-Readiness % = P0 tasks done divided by 38, rounded down. Recompute on every update: 25 / 38 = 65%.
+Readiness % = P0 tasks done divided by 38, rounded down. Recompute on every update: 26 / 38 = 68%.
 
 Effort check: 82 P0 hours across the 13 days from Dec 3 to Dec 16 is about 6.3 hours a day, with no slack for toolchain surprises. If the real pace is lower, use the cut list (section 4) early, not at the end.
 
@@ -28,7 +28,7 @@ Effort check: 82 P0 hours across the 13 days from Dec 3 to Dec 16 is about 6.3 h
 | Gate | Date (end of day) | Question | Pass | Fail |
 |------|-------------------|----------|------|------|
 | G1 | Dec 5 | Can gas be read per call, reproducibly, from a script? (3 identical runs) | Fix D1, go to phase 1 | Use the fallback in `ARCHITECTURE.md` section 9, or switch project. Write the decision here. |
-| G2 | Dec 9 | Does `check` work on the sample realm and do 5 lint rules pass their fixtures? | Phase 2 | Cut P1s, drop to 3 lint rules, extend phase 1 by one day |
+| G2 | Dec 9 | Does `check` work on the sample realm and do 5 lint rules pass their fixtures? | Phase 2 | Fail 2026-12-04: only 3 of 5 rules have a positive measured difference. RB002 and RB003 are parked because their fixes measured slower in Gno v1.8.1 (see `docs/lint-rules.md`). The G2 fallback applies: ship 3 rules and search for alternatives |
 | G3 | Dec 12 | Are package and realm deployed on onyx-1 and does `publish` work end to end? | Phase 3 | Drop `Render` detail page and per-publisher keys; ship list only |
 | G4 | Dec 15 | README and demo video done? | Feature freeze, bug fixes only | Cut to the minimum winning slice and record the video on what works |
 | G5 | Dec 16 | Submitted on DoraHacks? | Verify on Dec 17 | Submit immediately; do not wait for the deadline day |
@@ -72,7 +72,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [x] | 1.6 | `internal/report`: model, canonical JSON, SHA-256, Markdown, golden tests | P0 | 3 | 1.4 | Done 2026-12-04: canonical JSON with sorted keys, `sha256:` hash and Markdown; golden files under `testdata/reports`; `TestOutputRepeats` proves byte-identical output on repeat runs |
 | [x] | 1.7 | `check` command: compare, statuses (`pass`, `over`, `unbudgeted`, `failed`), exit codes | P0 | 2 | 1.3, 1.6 | Done 2026-12-04: `check` prints text, JSON or Markdown and exits 0/1/2/3; an unbudgeted call fails and a result mismatch exits 3. `TestLiveCheckEndToEnd` starts gnodev on `testdata/live-realm` with the passphrase piped through the opt-in flag and passes at a 2,000,000ugnot budget; a 1 gas budget exits 1. Unit tests cover every status and mismatch |
 | [x] | 1.8 | `internal/lint` engine: file walk, skip test files, sorted findings | P0 | 2.5 | 0.6 | Done 2026-12-04: the engine walks directories or single files, skips `*_test.gno` and `*_filetest.gno`, parses with `go/parser`, fills file and rule IDs, and sorts by file, line, rule and message. Tests use a dummy rule, invalid test files, a parse error, a missing path and `examples/sample-realm-bad` |
-| [ ] | 1.9 | Rules RB001 to RB005, each with pass and fail fixtures and a measured gas difference in `docs/lint-rules.md` | P0 | 8 | 1.8, 1.4 | A rule with no measurement is deleted |
+| [ ] | 1.9 | Rules RB001 to RB005, each with pass and fail fixtures and a measured gas difference in `docs/lint-rules.md` | P0 | 8 | 1.8, 1.4 | Partial 2026-12-04: RB001, RB004 and RB005 ship with fixtures and positive measurements. RB002 and RB003 are parked and deleted from the rule set because their documented fixes cost more (map lookups 2,187,041 vs sorted index 7,805,710; concat 5,987,470 vs Builder 90,229,141 at 4000). G2 cuts to 3 rules; find alternatives or accept 3 |
 | [ ] | 1.10 | Rule RB006 | P2 | 1.5 | 1.9 | Same standard as 1.9 |
 | [ ] | 1.11 | `examples/sample-realm-bad` and `sample-realm-good` with a working `realmbudget.toml` | P0 | 2.5 | 1.4 | The bad one trips a budget and lint; the good one passes |
 | [ ] | 1.12 | `init` command | P1 | 1 | 1.3 | Generates a config that validates |
@@ -101,7 +101,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [ ] | 3.3 | Demo video, 3 minutes or less: regression caught, fixed, published, seen on the board | P0 | 3 | 3.1 | Video uploaded and linked |
 | [ ] | 3.4 | CI workflow: vet, `go test`, `gno test` | P1 | 1.5 | 2.2 | Green on the default branch |
 | [ ] | 3.5 | `examples/ci.yml` | P1 | 0.5 | 3.4 | File present and tested once |
-| [ ] | 3.6 | `docs/lint-rules.md` complete with measurements | P0 | 1 | 1.9 | Every shipped rule has numbers |
+| [x] | 3.6 | `docs/lint-rules.md` complete with measurements | P0 | 1 | 1.9 | Done 2026-12-04: every shipped rule has a command, a pair of gas numbers and the realm that produced them; the parked rules record why their fixes measured slower |
 | [ ] | 3.7 | Post in the builders Discord channel inviting entrants to try it | P1 | 0.5 | 3.1 | Post made |
 | [ ] | 3.8 | Review pass: answer the three hard questions across all docs and code; fix or log each | P0 | 2 | 3.2 | Hard-question sections updated with what was found |
 | [ ] | 3.9 | Tag `v0.1.0` with install instructions | P0 | 1 | 3.8 | `go install` from a clean machine works |
@@ -205,6 +205,7 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-04 | Finished 0.6: a `go/parser` harness parsed 17 real `.gno` files from `$GNOROOT/examples/gno.land/r/demo`, TavernLedger, TavernQuests and RealmProof with 0 failures, and the result is in `docs/assumptions.md` A4 and the architecture register; D2 stands. Finished 1.1: `version` exits 0 and tests cover no args, an unknown command, a bad flag, `splitCommand` and the check exits 0/1/2/3. Finished 1.8: `internal/lint` now walks directories or single files, skips `*_test.gno` and `*_filetest.gno`, parses with `go/parser`, fills file and rule IDs, and returns findings sorted by file, line, rule and message; the tests include a dummy rule over `examples/sample-realm-bad`. Total 21/45 (46%), phase 0 8/14 (16.5 hours), phase 1 11/13 (44.5 hours), readiness 55%. | agent |
 | 2026-12-04 | Finished 2.1 and 2.2. A root `gnowork.toml` puts the repo in Gno workspace mode, so `budgetboard` imports `gno.land/p/realmbudget/costreport` and `gno test ./...` passes; the deployment rewrite is still 2.5. `costreport` now implements `ParseFuncs` (four fields per function, at most 64), `Validate` (the section 6 limits, every status and the hash shape) and `Escape`, with table tests for malformed, hostile and Unicode input. A18 is recorded as run. Total 23/45 (51%), phase 2 2/7 (25.5 hours), readiness 60%. | agent |
 | 2026-12-04 | Finished 2.3 and 2.4. `Publish` stores the caller from `unsafe.PreviousRealm().Address()` under `realm|publisher`, overwrites the same publisher, keeps rows from different publishers, and returns an `error: ...` string without storing when parsing or validation fails, so rejection is testable inside the VM. `Render` draws a board paginated at 20, a per-realm detail page and an about page, escaping every user string with `costreport.Escape`. Tests cover publish, overwrite, two publishers, four rejection paths, injection text, an empty board, a missing realm and page 2. Total 25/45 (55%), phase 2 4/7 (33.5 hours), readiness 65%. | agent |
+| 2026-12-04 | Measured the lint rules in `testdata/lint-realm` with a temporary `gnodev` and `gnokey maketx call -simulate only`. RB001 saves 661,086 gas (2,118,296 vs 1,457,210); RB004 saves 1,908,891 gas (3,809,419 vs 1,900,528); RB005 saves 144,510 gas (1,573,654 vs 1,429,144). The proposed fixes for RB002 and RB003 measured slower (5,618,669 and 2,835,969 gas more at 200, 45M or more at 4000), so both are parked and deleted per D8, and G2's cut to 3 rules applies. Wrote `docs/lint-rules.md`; 3.6 is done. 1.9 stays open for alternatives. Total 26/45 (58%), phase 3 2/6 (15 hours), readiness 68%. | agent |
 | 2026-12-03 | Confirmed the cause of the 76 gas drift before keeping the tolerance. On one node and realm, keys measured 1678077, 1678153 and 1678153 while one key repeated. The ante handler source charges tx size at 10 gas per byte, and a memo test confirmed it (10 bytes added 90 gas after the first); signature verification is a constant per key type. Neither explains 76, so the exact line item stays unpinned and the drift is the rest of the ante work, not the realm or the node state. Reconciled the exact-match claims in this file, `docs/assumptions.md`, `docs/spike-measurement.md` and the D12 row: they now say the match was exact with one key, which 1.4d narrowed. Wrote a judged README with honest status, evidence and the hackathon checklist in 4.1a; it has no testnet link because none exists. | agent |
 
 ## How to update this file

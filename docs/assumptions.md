@@ -80,6 +80,10 @@ Facts learned while running, all to be relied on only for this version:
 - helijunior4545-glitch's RealmProof (`gno.land/r/dev/verification`) imports only `strconv`, loads without `-extra-root`, and `RegisterEvidence` measured 2,156,385 gas twice with a valid 64-character lowercase hex hash. Prose instead of a hash failed with `Data: internal error` at 906,832 gas, so input validation ran before the write.
 - Gno's own `demo/counter` is not a third-party realm, so it does not count for roadmap 3.2.
 - `testing.SetRealm(testing.NewUserRealm(addr))` plus `unsafe.PreviousRealm().Address()` gives the test publisher inside a crossing `Publish`, and a VM panic from that crossing call escapes `recover` in the test, so `Publish` returns an `error: ...` string for invalid input instead of panicking.
+- A temporary `gnodev local testdata/lint-realm` with `-extra-root "$GNOROOT/examples"` loaded the root package but not an `avl.Tree` import: the call returned `invalid gno package; type check failed`. The measurement realm therefore uses a sorted `[]int` index as the local tree substitute.
+- In Gno v1.8.1, 200 `+=` string appends cost 1,190,700 gas and 200 `strings.Builder` writes cost 4,026,669; at 4000 they cost 5,987,470 and 90,229,141, and `[]byte` appends plus one conversion cost 51,197,335. The `+=` cost grew close to linearly, so RB003's quadratic claim did not hold here and its fix cost more. RB003 is parked.
+- A package-level map lookup over 200 keys cost 2,187,041 gas and binary search over a sorted `[]int` cost 7,805,710, so RB002's proposed fix also cost more locally. RB002 is parked.
+- The three shipped rules do have positive measurements: RB001 saves 661,086 gas, RB004 saves 1,908,891 and RB005 saves 144,510 in the same realm. G2's fallback is to ship 3 lint rules; the search for alternatives to RB002 and RB003 is open in `ROADMAP.md`.
 - Map iteration in Gno follows insertion order, which is what `budgetboard.Render` relies on for stable pagination; no sort package is needed.
 
 ## Unverified (must be run or searched)
