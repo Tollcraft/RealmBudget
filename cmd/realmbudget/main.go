@@ -118,6 +118,16 @@ func run(args []string) int {
 	}
 }
 
+// shippedRules is the single list of rules that ship. G2 cut it to three;
+// RB002 and RB003 are deleted per D8 (see docs/lint-rules.md).
+func shippedRules() []lint.Rule {
+	return []lint.Rule{
+		lintrules.RB001{},
+		lintrules.RB004{},
+		lintrules.RB005{},
+	}
+}
+
 // runLintCommand loads the config for the lint policy and the default source
 // directory, then runs the three shipped rules over the directory argument or
 // that default. A config or parse error exits 2; findings at or above fail_on
@@ -133,11 +143,7 @@ func runLintCommand(configPath, targetDir, format string, stdout, stderr io.Writ
 		dir = targetDir
 	}
 
-	engine := lint.Engine{Rules: []lint.Rule{
-		lintrules.RB001{},
-		lintrules.RB004{},
-		lintrules.RB005{},
-	}}
+	engine := lint.Engine{Rules: shippedRules()}
 	findings, err := engine.Run([]string{dir})
 	if err != nil {
 		fmt.Fprintf(stderr, "realmbudget: lint: %v\n", err)
@@ -226,12 +232,32 @@ func runCheck(ctx context.Context, cfg *config.Config, source scenarioSource, fo
 		return exitEnv
 	}
 
+	findings, err := (&lint.Engine{Rules: shippedRules()}).Run([]string{cfg.Realm.Dir})
+	if err != nil {
+		fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
+		return exitConfig
+	}
+	reportFindings := make([]report.Finding, 0, len(findings))
+	for _, finding := range findings {
+		reportFindings = append(reportFindings, report.Finding{
+			Rule:    finding.Rule,
+			File:    finding.File,
+			Line:    finding.Line,
+			Message: finding.Message,
+			Fix:     finding.Fix,
+		})
+	}
+
 	r := report.Report{
 		Schema:      report.CurrentSchema,
 		ToolVersion: toolVersion,
 		Source:      source.Name(),
 		Realm:       cfg.Realm.Path,
 		Calls:       calls,
+		Lint: report.Lint{
+			Errors:   len(reportFindings),
+			Findings: reportFindings,
+		},
 	}
 
 	switch format {
@@ -265,7 +291,8 @@ func runCheck(ctx context.Context, cfg *config.Config, source scenarioSource, fo
 		return exitConfig
 	}
 
-	if check.Failed(calls) {
+	lintFailed := len(reportFindings) > 0 && cfg.Lint.FailOn != "never"
+	if check.Failed(calls) || lintFailed {
 		return exitViolation
 	}
 	return exitPass

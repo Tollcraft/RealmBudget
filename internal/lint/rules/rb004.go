@@ -19,6 +19,11 @@ func (RB004) Run(fset *token.FileSet, f *ast.File) []lint.Finding {
 	var findings []lint.Finding
 	seen := map[int]bool{}
 	eachFunc(f, func(fn *ast.FuncDecl, vars map[string]ast.Expr) {
+		// init runs once at load, so a fixed setup loop there is not the
+		// per-call growth this rule is about.
+		if fn.Name.Name == "init" {
+			return
+		}
 		ast.Inspect(fn.Body, func(node ast.Node) bool {
 			call, ok := node.(*ast.CallExpr)
 			if !ok || len(call.Args) == 0 {

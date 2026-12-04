@@ -200,22 +200,15 @@ func (s *GNOKEYSource) Run(ctx context.Context, scenario Scenario) ([]Result, er
 }
 
 // runSetup broadcasts one setup call. It must change state, so it cannot
-// use simulate only. gnokey broadcasts by default and does not prompt.
+// use simulate only. A broadcast receipt has no GAS USED or storage lines, so
+// this checks the exit code and OK, not the simulate-only parser.
 func (s *GNOKEYSource) runSetup(ctx context.Context, c Call) error {
 	out, err := s.Runner.Run(ctx, s.command(ctx, c, false))
 	if err != nil {
 		return fmt.Errorf("setup call %q: %w", c.Name, err)
 	}
-	result, parseErr := ParseOutput(string(out.Stdout))
-	if parseErr != nil {
-		return fmt.Errorf("setup call %q: parse receipt: %w", c.Name, parseErr)
-	}
-	if out.ExitCode != 0 || result.Status != StatusPass {
-		text := result.Error
-		if text == "" {
-			text = firstErrorText(out)
-		}
-		return fmt.Errorf("setup call %q failed: %s", c.Name, text)
+	if out.ExitCode != 0 || !strings.Contains(string(out.Stdout), "OK!") {
+		return fmt.Errorf("setup call %q failed: %s", c.Name, firstErrorText(out))
 	}
 	return nil
 }

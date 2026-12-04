@@ -14,6 +14,23 @@ type RB005 struct{}
 // ID returns the rule code.
 func (RB005) ID() string { return "RB005" }
 
+// hasBreak reports whether a loop body contains a break. The check is syntactic:
+// a conditional break still bounds the loop in the fixture pattern, and a loop
+// with a break for another reason is not reported (a false negative is cheaper
+// than a false positive).
+func hasBreak(body *ast.BlockStmt) bool {
+	found := false
+	ast.Inspect(body, func(node ast.Node) bool {
+		branch, ok := node.(*ast.BranchStmt)
+		if ok && branch.Tok == token.BREAK {
+			found = true
+			return false
+		}
+		return true
+	})
+	return found
+}
+
 // Run reports unpaged rendering.
 func (RB005) Run(fset *token.FileSet, f *ast.File) []lint.Finding {
 	var findings []lint.Finding
@@ -28,6 +45,11 @@ func (RB005) Run(fset *token.FileSet, f *ast.File) []lint.Finding {
 			}
 			collection, ok := loop.X.(*ast.Ident)
 			if !ok || !isCollection(vars[collection.Name]) {
+				return true
+			}
+			// A break is the paging bound. This is a syntax check, so a
+			// conditional break still counts; note that in the rule doc.
+			if hasBreak(loop.Body) {
 				return true
 			}
 			findings = append(findings, finding(fset, loop, "RB005",

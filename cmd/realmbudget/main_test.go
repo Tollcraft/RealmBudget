@@ -41,7 +41,10 @@ func maxGas(value int64) *int64 {
 
 func sampleConfig(max int64) *config.Config {
 	return &config.Config{
-		Realm: config.Realm{Path: "gno.land/r/example/counter"},
+		Realm: config.Realm{
+			Path: "gno.land/r/example/counter",
+			Dir:  "../../testdata/live-realm",
+		},
 		Calls: []config.Call{{
 			Name:   "Increment",
 			Func:   "Increment",
@@ -104,9 +107,54 @@ func TestRunCheckFailedCallExitsOne(t *testing.T) {
 	}
 }
 
+func TestRunCheckLintFindingExitsOne(t *testing.T) {
+	dir := t.TempDir()
+	writeLintSource(t, dir, "realm.gno", lintFailSource)
+	cfg := sampleConfig(150000)
+	cfg.Realm.Dir = dir
+	source := &fakeSource{
+		name:    "gnodev",
+		results: []measure.Result{{Name: "Increment", Func: "Increment", Gas: 100000, Status: measure.StatusPass}},
+	}
+	var stdout, stderr bytes.Buffer
+
+	if code := runCheck(context.Background(), cfg, source, "json", &stdout, &stderr); code != exitViolation {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitViolation, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), `"rule":"RB001"`) {
+		t.Errorf("report does not carry the finding:\n%s", stdout.String())
+	}
+	if !strings.Contains(stdout.String(), `"errors":1`) {
+		t.Errorf("report does not count the lint error:\n%s", stdout.String())
+	}
+}
+
+func TestRunCheckLintNeverOnlyReports(t *testing.T) {
+	dir := t.TempDir()
+	writeLintSource(t, dir, "realm.gno", lintFailSource)
+	cfg := sampleConfig(150000)
+	cfg.Realm.Dir = dir
+	cfg.Lint.FailOn = "never"
+	source := &fakeSource{
+		name:    "gnodev",
+		results: []measure.Result{{Name: "Increment", Func: "Increment", Gas: 100000, Status: measure.StatusPass}},
+	}
+	var stdout, stderr bytes.Buffer
+
+	if code := runCheck(context.Background(), cfg, source, "json", &stdout, &stderr); code != exitPass {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitPass, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), `"rule":"RB001"`) {
+		t.Errorf("report does not carry the finding:\n%s", stdout.String())
+	}
+}
+
 func TestRunCheckUnbudgetedExitsOne(t *testing.T) {
 	cfg := &config.Config{
-		Realm: config.Realm{Path: "gno.land/r/example/counter"},
+		Realm: config.Realm{
+			Path: "gno.land/r/example/counter",
+			Dir:  "../../testdata/live-realm",
+		},
 		Calls: []config.Call{{Name: "Increment", Func: "Increment"}},
 	}
 	source := &fakeSource{

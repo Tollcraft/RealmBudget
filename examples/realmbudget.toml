@@ -1,5 +1,5 @@
 # Working config for the sample realm, following ARCHITECTURE section 4.1.
-# TODO(ROADMAP 1.11): fill in once internal/config exists.
+# TODO(ROADMAP 1.11): fill in once the sample realm can run under gnodev.
 
 [realm]
 path = "gno.land/r/realmbudget/samplerealm"
