@@ -59,3 +59,17 @@ func TestRB001SkipsRender(t *testing.T) {
 		t.Errorf("RB001 reported the Render fixture: %+v", got)
 	}
 }
+
+func TestRB004SkipsInit(t *testing.T) {
+	path := filepath.Join("..", "..", "..", "testdata", "lint", "rb004", "pass.gno")
+	if got := findingsFor(t, RB004{}, path); len(got) != 0 {
+		t.Errorf("RB004 reported a package append in init: %+v", got)
+	}
+}
+
+func TestRB005SkipsBoundedRange(t *testing.T) {
+	path := filepath.Join("..", "..", "..", "testdata", "lint", "rb005", "pass.gno")
+	if got := findingsFor(t, RB005{}, path); len(got) != 0 {
+		t.Errorf("RB005 reported a bounded Render: %+v", got)
+	}
+}

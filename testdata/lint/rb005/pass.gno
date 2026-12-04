@@ -1,7 +1,15 @@
 package fixture
 
-var title = "Realm"
+var items = []string{"a", "b"}
 
+// A break bounds the range, so Render pages and the rule does not flag it.
 func Render(path string) string {
-	return "# " + title + "\n\n" + path
+	out := path + "\n"
+	for i, item := range items {
+		if i >= 1 {
+			break
+		}
+		out += item
+	}
+	return out
 }
