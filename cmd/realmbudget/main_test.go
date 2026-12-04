@@ -1,0 +1,203 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/Tollcraft/RealmBudget/internal/config"
+	"github.com/Tollcraft/RealmBudget/internal/measure"
+	"github.com/Tollcraft/RealmBudget/internal/report"
+)
+
+type fakeSource struct {
+	name      string
+	results   []measure.Result
+	err       error
+	scenario  measure.Scenario
+	scenarios int
+}
+
+func (f *fakeSource) Name() string { return f.name }
+
+func (f *fakeSource) Measure(context.Context, measure.Call) (measure.Result, error) {
+	return measure.Result{}, errors.New("fakeSource: Measure is not used by check")
+}
+
+func (f *fakeSource) Run(_ context.Context, scenario measure.Scenario) ([]measure.Result, error) {
+	f.scenario = scenario
+	f.scenarios++
+	return f.results, f.err
+}
+
+func maxGas(value int64) *int64 {
+	return &value
+}
+
+func sampleConfig(max int64) *config.Config {
+	return &config.Config{
+		Realm: config.Realm{Path: "gno.land/r/example/counter"},
+		Calls: []config.Call{{
+			Name:   "Increment",
+			Func:   "Increment",
+			MaxGas: maxGas(max),
+		}},
+	}
+}
+
+func TestRunCheckPasses(t *testing.T) {
+	source := &fakeSource{
+		name:    "gnodev",
+		results: []measure.Result{{Name: "Increment", Func: "Increment", Gas: 100000, Status: measure.StatusPass}},
+	}
+	var stdout, stderr bytes.Buffer
+
+	code := runCheck(context.Background(), sampleConfig(150000), source, "text", &stdout, &stderr)
+	if code != exitPass {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitPass, stderr.String())
+	}
+	if want := "Increment pass 100000/150000"; !strings.Contains(stdout.String(), want) {
+		t.Errorf("output does not contain %q:\n%s", want, stdout.String())
+	}
+	if source.scenarios != 1 {
+		t.Errorf("Run called %d times, want 1", source.scenarios)
+	}
+	if got := source.scenario.Calls[0].MaxGas; got == nil || *got != 150000 {
+		t.Errorf("scenario max gas = %v, want 150000", got)
+	}
+}
+
+func TestRunCheckOverExitsOne(t *testing.T) {
+	source := &fakeSource{
+		name:    "gnodev",
+		results: []measure.Result{{Name: "Increment", Func: "Increment", Gas: 200000, Status: measure.StatusPass}},
+	}
+	var stdout, stderr bytes.Buffer
+
+	code := runCheck(context.Background(), sampleConfig(150000), source, "text", &stdout, &stderr)
+	if code != exitViolation {
+		t.Fatalf("exit = %d, want %d", code, exitViolation)
+	}
+	if want := "Increment over 200000/150000"; !strings.Contains(stdout.String(), want) {
+		t.Errorf("output does not contain %q:\n%s", want, stdout.String())
+	}
+}
+
+func TestRunCheckFailedCallExitsOne(t *testing.T) {
+	source := &fakeSource{
+		name:    "gnodev",
+		results: []measure.Result{{Name: "Increment", Func: "Increment", Status: measure.StatusFailed, Error: "panicked"}},
+	}
+	var stdout, stderr bytes.Buffer
+
+	code := runCheck(context.Background(), sampleConfig(150000), source, "text", &stdout, &stderr)
+	if code != exitViolation {
+		t.Fatalf("exit = %d, want %d", code, exitViolation)
+	}
+	if !strings.Contains(stdout.String(), "panicked") {
+		t.Errorf("output does not contain the error:\n%s", stdout.String())
+	}
+}
+
+func TestRunCheckUnbudgetedPasses(t *testing.T) {
+	cfg := &config.Config{
+		Realm: config.Realm{Path: "gno.land/r/example/counter"},
+		Calls: []config.Call{{Name: "Increment", Func: "Increment"}},
+	}
+	source := &fakeSource{
+		name:    "gnodev",
+		results: []measure.Result{{Name: "Increment", Func: "Increment", Gas: 1, Status: measure.StatusPass}},
+	}
+	var stdout, stderr bytes.Buffer
+
+	if code := runCheck(context.Background(), cfg, source, "text", &stdout, &stderr); code != exitPass {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitPass, stderr.String())
+	}
+	if want := "Increment unbudgeted 1/0"; !strings.Contains(stdout.String(), want) {
+		t.Errorf("output does not contain %q:\n%s", want, stdout.String())
+	}
+}
+
+func TestRunCheckMissingResultExitsTwo(t *testing.T) {
+	source := &fakeSource{name: "gnodev"}
+	var stdout, stderr bytes.Buffer
+
+	code := runCheck(context.Background(), sampleConfig(150000), source, "text", &stdout, &stderr)
+	if code != exitConfig {
+		t.Fatalf("exit = %d, want %d", code, exitConfig)
+	}
+	if !strings.Contains(stderr.String(), "Increment") {
+		t.Errorf("stderr does not name the call:\n%s", stderr.String())
+	}
+}
+
+func TestRunCheckNodeErrorExitsThree(t *testing.T) {
+	source := &fakeSource{name: "gnodev", err: errors.New("node is down")}
+	var stdout, stderr bytes.Buffer
+
+	code := runCheck(context.Background(), sampleConfig(150000), source, "text", &stdout, &stderr)
+	if code != exitEnv {
+		t.Fatalf("exit = %d, want %d", code, exitEnv)
+	}
+	if !strings.Contains(stderr.String(), "node is down") {
+		t.Errorf("stderr does not carry the error:\n%s", stderr.String())
+	}
+}
+
+func TestRunCheckJSON(t *testing.T) {
+	source := &fakeSource{
+		name:    "gnodev",
+		results: []measure.Result{{Name: "Increment", Func: "Increment", Gas: 100000, Status: measure.StatusPass}},
+	}
+	var stdout, stderr bytes.Buffer
+
+	if code := runCheck(context.Background(), sampleConfig(150000), source, "json", &stdout, &stderr); code != exitPass {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitPass, stderr.String())
+	}
+	var got report.Report
+	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
+		t.Fatalf("unmarshal JSON: %v\n%s", err, stdout.String())
+	}
+	if got.Schema != report.CurrentSchema {
+		t.Errorf("schema = %d, want %d", got.Schema, report.CurrentSchema)
+	}
+	if got.Realm != "gno.land/r/example/counter" {
+		t.Errorf("realm = %q", got.Realm)
+	}
+	if len(got.Calls) != 1 || got.Calls[0].Status != report.StatusPass {
+		t.Errorf("calls = %+v", got.Calls)
+	}
+	if got.Hash == "" {
+		t.Error("JSON has no hash")
+	}
+}
+
+func TestRunCheckMarkdown(t *testing.T) {
+	source := &fakeSource{
+		name:    "gnodev",
+		results: []measure.Result{{Name: "Increment", Func: "Increment", Gas: 100000, Status: measure.StatusPass}},
+	}
+	var stdout, stderr bytes.Buffer
+
+	if code := runCheck(context.Background(), sampleConfig(150000), source, "markdown", &stdout, &stderr); code != exitPass {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitPass, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "# RealmBudget report") {
+		t.Errorf("Markdown does not have the report heading:\n%s", stdout.String())
+	}
+}
+
+func TestRunCheckUnknownFormatExitsTwo(t *testing.T) {
+	source := &fakeSource{
+		name:    "gnodev",
+		results: []measure.Result{{Name: "Increment", Func: "Increment", Gas: 1, Status: measure.StatusPass}},
+	}
+	var stdout, stderr bytes.Buffer
+
+	if code := runCheck(context.Background(), sampleConfig(150000), source, "yaml", &stdout, &stderr); code != exitConfig {
+		t.Fatalf("exit = %d, want %d", code, exitConfig)
+	}
+}

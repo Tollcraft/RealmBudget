@@ -5,11 +5,19 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"time"
+
+	"github.com/Tollcraft/RealmBudget/internal/check"
+	"github.com/Tollcraft/RealmBudget/internal/config"
+	"github.com/Tollcraft/RealmBudget/internal/exec"
+	"github.com/Tollcraft/RealmBudget/internal/measure"
+	"github.com/Tollcraft/RealmBudget/internal/report"
 )
 
 // Exit codes are fixed by ARCHITECTURE_ESSENTIALS.md section 4.
@@ -19,6 +27,9 @@ const (
 	exitConfig    = 2
 	exitEnv       = 3
 )
+
+// toolVersion is reported in every report. Release builds replace it at 3.9.
+const toolVersion = "0.1.0"
 
 const usage = `realmbudget: cost regression toolkit for Gno realms
 
@@ -73,7 +84,9 @@ func run(args []string) int {
 		// TODO(ROADMAP 3.9): stamp the version and print toolchain versions.
 		fmt.Fprintln(os.Stdout, "realmbudget devel")
 		return exitPass
-	case "init", "lint", "measure", "check", "publish":
+	case "check":
+		return runCheckCommand(context.Background(), *configPath, *format, *timeout, os.Stdout, os.Stderr)
+	case "init", "lint", "measure", "publish":
 		// TODO(ROADMAP 1.1): dispatch to internal packages once they exist.
 		fmt.Fprintf(os.Stderr, "realmbudget: %s is not implemented yet (see ROADMAP.md)\n", command)
 		return exitConfig
@@ -84,6 +97,131 @@ func run(args []string) int {
 		fmt.Fprintf(os.Stderr, "realmbudget: unknown command %q\n\n%s", command, usage)
 		return exitConfig
 	}
+}
+
+// scenarioSource is the part of measure.Source that runCheck needs: a name for
+// the report and a full scenario run. Tests inject a fake.
+type scenarioSource interface {
+	Name() string
+	Run(ctx context.Context, scenario measure.Scenario) ([]measure.Result, error)
+}
+
+// runCheckCommand loads the config and builds the real gnokey source. A config
+// error exits 2; anything else is decided by runCheck.
+func runCheckCommand(ctx context.Context, path, format string, timeout time.Duration, stdout, stderr io.Writer) int {
+	cfg, err := config.Load(path)
+	if err != nil {
+		fmt.Fprintf(stderr, "realmbudget: %v\n", err)
+		return exitConfig
+	}
+	source := &measure.GNOKEYSource{
+		SourceName:  cfg.Node.Source,
+		PackagePath: cfg.Realm.Path,
+		ChainID:     cfg.Node.ChainID,
+		Remote:      cfg.Node.Remote,
+		Key:         cfg.Node.Key,
+		Runner:      exec.OSRunner{Timeout: timeout},
+	}
+	return runCheck(ctx, cfg, source, format, stdout, stderr)
+}
+
+// runCheck measures the configured scenario, compares every call with its
+// budget and prints the report. Exit 1 means a call is over its budget or
+// failed, 2 covers a comparison or format problem, and 3 is a node failure.
+func runCheck(ctx context.Context, cfg *config.Config, source scenarioSource, format string, stdout, stderr io.Writer) int {
+	scenario := measure.Scenario{Calls: make([]measure.Call, 0, len(cfg.Calls))}
+	for _, call := range cfg.Calls {
+		scenario.Calls = append(scenario.Calls, measure.Call{
+			Name:   call.Name,
+			Func:   call.Func,
+			Args:   call.Args,
+			Send:   call.Send,
+			MaxGas: call.MaxGas,
+			Setup:  call.Setup,
+		})
+	}
+
+	results, err := source.Run(ctx, scenario)
+	if err != nil {
+		fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
+		return exitEnv
+	}
+
+	calls, err := check.Compare(cfg, results)
+	if err != nil {
+		fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
+		return exitConfig
+	}
+
+	r := report.Report{
+		Schema:      report.CurrentSchema,
+		ToolVersion: toolVersion,
+		Source:      source.Name(),
+		Realm:       cfg.Realm.Path,
+		Calls:       calls,
+	}
+
+	switch format {
+	case "text":
+		if err := writeText(stdout, r); err != nil {
+			fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
+			return exitEnv
+		}
+	case "json":
+		body, err := report.JSON(r)
+		if err != nil {
+			fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
+			return exitEnv
+		}
+		if _, err := stdout.Write(body); err != nil {
+			fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
+			return exitEnv
+		}
+	case "markdown":
+		body, err := report.Markdown(r)
+		if err != nil {
+			fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
+			return exitEnv
+		}
+		if _, err := stdout.Write(body); err != nil {
+			fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
+			return exitEnv
+		}
+	default:
+		fmt.Fprintf(stderr, "realmbudget: unknown format %q\n", format)
+		return exitConfig
+	}
+
+	if check.Failed(calls) {
+		return exitViolation
+	}
+	return exitPass
+}
+
+// writeText prints one line per call in a stable order. The hash lets a
+// reader compare the text with a published report.
+func writeText(w io.Writer, r report.Report) error {
+	hash, err := report.Hash(r)
+	if err != nil {
+		return err
+	}
+	if _, err := fmt.Fprintf(w, "realm %s\nsource %s\nhash %s\n", r.Realm, r.Source, hash); err != nil {
+		return err
+	}
+	for _, call := range r.Calls {
+		if call.Error != "" {
+			if _, err := fmt.Fprintf(w, "%s %s %d/%d %s\n",
+				call.Name, call.Status, call.Gas, call.MaxGas, call.Error); err != nil {
+				return err
+			}
+			continue
+		}
+		if _, err := fmt.Fprintf(w, "%s %s %d/%d\n",
+			call.Name, call.Status, call.Gas, call.MaxGas); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // splitCommand returns the first argument that is not a flag as the command,

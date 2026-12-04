@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -15,7 +17,7 @@ var update = flag.Bool("update", false, "rewrite the golden report files")
 
 func example() Report {
 	return Report{
-		Schema:      Schema,
+		Schema:      CurrentSchema,
 		ToolVersion: "0.1.0",
 		Source:      "gnodev",
 		Realm:       "gno.land/r/example/counter",
@@ -110,6 +112,48 @@ func TestOutputRepeats(t *testing.T) {
 	}
 	if !bytes.Equal(firstMarkdown, secondMarkdown) {
 		t.Fatalf("Markdown differs between runs:\n%s\n%s", firstMarkdown, secondMarkdown)
+	}
+}
+
+// TestSchemaFieldWins checks that Report.Schema, not the package constant, is
+// written and hashed: a report with another schema prints that schema and has
+// a different digest.
+func TestSchemaFieldWins(t *testing.T) {
+	want, err := Hash(example())
+	if err != nil {
+		t.Fatalf("Hash of the sample: %v", err)
+	}
+
+	r := example()
+	r.Schema = CurrentSchema + 1
+	body, err := JSON(r)
+	if err != nil {
+		t.Fatalf("JSON: %v", err)
+	}
+	var document struct {
+		Schema int `json:"schema"`
+	}
+	if err := json.Unmarshal(body, &document); err != nil {
+		t.Fatalf("unmarshal JSON: %v", err)
+	}
+	if document.Schema != r.Schema {
+		t.Errorf("JSON schema = %d, Report.Schema = %d", document.Schema, r.Schema)
+	}
+
+	markdown, err := Markdown(r)
+	if err != nil {
+		t.Fatalf("Markdown: %v", err)
+	}
+	if want := fmt.Sprintf("- Schema: %d", r.Schema); !strings.Contains(string(markdown), want) {
+		t.Errorf("Markdown does not contain %q:\n%s", want, markdown)
+	}
+
+	got, err := Hash(r)
+	if err != nil {
+		t.Fatalf("Hash: %v", err)
+	}
+	if got == want {
+		t.Error("Hash did not change when Schema changed")
 	}
 }
 

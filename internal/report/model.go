@@ -14,8 +14,10 @@ import (
 	"strings"
 )
 
-// Schema is the report format version.
-const Schema = 1
+// CurrentSchema is the format version a new report starts with. An existing
+// report's Schema field is what gets written and hashed: it is the single
+// source of truth, so a report cannot silently claim another version.
+const CurrentSchema = 1
 
 // HashPrefix marks the digest algorithm used in Report.Hash.
 const HashPrefix = "sha256:"
@@ -105,7 +107,7 @@ func payload(r Report, withHash bool) map[string]any {
 	}
 
 	body := map[string]any{
-		"schema":       Schema,
+		"schema":       r.Schema,
 		"tool_version": r.ToolVersion,
 		"source":       r.Source,
 		"realm":        r.Realm,
@@ -176,7 +178,7 @@ func Markdown(r Report) ([]byte, error) {
 
 	var b strings.Builder
 	b.WriteString("# RealmBudget report\n\n")
-	fmt.Fprintf(&b, "- Schema: %d\n", Schema)
+	fmt.Fprintf(&b, "- Schema: %d\n", r.Schema)
 	fmt.Fprintf(&b, "- Tool version: %s\n", r.ToolVersion)
 	fmt.Fprintf(&b, "- Source: %s\n", r.Source)
 	fmt.Fprintf(&b, "- Realm: %s\n", r.Realm)

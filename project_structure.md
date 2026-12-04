@@ -25,6 +25,7 @@ realmbudget/
 │   ├── config/                  TOML load, validation, typed errors
 │   ├── exec/                    External command runner (injectable, timeouts)
 │   ├── measure/                 Source interface and the one real implementation
+│   ├── check/                   Compares measurements with budgets and assigns statuses
 │   ├── lint/
 │   │   ├── engine.go            Walks files, runs rules, sorts findings
 │   │   └── rules/               One file per rule: rb001.go ... rb006.go
