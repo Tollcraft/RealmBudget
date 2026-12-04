@@ -16,6 +16,8 @@ import (
 	"github.com/Tollcraft/RealmBudget/internal/check"
 	"github.com/Tollcraft/RealmBudget/internal/config"
 	"github.com/Tollcraft/RealmBudget/internal/exec"
+	"github.com/Tollcraft/RealmBudget/internal/lint"
+	lintrules "github.com/Tollcraft/RealmBudget/internal/lint/rules"
 	"github.com/Tollcraft/RealmBudget/internal/measure"
 	"github.com/Tollcraft/RealmBudget/internal/report"
 )
@@ -92,7 +94,18 @@ func run(args []string) int {
 	case "check":
 		return runCheckCommand(context.Background(), *configPath, *format, *timeout,
 			*insecurePasswordStdin, os.Stdout, os.Stderr)
-	case "init", "lint", "measure", "publish":
+	case "lint":
+		args := fs.Args()
+		if len(args) > 1 {
+			fmt.Fprint(os.Stderr, usage)
+			return exitConfig
+		}
+		target := ""
+		if len(args) == 1 {
+			target = args[0]
+		}
+		return runLintCommand(*configPath, target, *format, os.Stdout, os.Stderr)
+	case "init", "measure", "publish":
 		// TODO(ROADMAP 1.1): dispatch to internal packages once they exist.
 		fmt.Fprintf(os.Stderr, "realmbudget: %s is not implemented yet (see ROADMAP.md)\n", command)
 		return exitConfig
@@ -103,6 +116,56 @@ func run(args []string) int {
 		fmt.Fprintf(os.Stderr, "realmbudget: unknown command %q\n\n%s", command, usage)
 		return exitConfig
 	}
+}
+
+// runLintCommand loads the config for the lint policy and the default source
+// directory, then runs the three shipped rules over the directory argument or
+// that default. A config or parse error exits 2; findings at or above fail_on
+// exit 1. fail_on "never" only reports.
+func runLintCommand(configPath, targetDir, format string, stdout, stderr io.Writer) int {
+	cfg, err := config.Load(configPath)
+	if err != nil {
+		fmt.Fprintf(stderr, "realmbudget: %v\n", err)
+		return exitConfig
+	}
+	dir := cfg.Realm.Dir
+	if targetDir != "" {
+		dir = targetDir
+	}
+
+	engine := lint.Engine{Rules: []lint.Rule{
+		lintrules.RB001{},
+		lintrules.RB004{},
+		lintrules.RB005{},
+	}}
+	findings, err := engine.Run([]string{dir})
+	if err != nil {
+		fmt.Fprintf(stderr, "realmbudget: lint: %v\n", err)
+		return exitConfig
+	}
+
+	if format != "text" {
+		fmt.Fprintf(stderr, "realmbudget: lint: unknown format %q\n", format)
+		return exitConfig
+	}
+	for _, finding := range findings {
+		if finding.Fix == "" {
+			if _, err := fmt.Fprintf(stdout, "%s:%d: %s: %s\n",
+				finding.File, finding.Line, finding.Rule, finding.Message); err != nil {
+				return exitEnv
+			}
+			continue
+		}
+		if _, err := fmt.Fprintf(stdout, "%s:%d: %s: %s (fix: %s)\n",
+			finding.File, finding.Line, finding.Rule, finding.Message, finding.Fix); err != nil {
+			return exitEnv
+		}
+	}
+
+	if len(findings) > 0 && cfg.Lint.FailOn != "never" {
+		return exitViolation
+	}
+	return exitPass
 }
 
 // scenarioSource is the part of measure.Source that runCheck needs: a name for

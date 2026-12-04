@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -199,6 +200,141 @@ func TestRunCheckUnknownFormatExitsTwo(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 
 	if code := runCheck(context.Background(), sampleConfig(150000), source, "yaml", &stdout, &stderr); code != exitConfig {
+		t.Fatalf("exit = %d, want %d", code, exitConfig)
+	}
+}
+
+func writeLintSource(t *testing.T, dir, name, body string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+		t.Fatalf("write %s: %v", name, err)
+	}
+}
+
+func writeLintConfig(t *testing.T, dir, failOn string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "realmbudget.toml")
+	body := `[realm]
+path = "gno.land/r/myname/myrealm"
+dir = "` + dir + `"
+
+[node]
+source = "gnodev"
+remote = "http://127.0.0.1:26657"
+chain_id = "dev"
+key = "dev"
+
+[[call]]
+name = "Increment"
+func = "Increment"
+max_gas = 2000000
+
+[lint]
+fail_on = "` + failOn + `"
+`
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
+	return path
+}
+
+const lintFailSource = `package fixture
+
+var items = []string{"a", "b"}
+
+func Sum() int {
+	total := 0
+	for _, item := range items {
+		total += len(item)
+	}
+	return total
+}
+`
+
+const lintPassSource = `package fixture
+
+func Sum(items []string) int {
+	total := 0
+	for _, item := range items {
+		total += len(item)
+	}
+	return total
+}
+`
+
+func TestRunLintFailsOnFinding(t *testing.T) {
+	dir := t.TempDir()
+	writeLintSource(t, dir, "realm.gno", lintFailSource)
+	configPath := writeLintConfig(t, dir, "error")
+
+	var stdout, stderr bytes.Buffer
+	if code := runLintCommand(configPath, "", "text", &stdout, &stderr); code != exitViolation {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitViolation, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "RB001") {
+		t.Errorf("stdout does not name the rule:\n%s", stdout.String())
+	}
+	if !strings.Contains(stdout.String(), "realm.gno") {
+		t.Errorf("stdout does not name the file:\n%s", stdout.String())
+	}
+}
+
+func TestRunLintCleanExitsZero(t *testing.T) {
+	dir := t.TempDir()
+	writeLintSource(t, dir, "realm.gno", lintPassSource)
+	configPath := writeLintConfig(t, dir, "error")
+
+	var stdout, stderr bytes.Buffer
+	if code := runLintCommand(configPath, "", "text", &stdout, &stderr); code != exitPass {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitPass, stderr.String())
+	}
+	if stdout.String() != "" {
+		t.Errorf("stdout = %q, want empty", stdout.String())
+	}
+}
+
+func TestRunLintNeverOnlyReports(t *testing.T) {
+	dir := t.TempDir()
+	writeLintSource(t, dir, "realm.gno", lintFailSource)
+	configPath := writeLintConfig(t, dir, "never")
+
+	var stdout, stderr bytes.Buffer
+	if code := runLintCommand(configPath, "", "text", &stdout, &stderr); code != exitPass {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitPass, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "RB001") {
+		t.Errorf("stdout does not report the finding:\n%s", stdout.String())
+	}
+}
+
+func TestRunLintDirectoryArgumentWins(t *testing.T) {
+	clean := t.TempDir()
+	writeLintSource(t, clean, "realm.gno", lintPassSource)
+	configPath := writeLintConfig(t, clean, "error")
+
+	bad := t.TempDir()
+	writeLintSource(t, bad, "realm.gno", lintFailSource)
+
+	var stdout, stderr bytes.Buffer
+	if code := runLintCommand(configPath, bad, "text", &stdout, &stderr); code != exitViolation {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitViolation, stderr.String())
+	}
+}
+
+func TestRunLintBadConfigExitsTwo(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	if code := runLintCommand(filepath.Join(t.TempDir(), "absent.toml"), "", "text", &stdout, &stderr); code != exitConfig {
+		t.Fatalf("exit = %d, want %d", code, exitConfig)
+	}
+}
+
+func TestRunLintUnknownFormatExitsTwo(t *testing.T) {
+	dir := t.TempDir()
+	writeLintSource(t, dir, "realm.gno", lintPassSource)
+	configPath := writeLintConfig(t, dir, "error")
+
+	var stdout, stderr bytes.Buffer
+	if code := runLintCommand(configPath, "", "json", &stdout, &stderr); code != exitConfig {
 		t.Fatalf("exit = %d, want %d", code, exitConfig)
 	}
 }

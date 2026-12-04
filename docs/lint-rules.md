@@ -85,8 +85,8 @@ concatenation dominates, but it is positive and repeatable. Fixtures:
 
 ## Gate G2
 
-The gate asks for five lint rules with passing fixtures. Three ship, so G2 fails
-as written. The G2 fallback is to drop to three lint rules; that is the current
-state. The remaining search is for a measured fix for RB002 and RB003, or a
-deliberate decision to keep three rules and cut the 1.9 scope. That decision is
-still open in `ROADMAP.md`.
+G2 is closed on 2026-12-04 with its documented fallback: cut to three lint
+rules. 1.9 is trimmed to RB001, RB004 and RB005, and those three ship with
+fixtures and positive measurements. RB002 and RB003 are not shipped. `check`
+runs end to end on `testdata/live-realm`; the sample realm remains open work in
+1.11, not a blocker for this gate.
