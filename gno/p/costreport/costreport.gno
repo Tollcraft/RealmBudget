@@ -6,7 +6,7 @@
 package costreport
 
 import (
-	"fmt"
+	"errors"
 	"strconv"
 	"strings"
 )
@@ -54,21 +54,25 @@ func ParseFuncs(raw string) ([]FuncCost, error) {
 	}
 	parts := strings.Split(raw, ";")
 	if len(parts) > MaxFunctions {
-		return nil, fmt.Errorf("ParseFuncs: %d functions, limit %d", len(parts), MaxFunctions)
+		return nil, errors.New("ParseFuncs: " + strconv.Itoa(len(parts)) +
+			" functions, limit " + strconv.Itoa(MaxFunctions))
 	}
 	funcs := make([]FuncCost, 0, len(parts))
 	for i := 0; i < len(parts); i++ {
 		fields := strings.Split(parts[i], ":")
 		if len(fields) != 4 {
-			return nil, fmt.Errorf("ParseFuncs: function %d has %d fields, want 4", i, len(fields))
+			return nil, errors.New("ParseFuncs: function " + strconv.Itoa(i) +
+				" has " + strconv.Itoa(len(fields)) + " fields, want 4")
 		}
 		gas, err := strconv.ParseInt(fields[1], 10, 64)
 		if err != nil {
-			return nil, fmt.Errorf("ParseFuncs: function %d gas: %w", i, err)
+			return nil, errors.New("ParseFuncs: function " + strconv.Itoa(i) +
+				" gas: " + err.Error())
 		}
 		max, err := strconv.ParseInt(fields[2], 10, 64)
 		if err != nil {
-			return nil, fmt.Errorf("ParseFuncs: function %d max: %w", i, err)
+			return nil, errors.New("ParseFuncs: function " + strconv.Itoa(i) +
+				" max: " + err.Error())
 		}
 		funcs = append(funcs, FuncCost{
 			Name:   fields[0],

@@ -35,16 +35,20 @@ Working today:
   `failed` result for a panicking call.
 - An opt-in live test that starts its own `gnodev` on the vendored realm in a
   temporary key home and passes from a clean checkout.
+- `scripts/deploy.sh`: one idempotent command deploys `costreport` then
+  `budgetboard` to a chain. It has been run end to end against a local
+  `gnodev`, not yet on the testnet.
 
 Not working yet:
 
-- The CLI commands in `cmd/realmbudget` are not wired.
-- Lint rules and the report/check/publish pipeline are stubs.
+- `init`, `measure` and `publish` are listed by the CLI but not wired.
+- The publish pipeline and the scaling probe are stubs.
 - `gno/p/costreport` and `gno/r/budgetboard` compile in `gno test` but are
   marked `[Unverified]`; they are not deployed.
-- There is no testnet deployment yet. `scripts/deploy.sh` and
-  `scripts/demo.sh` exit with "not implemented". The blocker is a funded key:
-  testnet deployment needs GNOT from the faucet, and the project has none.
+- There is no testnet deployment yet. The funded key (`mykey`,
+  `g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2`, 300 GNOT on `onyx-1`) lives
+  on the owner's machine, so `scripts/deploy.sh` has only run against a local
+  `gnodev`. `scripts/demo.sh` still exits with "not implemented".
 
 No gas number in this repository is a testnet number.
 
@@ -66,8 +70,9 @@ A local chain and gnoweb:
 gnodev .                                  # local chain, gnoweb on :8888
 ```
 
-The `measure` command is not wired yet (ROADMAP 1.7), so today the only
-measurement entry point is the package tests and the live test.
+`init`, `measure` and `publish` are not wired yet (ROADMAP 1.12 and 2.6),
+so today `check` is the measurement entry point; it uses the same
+`internal/measure` source, covered by the package tests and the live test.
 
 The opt-in live check used while building the tool:
 
@@ -78,6 +83,33 @@ REALMBUDGET_LIVE=1 go test ./internal/measure/ -run TestLiveMeasureMatchesFixtur
 It starts a temporary `gnodev`, a free RPC port, a temporary key home, a
 generated key, and stops the node afterwards. It takes about 3 seconds. When
 `gnodev` or `gnokey` is missing, it skips.
+
+## Deploy
+
+`scripts/deploy.sh` is the only deploy step. One command deploys
+`costreport` first, then `budgetboard`:
+
+```sh
+./scripts/deploy.sh --chain-id onyx-1 \
+  --remote https://rpc.onyx.testnets.gno.land:443 --key mykey
+```
+
+It resolves the deployer address from the signing key (`--deployer` overrides
+the lookup), stages both Gno directories in a temporary tree, drops the test
+files, rewrites `gno.land/p/realmbudget/` and `gno.land/r/realmbudget/` to
+`gno.land/p/<deployer>/` and `gno.land/r/<deployer>/`, and sends one
+`addpkg` per directory. The repository keeps its local paths so `gno test`
+still resolves the import. On success it prints the package path, the realm
+path and the board link, and checks the board with a render query.
+
+Running it again is safe: a path that is already live is reported and skipped
+("package already exists"), so a run that stopped halfway can be finished.
+Public packages are immutable on chain, so a changed package needs a new path;
+the script never pretends to update one.
+
+The passphrase never reaches the script: `gnokey` prompts for it in the
+terminal. For a script or CI run, `--passphrase-file <path>` gives `gnokey`
+one passphrase per deploy on stdin, and the script never opens the file.
 
 ## How it works
 
@@ -105,6 +137,11 @@ Recorded on a local `gnodev` with the counter realm in `testdata/live-realm`:
 | `Increment`, no arguments | 1,678,077 or 1,678,153 | 10 bytes, 1000ugnot | pass |
 | `Add(5)` | 1,687,932 | 10 bytes, 1000ugnot | pass |
 | `Increment` with `-send 10ugnot` | 1,967,213 | 0 bytes | failed |
+| `costreport` deploy | about 8.49M | 7,149 bytes, 714,900ugnot | pass |
+| `budgetboard` deploy | about 11.7M | 8,777 bytes, 877,700ugnot | pass |
+
+The two deploy rows are from the same local `gnodev`; the gas depends on the
+signing key (D12), while the storage bytes and fee did not.
 
 Read those numbers as local references, not as testnet costs.
 
@@ -149,16 +186,17 @@ docs/                  assumptions, spike results, lint rules
 | Public repository | yes, Apache 2.0 |
 | README | this file |
 | Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard`, not deployed yet |
-| Live testnet deployment with link | none yet, needs a funded key; there is no link to give |
+| Live testnet deployment with link | none yet: the funded key is on the owner's machine and `deploy.sh` has only run locally; there is no link to give |
 | Demo video | missing |
 | Short description | "A cost-regression tool for Gno realms: budget gas per call, catch regressions, publish the numbers to an on-chain board." |
 | Name without the "Gno" prefix | yes |
 
 The one honest blocker is the testnet deployment: this README has no testnet
-link because none exists. The next steps are: fund a key from the faucet, finish
-`deploy.sh` (ROADMAP 2.5), deploy `costreport` then `budgetboard`, put the link
-here, and record the demo video. Until then the project is not eligible under
-the hackathon rules, and this README does not claim it is.
+link because none exists. The key is funded and `deploy.sh` is finished and
+proven locally, so the next steps are: run `deploy.sh` on `onyx-1` from the
+machine that holds `mykey`, put the printed board link here, and record the
+demo video. Until then the project is not eligible under the hackathon rules,
+and this README does not claim it is.
 
 ## Demo plan
 

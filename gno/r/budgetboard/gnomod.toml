@@ -5,5 +5,5 @@ module = "gno.land/r/realmbudget/budgetboard"
 gno = "0.9"
 
 [dependencies]
-# costreport is deployed first; the exact require line is [Unverified].
-# gno test passes today because budgetboard does not import costreport yet.
+# costreport deploys first and the import resolves from its deployed path;
+# no require line was needed on the local chain (2026-12-04).

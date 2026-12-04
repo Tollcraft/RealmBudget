@@ -19,7 +19,7 @@ Outline of the decisions that must not be broken. Read this first. Open `ARCHITE
 - `gno/p/costreport`: stateless types, parsing, validation.
 - `gno/r/budgetboard`: state, auth, `Render`.
 
-## 3. Decisions (D1 to D12)
+## 3. Decisions (D1 to D15)
 - D1 Measurement: `gnokey maketx call ... -simulate only`, parse `GAS USED`, `STORAGE DELTA`, `STORAGE FEE`. State-changing setup runs only on local `gnodev`. Documented, **not yet run (ROADMAP 0.5)**.
 - D2 Parser: `go/parser`; fall back to gnovm parser only if spike S2 fails.
 - D3 On chain: per-function numbers plus hash, never the full report.
@@ -32,6 +32,8 @@ Outline of the decisions that must not be broken. Read this first. Open `ARCHITE
 - D10 TOML parsing uses `github.com/pelletier/go-toml/v2` v2.4.3, the library the stack table names.
 - D11 gnokey's `-insecure-password-stdin` is an explicit opt-in for tests and CI. The program never reads, stores or logs a passphrase; the flag is off by default.
 - D12 simulated gas is not reproducible across signers, and test keys are never committed. The live test compares two runs with the same key exactly, checks the storage delta and fee exactly, and fails above a 1,678,200 gas budget derived from the coldest keys; the fixture gas is a reference.
+- D13 the sample realms run through the Gno VM in a Go test, not gnodev; D14 adds `github.com/gnolang/gno` v1.8.1 as a test dependency, which moves Go to 1.25.9.
+- D15 deployment stages copies of both Gno directories, drops test files and rewrites the module paths to the deployer namespace. Public packages cannot be updated, so an already-live path is skipped and a changed package needs a new path.
 
 ## 4. Invariants
 - Same inputs give a byte-identical report.
@@ -41,6 +43,7 @@ Outline of the decisions that must not be broken. Read this first. Open `ARCHITE
 - Exit codes: 0 pass, 1 budget or lint failure, 2 config error, 3 environment failure or a result mismatch. A call with no budget fails the check.
 - Reports record where they were measured; never compare across sources.
 - Test files are excluded from lint.
+- The repository keeps its local module paths; a deploy stages copies and rewrites them.
 
 ## 5. Never do
 - Name anything with the `Gno` prefix or imply an official link.
@@ -59,7 +62,7 @@ Outline of the decisions that must not be broken. Read this first. Open `ARCHITE
 
 ## 7. Open assumptions that block work
 - Still unverified: A3 `gnodev` versus testnet gas parity.
-- Documented but not yet run: A1, A5, A6, A10. Full list: `ARCHITECTURE.md` section 11 and `docs/assumptions.md`.
+- Documented but not yet run: A5, A6, A10. Run: A1, A2, A4, A9, A11, A16, A17, A18, A19, A20. Full list: `ARCHITECTURE.md` section 11 and `docs/assumptions.md`.
 
 ## 8. Hard questions, short form
 - **Breaks:** D1 fails; testnet reset; gas differs between local and testnet; toolchain output changes; fake or spam reports; Render injection.
