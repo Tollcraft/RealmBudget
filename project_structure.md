@@ -16,6 +16,7 @@ realmbudget/
 ├── project_structure.md         This file
 ├── LICENSE                      MIT
 ├── go.mod / go.sum
+├── gnowork.toml                 Workspace marker so local Gno modules resolve imports
 │
 ├── cmd/
 │   └── realmbudget/
@@ -70,7 +71,7 @@ realmbudget/
 - New CLI behaviour goes in `internal/<area>`; `cmd/` stays thin.
 - Anything that spawns a process goes through `internal/exec`, nowhere else.
 - One lint rule per file in `internal/lint/rules/`, with fixtures in `testdata/lint/<rule>/pass` and `fail`.
-- Gno code lives only under `gno/`. Gno module paths use the local namespace `gno.land/p/realmbudget/...` and `gno.land/r/realmbudget/...` so `gno test` resolves them; `scripts/deploy.sh` rewrites them to the deployer namespace at deploy time. A literal `<DEPLOYER_ADDR>` placeholder is rejected by the toolchain.
+- Gno code lives only under `gno/`. Gno module paths use the local namespace `gno.land/p/realmbudget/...` and `gno.land/r/realmbudget/...`. The root `gnowork.toml` makes `gno test ./...` resolve the realm's import of `costreport` locally; `scripts/deploy.sh` rewrites both paths to the deployer namespace at deploy time. A literal `<DEPLOYER_ADDR>` placeholder is rejected by the toolchain.
 - Test fixtures are recorded from real tool output, not typed by hand. Note the tool version in the fixture header.
 - `testdata/live-realm` must stay at the realm version the fixtures were recorded from. Adding a function to it changes measured gas, so re-record `testdata/gnokey` in the same change.
 - Docs about what we learned go in `docs/`, not in code comments.

@@ -1,0 +1,3 @@
+# Workspace marker for local module resolution. A realm under gno/r can import
+# gno/p/costreport by module path in `gno test`; deployment still rewrites both
+# paths to the deployer namespace (ROADMAP 2.5).

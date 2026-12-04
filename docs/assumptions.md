@@ -42,6 +42,7 @@ Toolchain: Go 1.23.4, and gno, gnokey, gnodev v1.8.1 installed from the precompi
 | A13 | `gno mod init gno.land/r/foo/bar` | Wrote `module = "gno.land/r/foo/bar"` and `gno = "0.9"`. A module path containing `<` is rejected: `invalid gnomod.toml: malformed import path ... invalid char '<'`. | 2026-12-03 |
 | A14 | `curl ... install.sh \| sh` | `installed gno v1.8.1 (linux/amd64)`, sha256 verified; `gno version: v1.8.1`, `gnokey version: v1.8.1`. | 2026-12-03 |
 | A4 | A small `go/parser` harness over 17 real `.gno` files under `$GNOROOT/examples/gno.land/r/demo`, TavernLedger, TavernQuests and RealmProof | `parsed 17 files, 0 failed`. D2 stands: `go/parser` handles real Gno source. | 2026-12-04 |
+| A18 | A root `gnowork.toml` plus a realm import of `gno.land/p/realmbudget/costreport`; `gno test ./...` from the repo root | Workspace mode resolved the import and both `./gno/p/costreport` and `./gno/r/budgetboard` passed. Deployment still rewrites both module paths (2.5). | 2026-12-04 |
 | A16 | `gno fmt .`, `gno test .` in `gno/p/costreport`, `gno/r/budgetboard`, and both sample realms | `costreport` and `budgetboard` report `ok`; the sample realms report `[no test files]`. `gno fmt .` prints formatted source; it does not rewrite without `-w`. | 2026-12-03 |
 | A2 | `gnokey maketx call ... -simulate only` | `HEIGHT: 0`, empty `TX HASH`, sequence stayed 0, and `qrender` still showed `Count: 0` after three runs. | 2026-12-03 |
 | A17 | `gnokey add` and `gnokey maketx call` with `-insecure-password-stdin` | Both accept a piped passphrase, so key creation and signing work non-interactively. | 2026-12-03 |
@@ -87,7 +88,7 @@ Facts learned while running, all to be relied on only for this version:
 
 | A7 | `gno test` prints gas metrics. | Low priority; `-simulate only` makes it unnecessary. |
 | A12 | No equivalent cost-regression tool exists. | ROADMAP 0.8: `awesome-gno`, Discord, other DoraHacks entries. Note `gno lint` exists but is not a cost tool. |
-| A18 | How a realm imports `costreport` locally (workspace or module resolution) and on chain. | ROADMAP 2.1. |
+
 
 ## Log
 

@@ -14,12 +14,12 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 |-------|--------|-----------------|----------|--------|
 | 0 Spike and setup | Dec 3 to 5 | 8 / 14 | 16.5 | In progress |
 | 1 CLI core | Dec 5 to 9 | 11 / 13 | 44.5 | In progress |
-| 2 On chain | Dec 8 to 12 | 0 / 7 | 20 | Not started |
+| 2 On chain | Dec 8 to 12 | 2 / 7 | 25.5 | In progress |
 | 3 Polish and docs | Dec 12 to 15 | 1 / 6 | 14 | In progress |
 | 4 Submission | Dec 15 to 17 | 1 / 5 | 5 | In progress |
-| **Total** | | **21 / 45** | **100** | **46%** |
+| **Total** | | **23 / 45** | **105.5** | **51%** |
 
-Readiness % = P0 tasks done divided by 38, rounded down. Recompute on every update: 21 / 38 = 55%.
+Readiness % = P0 tasks done divided by 38, rounded down. Recompute on every update: 23 / 38 = 60%.
 
 Effort check: 82 P0 hours across the 13 days from Dec 3 to Dec 16 is about 6.3 hours a day, with no slack for toolchain surprises. If the real pace is lower, use the cut list (section 4) early, not at the end.
 
@@ -82,8 +82,8 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 
 | Done | ID | Task | Pri | Est | Depends | Done when |
 |------|----|------|-----|-----|---------|-----------|
-| [ ] | 2.1 | Confirm local module resolution so the realm imports `costreport` in tests and on chain | P0 | 1.5 | 0.4 | `gno test` passes with the import |
-| [ ] | 2.2 | `costreport`: types, `ParseFuncs`, `Validate`, escaper; tests with malformed and hostile input | P0 | 4 | 2.1 | Tests cover each limit in `ARCHITECTURE.md` section 6 |
+| [x] | 2.1 | Confirm local module resolution so the realm imports `costreport` in tests and on chain | P0 | 1.5 | 0.4 | Done 2026-12-04 locally: a root `gnowork.toml` lets `budgetboard` import `gno.land/p/realmbudget/costreport`; `gno test ./...` passes. On-chain resolution still needs the 2.5 module rewrite |
+| [x] | 2.2 | `costreport`: types, `ParseFuncs`, `Validate`, escaper; tests with malformed and hostile input | P0 | 4 | 2.1 | Done 2026-12-04: `ParseFuncs` rejects wrong field counts, non-numeric fields, empty segments and more than 64 functions; `Validate` covers every limit in section 6 plus an over-long realm path, empty names, negative gas, unknown statuses and bad or short hashes; `Escape` covers `& < > " '` and leaves Unicode alone. `gno test ./...` passes |
 | [ ] | 2.3 | `budgetboard`: state, `Publish`, caller attribution, overwrite of same publisher | P0 | 4 | 2.2 | `gno test` covers publish, overwrite, and rejection |
 | [ ] | 2.4 | `budgetboard` `Render`: board, detail, pagination, escaping | P0 | 4 | 2.3 | Injection test passes; renders in `gnoweb` locally |
 | [ ] | 2.5 | `scripts/deploy.sh` (idempotent) and deployment to onyx-1; record package and realm paths | P0 | 2.5 | 2.4 | One command deploys from nothing; live URLs recorded in README |
@@ -203,6 +203,7 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-04 | Made `Report.Schema` the single source of truth: the package constant is now `CurrentSchema` for new reports, the canonical JSON and Markdown write `r.Schema`, and `TestSchemaFieldWins` proves a schema 2 report prints 2 and hashes differently. Regenerated the goldens with `-update`; they are unchanged because the sample report keeps the current schema. Started 1.7: `internal/check` maps results to pass, over, unbudgeted and failed; `check` loads the config, measures the scenario, prints text, JSON or Markdown and exits 0/1/2/3. Tests cover each status, a missing result, a node error and both formats. | agent |
 | 2026-12-04 | Finished 1.7: `check --insecure-password-stdin` forwards `os.Stdin` to gnokey through `exec.Command.StdinFile`, so the user types the passphrase into gnokey and the program never reads it. `TestLiveCheckEndToEnd` starts gnodev on `testdata/live-realm`, pipes a generated passphrase for the real key, and passes with a 2,000,000ugnot budget; the same run with a 1 gas budget exits 1 with `over`. An unbudgeted call now fails the check, and a result mismatch (missing, extra or duplicate) exits 3 instead of 2. Total 18/45 (40%), phase 1 9/13 (40.5 hours), readiness 47%. | agent |
 | 2026-12-04 | Finished 0.6: a `go/parser` harness parsed 17 real `.gno` files from `$GNOROOT/examples/gno.land/r/demo`, TavernLedger, TavernQuests and RealmProof with 0 failures, and the result is in `docs/assumptions.md` A4 and the architecture register; D2 stands. Finished 1.1: `version` exits 0 and tests cover no args, an unknown command, a bad flag, `splitCommand` and the check exits 0/1/2/3. Finished 1.8: `internal/lint` now walks directories or single files, skips `*_test.gno` and `*_filetest.gno`, parses with `go/parser`, fills file and rule IDs, and returns findings sorted by file, line, rule and message; the tests include a dummy rule over `examples/sample-realm-bad`. Total 21/45 (46%), phase 0 8/14 (16.5 hours), phase 1 11/13 (44.5 hours), readiness 55%. | agent |
+| 2026-12-04 | Finished 2.1 and 2.2. A root `gnowork.toml` puts the repo in Gno workspace mode, so `budgetboard` imports `gno.land/p/realmbudget/costreport` and `gno test ./...` passes; the deployment rewrite is still 2.5. `costreport` now implements `ParseFuncs` (four fields per function, at most 64), `Validate` (the section 6 limits, every status and the hash shape) and `Escape`, with table tests for malformed, hostile and Unicode input. A18 is recorded as run. Total 23/45 (51%), phase 2 2/7 (25.5 hours), readiness 60%. | agent |
 | 2026-12-03 | Confirmed the cause of the 76 gas drift before keeping the tolerance. On one node and realm, keys measured 1678077, 1678153 and 1678153 while one key repeated. The ante handler source charges tx size at 10 gas per byte, and a memo test confirmed it (10 bytes added 90 gas after the first); signature verification is a constant per key type. Neither explains 76, so the exact line item stays unpinned and the drift is the rest of the ante work, not the realm or the node state. Reconciled the exact-match claims in this file, `docs/assumptions.md`, `docs/spike-measurement.md` and the D12 row: they now say the match was exact with one key, which 1.4d narrowed. Wrote a judged README with honest status, evidence and the hackathon checklist in 4.1a; it has no testnet link because none exists. | agent |
 
 ## How to update this file
