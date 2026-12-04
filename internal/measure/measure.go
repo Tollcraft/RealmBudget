@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 
@@ -76,8 +77,11 @@ type GNOKEYSource struct {
 	Runner      exec.Runner
 	// InsecurePasswordStdin passes the gnokey flag of the same name so stdin
 	// can carry the passphrase. gnokey owns the key; the program never reads
-	// or stores the passphrase. Development and CI use only (D9).
+	// or stores the passphrase. Development and CI use only (D9, D11).
 	InsecurePasswordStdin bool
+	// StdinFile is forwarded to gnokey when InsecurePasswordStdin is set, so
+	// the user types the passphrase into gnokey, not into this program.
+	StdinFile *os.File
 }
 
 // Name returns the configured source name, defaulting to "gnodev".
@@ -107,7 +111,7 @@ func (s *GNOKEYSource) measure(ctx context.Context, c Call) (Result, error) {
 		return Result{}, errors.New("measure: no exec runner configured")
 	}
 
-	out, err := s.Runner.Run(ctx, exec.Command{Path: "gnokey", Args: s.commandArgs(c)})
+	out, err := s.Runner.Run(ctx, s.command(ctx, c, true))
 	if err != nil {
 		return Result{}, fmt.Errorf("measure %q: %w", c.Name, err)
 	}
@@ -198,7 +202,7 @@ func (s *GNOKEYSource) Run(ctx context.Context, scenario Scenario) ([]Result, er
 // runSetup broadcasts one setup call. It must change state, so it cannot
 // use simulate only. gnokey broadcasts by default and does not prompt.
 func (s *GNOKEYSource) runSetup(ctx context.Context, c Call) error {
-	out, err := s.Runner.Run(ctx, exec.Command{Path: "gnokey", Args: s.setupArgs(c)})
+	out, err := s.Runner.Run(ctx, s.command(ctx, c, false))
 	if err != nil {
 		return fmt.Errorf("setup call %q: %w", c.Name, err)
 	}
@@ -216,14 +220,14 @@ func (s *GNOKEYSource) runSetup(ctx context.Context, c Call) error {
 	return nil
 }
 
-// commandArgs builds the gnokey argv for a simulated call.
-func (s *GNOKEYSource) commandArgs(c Call) []string {
-	return s.maketxArgs(c, true)
-}
-
-// setupArgs builds the gnokey argv for a real setup transaction.
-func (s *GNOKEYSource) setupArgs(c Call) []string {
-	return s.maketxArgs(c, false)
+// command builds a gnokey invocation. When the passphrase flag is on, the
+// source's terminal file is forwarded so gnokey reads the passphrase itself.
+func (s *GNOKEYSource) command(_ context.Context, c Call, simulate bool) exec.Command {
+	command := exec.Command{Path: "gnokey", Args: s.maketxArgs(c, simulate)}
+	if s.InsecurePasswordStdin && s.StdinFile != nil {
+		command.StdinFile = s.StdinFile
+	}
+	return command
 }
 
 func (s *GNOKEYSource) maketxArgs(c Call, simulate bool) []string {

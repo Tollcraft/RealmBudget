@@ -38,7 +38,7 @@ Outline of the decisions that must not be broken. Read this first. Open `ARCHITE
 - Every loop in the realm is bounded by a validated limit.
 - All user-supplied text is escaped in `Render`.
 - A panicking call is recorded as `failed`, never dropped.
-- Exit codes: 0 pass, 1 budget or lint failure, 2 config error, 3 environment failure.
+- Exit codes: 0 pass, 1 budget or lint failure, 2 config error, 3 environment failure or a result mismatch. A call with no budget fails the check.
 - Reports record where they were measured; never compare across sources.
 - Test files are excluded from lint.
 

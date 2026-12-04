@@ -55,7 +55,7 @@ New dependencies need an entry in the decision log (section 12).
 ## 3. Component design
 
 ### 3.1 `internal/config`
-Loads and validates `realmbudget.toml`. Returns typed errors that name the field. No defaults that hide mistakes: if `max_gas` is missing, the call has no budget and is reported as "unbudgeted", never as passing.
+Loads and validates `realmbudget.toml`. Returns typed errors that name the field. No defaults that hide mistakes: if `max_gas` is missing, the call has no budget, is reported as "unbudgeted", and fails the check, never passing.
 
 ### 3.2 `internal/exec`
 Thin wrapper around `os/exec` behind an interface so tests inject recorded output. Every external command has a timeout and returns stdout, stderr, and exit code separately.
@@ -142,7 +142,7 @@ fail_on = "error"                     # "error" or "warn" or "never"
   "hash": "sha256:<hex of everything above this line, canonical form>"
 }
 ```
-`status` is one of `pass`, `over`, `unbudgeted`, `failed` (the call itself panicked).
+`status` is one of `pass`, `over`, `unbudgeted`, `failed` (the call itself panicked). An `unbudgeted` call fails the check: a missing budget is not a pass.
 
 ### 4.3 On-chain entry (Gno)
 ```go
@@ -211,7 +211,7 @@ Publish(cur realm, realmPath, toolVersion, source, funcs string,
 | `realmbudget init` | Write a starter `realmbudget.toml`. | 0 or 2 |
 | `realmbudget lint [dir]` | Run lint rules. | 0, 1 findings at or above `fail_on`, 2 config |
 | `realmbudget measure` | Run scenarios, write report. | 0, 3 environment failure |
-| `realmbudget check` | measure plus compare plus lint. | 0, 1, 2, 3 |
+| `realmbudget check` | measure plus compare plus lint. | 0 all pass, 1 over, unbudgeted or failed, 2 config, 3 environment or result mismatch |
 | `realmbudget publish` | Send summary to the board. | 0, 2, 3 |
 | `realmbudget version` | Print version and detected toolchain versions. | 0 |
 
@@ -222,6 +222,7 @@ Global flags: `--config`, `--format text|json|markdown`, `--timeout`, `--verbose
 - Errors wrap with context (`fmt.Errorf("measure %q: %w", name, err)`); no panics outside `main`.
 - No global mutable state; clock and exec are injected.
 - Report JSON is canonical: sorted keys, fixed number formatting, UTF-8, trailing newline.
+- A result mismatch (missing, extra or duplicate result for a configured call) exits 3: the node and the config disagree, which is an environment failure, not a config error.
 - A call that panics on chain is recorded as `failed` with the gas it consumed if available, never silently dropped.
 
 ## 9. Fallback if D1 fails

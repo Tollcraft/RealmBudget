@@ -59,7 +59,7 @@ func TestCompareStatuses(t *testing.T) {
 	}
 }
 
-func TestCompareUnbudgetedDoesNotFail(t *testing.T) {
+func TestCompareUnbudgetedFails(t *testing.T) {
 	cfg := &config.Config{Calls: []config.Call{{Name: "Increment", Func: "Increment"}}}
 	results := []measure.Result{{Name: "Increment", Func: "Increment", Gas: 1, Status: measure.StatusPass}}
 
@@ -67,8 +67,8 @@ func TestCompareUnbudgetedDoesNotFail(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compare: %v", err)
 	}
-	if Failed(calls) {
-		t.Error("Failed returned true for an unbudgeted call")
+	if !Failed(calls) {
+		t.Error("Failed returned false for an unbudgeted call")
 	}
 }
 

@@ -49,6 +49,9 @@ Global flags:
   --format   output format: text, json or markdown (default "text")
   --timeout  timeout for each external command (default 60s)
   --verbose  print progress to stderr
+  --insecure-password-stdin
+             let gnokey read the passphrase from stdin (opt-in; the
+             program never reads or stores it)
 
 Exit codes:
   0 pass, 1 budget or lint failure, 2 config error, 3 environment failure
@@ -72,6 +75,8 @@ func run(args []string) int {
 	format := fs.String("format", "text", "output format: text, json or markdown")
 	timeout := fs.Duration("timeout", 60*time.Second, "timeout for each external command")
 	verbose := fs.Bool("verbose", false, "print progress to stderr")
+	insecurePasswordStdin := fs.Bool("insecure-password-stdin", false,
+		"let gnokey read the passphrase from stdin (the program never reads it)")
 	if err := fs.Parse(rest); err != nil {
 		return exitConfig
 	}
@@ -85,7 +90,8 @@ func run(args []string) int {
 		fmt.Fprintln(os.Stdout, "realmbudget devel")
 		return exitPass
 	case "check":
-		return runCheckCommand(context.Background(), *configPath, *format, *timeout, os.Stdout, os.Stderr)
+		return runCheckCommand(context.Background(), *configPath, *format, *timeout,
+			*insecurePasswordStdin, os.Stdout, os.Stderr)
 	case "init", "lint", "measure", "publish":
 		// TODO(ROADMAP 1.1): dispatch to internal packages once they exist.
 		fmt.Fprintf(os.Stderr, "realmbudget: %s is not implemented yet (see ROADMAP.md)\n", command)
@@ -108,19 +114,21 @@ type scenarioSource interface {
 
 // runCheckCommand loads the config and builds the real gnokey source. A config
 // error exits 2; anything else is decided by runCheck.
-func runCheckCommand(ctx context.Context, path, format string, timeout time.Duration, stdout, stderr io.Writer) int {
+func runCheckCommand(ctx context.Context, path, format string, timeout time.Duration, insecurePasswordStdin bool, stdout, stderr io.Writer) int {
 	cfg, err := config.Load(path)
 	if err != nil {
 		fmt.Fprintf(stderr, "realmbudget: %v\n", err)
 		return exitConfig
 	}
 	source := &measure.GNOKEYSource{
-		SourceName:  cfg.Node.Source,
-		PackagePath: cfg.Realm.Path,
-		ChainID:     cfg.Node.ChainID,
-		Remote:      cfg.Node.Remote,
-		Key:         cfg.Node.Key,
-		Runner:      exec.OSRunner{Timeout: timeout},
+		SourceName:            cfg.Node.Source,
+		PackagePath:           cfg.Realm.Path,
+		ChainID:               cfg.Node.ChainID,
+		Remote:                cfg.Node.Remote,
+		Key:                   cfg.Node.Key,
+		Runner:                exec.OSRunner{Timeout: timeout},
+		InsecurePasswordStdin: insecurePasswordStdin,
+		StdinFile:             os.Stdin,
 	}
 	return runCheck(ctx, cfg, source, format, stdout, stderr)
 }
@@ -149,8 +157,10 @@ func runCheck(ctx context.Context, cfg *config.Config, source scenarioSource, fo
 
 	calls, err := check.Compare(cfg, results)
 	if err != nil {
+		// A missing, extra or duplicate result is a measurement mismatch,
+		// not a bad config: the node and the tool disagree.
 		fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
-		return exitConfig
+		return exitEnv
 	}
 
 	r := report.Report{

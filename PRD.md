@@ -57,7 +57,7 @@ Priority: P0 must ship for submission, P1 should ship, P2 only if time remains.
 |----|-------------|---------------------|-----|
 | FR-1 | **Measure.** Run scenario calls against a node and record gas used per call. | `realmbudget measure` on the sample realm prints gas for each configured call; repeat runs on a fresh node give identical numbers. | P0 |
 | FR-2 | **Budget file.** `realmbudget.toml` declares the realm, the node, the calls, and a max gas per call. | Invalid files fail with a message naming the field and line. | P0 |
-| FR-3 | **Check.** Compare measurements to budgets. | Exit code 0 if all pass, 1 if any exceed, 2 on config error, 3 on environment failure. Output names the function, actual, limit, and overage. | P0 |
+| FR-3 | **Check.** Compare measurements to budgets. | Exit code 0 if all pass, 1 if any exceed or has no budget, 2 on config error, 3 on environment failure or a result mismatch. Output names the function, actual, limit, and overage. | P0 |
 | FR-4 | **Lint.** Static rules over `.gno` source, excluding test files. | At least 5 rules, each with a passing and a failing fixture, each with a note on measured cost impact. Findings carry file, line, rule ID, and a fix hint. | P0 |
 | FR-5 | **Report.** Deterministic JSON plus a Markdown rendering. | Same inputs produce a byte-identical JSON report. Report includes tool version, source node, and a content hash. | P0 |
 | FR-6 | **Publish.** Send a report summary to the registry realm. | `realmbudget publish` results in a visible entry on the deployed board, attributed to the publisher address. | P0 |

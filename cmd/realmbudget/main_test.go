@@ -102,7 +102,7 @@ func TestRunCheckFailedCallExitsOne(t *testing.T) {
 	}
 }
 
-func TestRunCheckUnbudgetedPasses(t *testing.T) {
+func TestRunCheckUnbudgetedExitsOne(t *testing.T) {
 	cfg := &config.Config{
 		Realm: config.Realm{Path: "gno.land/r/example/counter"},
 		Calls: []config.Call{{Name: "Increment", Func: "Increment"}},
@@ -113,21 +113,21 @@ func TestRunCheckUnbudgetedPasses(t *testing.T) {
 	}
 	var stdout, stderr bytes.Buffer
 
-	if code := runCheck(context.Background(), cfg, source, "text", &stdout, &stderr); code != exitPass {
-		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitPass, stderr.String())
+	if code := runCheck(context.Background(), cfg, source, "text", &stdout, &stderr); code != exitViolation {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitViolation, stderr.String())
 	}
 	if want := "Increment unbudgeted 1/0"; !strings.Contains(stdout.String(), want) {
 		t.Errorf("output does not contain %q:\n%s", want, stdout.String())
 	}
 }
 
-func TestRunCheckMissingResultExitsTwo(t *testing.T) {
+func TestRunCheckMissingResultExitsThree(t *testing.T) {
 	source := &fakeSource{name: "gnodev"}
 	var stdout, stderr bytes.Buffer
 
 	code := runCheck(context.Background(), sampleConfig(150000), source, "text", &stdout, &stderr)
-	if code != exitConfig {
-		t.Fatalf("exit = %d, want %d", code, exitConfig)
+	if code != exitEnv {
+		t.Fatalf("exit = %d, want %d", code, exitEnv)
 	}
 	if !strings.Contains(stderr.String(), "Increment") {
 		t.Errorf("stderr does not name the call:\n%s", stderr.String())

@@ -24,6 +24,10 @@ type Command struct {
 	Dir  string
 	// Stdin is optional input for commands that read from standard input.
 	Stdin []byte
+	// StdinFile forwards an already-open file to the child, for tools such
+	// as gnokey that must read a passphrase themselves. Stdin wins when
+	// both are set.
+	StdinFile *os.File
 	// Env holds extra environment entries, appended to the inherited
 	// environment. It is for test isolation, not for secrets.
 	Env []string
@@ -74,6 +78,9 @@ func (r OSRunner) Run(ctx context.Context, cmd Command) (Output, error) {
 	process.Dir = cmd.Dir
 	if len(cmd.Stdin) > 0 {
 		process.Stdin = bytes.NewReader(cmd.Stdin)
+	} else if cmd.StdinFile != nil {
+		// The child reads the file itself; the program never reads it.
+		process.Stdin = cmd.StdinFile
 	}
 	if len(cmd.Env) > 0 {
 		process.Env = append(os.Environ(), cmd.Env...)

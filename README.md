@@ -86,8 +86,8 @@ generated key, and stops the node afterwards. It takes about 3 seconds. When
    `STORAGE DELTA` and `STORAGE FEE` from the printed receipt. A call that
    panics is recorded as `failed` with the gas it still used.
 2. **Compare.** Each call has an optional gas budget. A call over it is `over`; a
-   call with no budget is `unbudgeted`. The report is canonical JSON with a
-   `sha256` hash over its content.
+   call with no budget is `unbudgeted` and fails the check. The report is
+   canonical JSON with a `sha256` hash over its content.
 3. **Lint and publish.** Lint rules run on the source, and the summary goes to
    `budgetboard` with a short wire format. The board keeps the latest entry per
    realm and publisher, with no history and no admin.

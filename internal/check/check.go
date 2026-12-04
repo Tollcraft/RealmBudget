@@ -61,11 +61,14 @@ func Compare(cfg *config.Config, results []measure.Result) ([]report.Call, error
 	return calls, nil
 }
 
-// Failed reports whether any call is over its budget or failed to run. An
-// unbudgeted call is reported but does not fail the check.
+// Failed reports whether any call is over its budget, failed to run, or has
+// no budget. A missing budget is not a pass: it must be reported and fixed,
+// so it fails the check too.
 func Failed(calls []report.Call) bool {
 	for _, call := range calls {
-		if call.Status == report.StatusOver || call.Status == report.StatusFailed {
+		if call.Status == report.StatusOver ||
+			call.Status == report.StatusUnbudgeted ||
+			call.Status == report.StatusFailed {
 			return true
 		}
 	}
