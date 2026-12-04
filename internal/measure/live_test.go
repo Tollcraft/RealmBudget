@@ -161,8 +161,10 @@ func TestLiveMeasureMatchesFixture(t *testing.T) {
 	// transaction moved a later measurement to about 1345k. The comparison
 	// therefore repeats the call with the same key and state and requires an
 	// exact match, then checks the storage delta and fee, which do not depend
-	// on the signer. The fixture's gas is a recorded reference, not a target
-	// (D12).
+	// on the signer. The fixture's gas is a recorded reference, not a target,
+	// and the budget below is a hard ceiling above the highest cold
+	// measurement (D12).
+	const gasBudget = 1678200
 	first, err := source.Measure(ctx, Call{Name: "Increment", Func: "Increment"})
 	if err != nil {
 		t.Fatalf("Measure through the real runner: %v", err)
@@ -178,6 +180,9 @@ func TestLiveMeasureMatchesFixture(t *testing.T) {
 	if first != second {
 		t.Errorf("two runs with the same key and state differ: %+v and %+v", first, second)
 	}
+	if first.Gas > gasBudget {
+		t.Errorf("Gas = %d, over the budget %d", first.Gas, gasBudget)
+	}
 
 	want, err := ParseOutput(readFixture(t, "increment.txt"))
 	if err != nil {
@@ -189,6 +194,6 @@ func TestLiveMeasureMatchesFixture(t *testing.T) {
 	if first.StorageFee != want.StorageFee {
 		t.Errorf("StorageFee = %d, fixture says %d", first.StorageFee, want.StorageFee)
 	}
-	t.Logf("live: two runs agree at gas=%d delta=%d fee=%d status=%s; the fixture gas %d is a signer-dependent reference",
-		first.Gas, first.StorageDelta, first.StorageFee, first.Status, want.Gas)
+	t.Logf("live: two runs agree at gas=%d delta=%d fee=%d status=%s; budget=%d, the fixture gas %d is a signer-dependent reference",
+		first.Gas, first.StorageDelta, first.StorageFee, first.Status, gasBudget, want.Gas)
 }

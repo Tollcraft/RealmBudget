@@ -120,9 +120,10 @@ Two findings matter for anyone comparing gas:
   verification is a constant per key type in the source, and the exact 76 gas
   line item is not identified. A real transaction also moved a later
   measurement to about 1345k. The live check therefore repeats the call with
-  the same key and state and requires an exact match, and compares the storage
-  delta and fee exactly. The fixture gas is a reference, not a target, and
-  there is no tolerance (D12).
+  the same key and state and requires an exact match, compares the storage
+  delta and fee exactly, and fails above a 1,678,200 gas budget (the fixture
+  gas plus the observed signer spread). The fixture gas is a reference, not a
+  target, and there is no percentage tolerance (D12).
 
 ## Repository map
 
