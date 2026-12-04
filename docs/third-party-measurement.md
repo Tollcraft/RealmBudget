@@ -1,66 +1,82 @@
 # Third-party realm measurements
 
 Roadmap 3.2 asks for at least three third-party realms. Two attempts are
-recorded here, one failed and one that ran. Both are realms outside this
-project; neither is written or maintained by us.
+recorded here. The measured realm is from another builder, not this project
+and not Gno's own demos.
 
-## Attempt 1: `gno.land/r/nt/commondao/v0` (failed to load)
+Gno's `demo/counter` is not counted: it is Gno's own demo realm, so it does
+not meet the third-party requirement.
+
+## Attempt 1: `gno.land/r/nt/commondao/v0` (loads, call unauthorized)
 
 This common DAO realm comes from the Gno source checkout at
 `examples/gno.land/r/nt/commondao/v0`. It has public calls such as `New`,
-`Vote`, `SetListed` and `Execute`.
+`Invite`, `Vote` and `SetListed`.
 
-```sh
-gnodev local -home /tmp/third-party/home -no-web \
-  -node-rpc-listener 127.0.0.1:26772 \
-  "$GNOROOT/examples/gno.land/r/nt/commondao/v0"
-gnokey query vm/qrender -data "gno.land/r/nt/commondao/v0:" \
-  -remote http://127.0.0.1:26772
-```
-
-The node started and answered bank queries, but the realm did not load:
+Started without extra roots, it failed to load:
 
 ```
-Data: vm.InvalidPkgPathError{...} package not found: gno.land/r/nt/commondao/v0
 Node  E unable to deliver tx err="invalid gno package; type check failed"
 ```
 
-The realm imports packages outside its own directory, and they are not in the
-temporary workspace, so it fails its type check before any call can run. No
-gas number exists for it. Dependency fetching (roadmap 2.x) is the blocker.
+`gnodev local -extra-root "$GNOROOT/examples"` fixed the load: the flag
+eager-loads the workspace root, so the realm's imports are present. The
+query then answered with `# Common DAO` and the realm's home page text.
+Its `New` call ran and reported 11,823,575 gas, but returned:
 
-## Attempt 2: `gno.land/r/demo/counter` (ran, 1,677,823 gas)
+```
+Data: unauthorized
+```
 
-The counter is a small public realm from the Gno sources at
-`examples/gno.land/r/demo/counter`. It imports only `strconv`, so it is
-self-contained. It is not part of this project.
+`New` requires an invite held by a user caller, and the test key has none.
+That gas number is not a successful measurement, so this attempt does not
+count.
+
+## Attempt 2: `gno.land/r/berty/social` (measured, 10,575,424 gas)
+
+This is Gnoverse's dSocial realm, cloned from
+`https://github.com/gnoverse/dsocial`. It is a social app by another
+builder, not this project and not Gno's demo. Its module path is
+`gno.land/r/berty/social` and it has public write calls such as
+`PostMessage`, `PostReply`, `Follow` and `RefreshHomePosts`.
+
+It imports `p/moul/txlink/v0`, `p/nt/bptree/v0`, `p/nt/markdown/sanitize/v0`,
+`p/nt/ufmt/v0` and `r/sys/users`, all present in the Gno examples tree.
+Starting with both roots made the load work:
 
 ```sh
-gnodev local -home /tmp/third/home -no-web \
-  -node-rpc-listener 127.0.0.1:26774 \
-  "$GNOROOT/examples/gno.land/r/demo/counter"
-gnokey maketx call -pkgpath gno.land/r/demo/counter -func Increment \
+git clone --depth 1 https://github.com/gnoverse/dsocial /tmp/dsocial
+gnodev local -home /tmp/ds/home -no-web \
+  -node-rpc-listener 127.0.0.1:26780 \
+  -extra-root "$GNOROOT/examples" -extra-root /tmp/dsocial \
+  /tmp/dsocial/realm
+gnokey maketx call -pkgpath gno.land/r/berty/social -func PostMessage \
+  -args "realmbudget gas measurement" \
   -gas-fee 1000000ugnot -gas-wanted 1000000000 -chainid dev \
-  -remote http://127.0.0.1:26774 -simulate only thirdkey
+  -remote http://127.0.0.1:26780 -simulate only dskey
 ```
 
-The node loaded the realm (`vm/qrender` answered `height: 0`, `data: 0`) and
-two simulated calls both reported:
+The realm loaded and `vm/qrender` answered `Welcome to dSocial!`. Two
+simulated calls both reported:
 
 ```
-GAS USED:   1677823
-GAS USED:   1677823
+GAS USED:   10575424
+GAS USED:   10575424
 ```
 
-Storage delta and fee were not read from this call; the point was to get a
-real third-party gas number. The 1,677,823 is close to our own 1,678,077
-figure, which suggests most of the cost is the transaction and ante path, not
-the realm body. That also explains why our live check compares two runs and
-uses a budget rather than a fixture number: a different realm and a different
-key move the total without moving the realm's share much.
+That is a 10.5M gas call against 1.7M for a count increment, which is what
+a real realm with stored posts costs. The call writes state, so the two
+runs repeat the same simulated bytes rather than a cached second call.
+
+## What this settled
+
+`gnodev local` does load packages from `$GNOROOT/examples` on demand, but a
+realm whose imports cross workspace roots needs `-extra-root` for the
+startup load. Without it, the realm fails its type check before any call
+runs. That is the missing-imports fix roadmap 2.x should build on.
 
 ## Status
 
-1 of 3 third-party realms measured, 1 failed to load. The next attempt
-should use another self-contained realm, or add dependency fetching and retry
-the common DAO.
+1 of 3 measured with a valid write call, 1 attempted but unauthorized. The
+next attempt should use another third-party realm that needs no invite, or
+settle the commondao invite path without a committed key.
