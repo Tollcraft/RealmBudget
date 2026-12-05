@@ -14,12 +14,12 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 |-------|--------|-----------------|----------|--------|
 | 0 Spike and setup | Dec 3 to 5 | 9 / 14 | 16.5 | In progress |
 | 1 CLI core | Dec 5 to 9 | 13 / 13 | 52.5 | Done |
-| 2 On chain | Dec 8 to 12 | 7 / 9 | 34.5 | In progress |
+| 2 On chain | Dec 8 to 12 | 8 / 9 | 35 | In progress |
 | 3 Polish and docs | Dec 12 to 15 | 2 / 6 | 15 | In progress |
 | 4 Submission | Dec 15 to 17 | 1 / 5 | 5 | In progress |
-| **Total** | | **32 / 47** | **123.5** | **68%** |
+| **Total** | | **33 / 47** | **124** | **70%** |
 
-Readiness % = P0 tasks done divided by 40, rounded down. Recompute on every update: 32 / 40 = 80%.
+Readiness % = P0 tasks done divided by 40, rounded down. Recompute on every update: 33 / 40 = 82%.
 
 Effort check: 82 P0 hours across the 13 days from Dec 3 to Dec 16 is about 6.3 hours a day, with no slack for toolchain surprises. If the real pace is lower, use the cut list (section 4) early, not at the end.
 
@@ -29,7 +29,7 @@ Effort check: 82 P0 hours across the 13 days from Dec 3 to Dec 16 is about 6.3 h
 |------|-------------------|----------|------|------|
 | G1 | Dec 5 | Can gas be read per call, reproducibly, from a script? (3 identical runs) | Fix D1, go to phase 1 | Use the fallback in `ARCHITECTURE.md` section 9, or switch project. Write the decision here. |
 | G2 | Dec 9 | Does `check` work on the sample realm and do 5 lint rules pass their fixtures? | Pass 2026-12-04 with the three-rule cut: `check` runs end to end on `testdata/live-realm`, and RB001, RB004 and RB005 pass their fixtures and have positive measurements. RB002 and RB003 are deleted per D8. The sample realm runs through the VM test in 1.11 | — |
-| G3 | Dec 12 | Are package and realm deployed on onyx-1 and does `publish` work end to end? | Phase 3 | Drop `Render` detail page and per-publisher keys; ship list only |
+| G3 | Dec 12 | Are package and realm deployed on onyx-1 and does `publish` work end to end? | Passed 2026-12-05: package and realm live, `check` measured the board's `Publish` at 4,442,361 gas, `publish` landed at height 1643233 and the board lists the entry | — |
 | G4 | Dec 15 | README and demo video done? | Feature freeze, bug fixes only | Cut to the minimum winning slice and record the video on what works |
 | G5 | Dec 16 | Submitted on DoraHacks? | Verify on Dec 17 | Submit immediately; do not wait for the deadline day |
 
@@ -89,7 +89,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [x] | 2.5a | `scripts/deploy.sh`: stage both Gno directories, rewrite the module paths to the deployer namespace, deploy `costreport` then `budgetboard`, skip what is already live | P0 | 2 | 2.4 | Done 2026-12-04: one command deployed both packages from nothing to a fresh local `gnodev`, a second run skipped both as already live, and the realm answered its render query. It also caught a real chain incompatibility: `costreport` imported `fmt`, which is not a chain stdlib, so `gno test` passed but `addpkg` failed (A19). Numbers in README |
 | [x] | 2.5b | Run `scripts/deploy.sh` on onyx-1 with the funded key `mykey`; record the package and realm URLs in README | P0 | 0.5 | 2.5a, 0.3 | Done 2026-12-05: package and realm live under `g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2`; realm deploy 10,012,313 gas at height 1643001; board renders with 0 entries; links recorded in README |
 | [x] | 2.6a | `internal/publish` and the `publish` command; Build, FromReport, Execute, ParseResult, and the CLI wiring, with tests | P0 | 2.5 | 2.5a, 1.6 | Plan builds the exact gnokey invocation, validations mirror the realm, and unit tests pass |
-| [ ] | 2.6b | End-to-end publish to onyx-1 with the funded key | P0 | 0.5 | 2.5b, 2.6a | Entry visible on the live board |
+| [x] | 2.6b | End-to-end publish to onyx-1 with the funded key | P0 | 0.5 | 2.5b, 2.6a | Done 2026-12-05: `check` measured the live board's `Publish` at 4,442,361 gas (pass, 20,000,000 budget); `publish` used 4,363,399 gas at height 1643233 and the board lists one entry with sha256:0943cbd3... |
 | [ ] | 2.7 | Measure `Publish` with RealmBudget itself and set the function cap from evidence | P1 | 1.5 | 2.6 | Cap and measurement recorded |
 | [ ] | 2.8 | Two-key test: confirm `Publisher` is the caller address | P0 | 1 | 2.6 | Two keys give two distinct entries |
 | [ ] | 2.9 | Scaling probe (FR-10) | P2 | 5 | 1.4 | O(n) sample flagged, O(log n) not |
@@ -222,6 +222,7 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-05 | Fixed the deploy prompt. `scripts/deploy.sh` captured gnokey's stderr, so gnokey's passphrase prompt went into the captured output and the deploy sat waiting with nothing on screen. The script now prompts once per deploy itself, reads the passphrase without echo and pipes it to `gnokey -insecure-password-stdin`, so the prompt is visible and the passphrase is never written to disk. Tested with a fake `gnokey` on `PATH`: both prompts appear, the fake receives each passphrase on stdin, neither passphrase appears in the output, and the dry run and passphrase-file paths still work. 2.5b still needs the live run. Counts unchanged. | agent |
 | 2026-12-05 | The realm deploy landed on `onyx-1` from the owner's machine: `costreport` was already live and skipped, `budgetboard` deployed with 10,012,313 gas at height 1643001. The script's render query failed right after (`vm.InvalidPkgPathError ... package not found`) while gnoweb already rendered the board, so A22 records that lag and the script now retries the query for up to 45s. The board has 0 entries; 2.6b waits on the live publish. Tick 2.5b. Total 32/47 (68%), phase 2 7/9, readiness 80%. | agent |
 | 2026-12-05 | Fixed the live check config: `node.source` takes only `gnodev` or `testnet`, so `source = "onyx-1"` was rejected by both `check` and `publish` (A23). The live config now uses `source = "testnet"` with `chain_id = "onyx-1"`. The publish still waits on the live run. Counts unchanged. | agent |
+| 2026-12-05 | Ran the live publish: `check` on `onyx-1` measured the board's own `Publish` at 4,442,361 gas (pass, 20,000,000 budget, hash sha256:0943cbd3...), and `publish` landed at height 1643233 with 4,363,399 gas, 2,227 bytes and 222,700ugnot. The board lists one entry (source `testnet`, one function, hash sha256:0943cbd3...); the gnoweb page still showed 0 entries right after while the RPC render query returned the row, so A24 records that cache lag and the abci_query data encoding. Tick 2.6b, pass G3. Total 33/47 (70%), phase 2 8/9, readiness 82%. | agent |
 
 ## How to update this file
 

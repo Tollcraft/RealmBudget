@@ -15,9 +15,9 @@ close 2026-12-18 01:00 UTC.
 | README | yes, honest status, quickstart, checklist |
 | Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard` |
 | Live testnet deployment | yes, the realm is live at https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard; the board has 0 entries |
-| Demo video | script ready in `docs/demo-script.md`; recording needs the live publish |
+| Demo video | script ready in `docs/demo-script.md`; recording pending, the live publish has run |
 | Short description | in the README checklist |
-| X post | drafts below, post after the live publish |
+| X post | drafts below, ready to post with the live board link |
 
 The repository scan on 2026-12-05 found no key material in history; the only
 `mnemonic` hit is the docs commit that discusses keys. The funded key lives
@@ -32,12 +32,11 @@ in the config.
 
 ## What the owner does
 
-1. **Publish on the testnet.** The realm and the package are live. On the
-   machine that holds `mykey`, follow `docs/demo-script.md` shots 4 and 5:
-   build the CLI, run `check` against `/tmp/live.toml` with `source =
-   "testnet"`, then `publish` that report. Send back the published hash and
-   the entry line. I will verify the board from the RPC endpoint and tick
-   ROADMAP 2.6b.
+1. **Publish on the testnet.** Done on 2026-12-05: `check` measured the
+   board's own `Publish` at 4,442,361 gas (pass, 20,000,000 budget) and
+   `publish` landed at height 1643233 with 4,363,399 gas, hash
+   `sha256:0943cbd3...`. The board lists one entry. Re-running from the
+   same key overwrites that row, which is fine for a second take.
 
 2. **Record the video.** Follow `docs/demo-script.md`, upload it, and send
    the link. I need the link for the README, the form and the roadmap.
@@ -87,6 +86,10 @@ deployer's namespace by `scripts/deploy.sh`, which stages copies, rewrites
 module paths and skips what is already live. Every Gno fact in the
 repository was checked by running it and is recorded in
 `docs/assumptions.md`; the decision log is in `ARCHITECTURE.md`.
+
+The board already holds one entry from the deployer: its own `Publish`
+simulated at 4,442,361 gas and published at height 1643233, hash
+`sha256:0943cbd3...`.
 
 Repo: https://github.com/Tollcraft/RealmBudget
 Board: https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
@@ -149,6 +152,7 @@ forbid implying an official connection, and the repo already says so.
 | Public repository link | GitHub, `Tollcraft/RealmBudget` | done |
 | Demo video | `docs/demo-script.md` | script done, recording pending |
 | Live testnet deployment with link | README, board link | done 2026-12-05 |
+| Live publish | `publish` on `onyx-1` | done 2026-12-05, one entry on the board |
 | Genuine Gno component | `gno/p/costreport`, `gno/r/budgetboard` | code done, both live on `onyx-1` |
 | README | `README.md` | done, updated after the deploy |
 | Short description | this file, README checklist | done |

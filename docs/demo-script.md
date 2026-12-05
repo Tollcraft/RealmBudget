@@ -109,6 +109,22 @@ lint good exit=0
 published gno.land/r/<deployer>/budgetboard to gno.land/r/<deployer>/budgetboard (sha256:d7c4...)
 ```
 
+Live run, 2026-12-05, against `onyx-1`:
+
+```
+check: {"calls":[{"func":"Publish","gas":4442361,"max_gas":20000000,"name":"Publish","status":"pass"}],"hash":"sha256:0943cbd3...","source":"testnet","tool_version":"0.1.0"}
+publish: ("ok" string)
+         GAS USED 4,363,399, HEIGHT 1643233
+         STORAGE DELTA 2,227 bytes, STORAGE FEE 222,700ugnot
+         TX HASH n0LISI0kPkgK/zyXsVVIRNbLHN1llW+F3qhY79crOg8=
+published ... (sha256:0943cbd35ba71c921ccc5356887cad1e12a5ede3a572f6bf8c9fac0115b72725)
+```
+
+The RPC render query listed one row. The gnoweb page still showed 0 entries
+when it was fetched right after the publish (A24). Re-running `publish` from
+the same key overwrites that row, because the board keeps the latest entry
+per realm and publisher, so a second take does not add a second row.
+
 If the live call comes out `over` because the testnet base cost is higher
 than the local one, raise `max_gas` in `/tmp/live.toml`, re-run shot 4, and say
 on camera that the budget was set too low for this chain.
@@ -118,7 +134,7 @@ The live board row then reads:
 ```
 | Realm | Publisher | Source | Functions | Hash |
 |-------|-----------|--------|-----------|------|
-| gno.land/r/<deployer>/budgetboard | g1<deployer> | onyx-1 | 1 | sha256:... |
+| gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard | g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2 | testnet | 1 | sha256:0943cbd3... |
 ```
 
 ## If the testnet is down or the live run misbehaves

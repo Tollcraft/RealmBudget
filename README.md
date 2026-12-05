@@ -41,23 +41,27 @@ Working today:
 - `internal/publish` and the `publish` command: a check report becomes one
   `gnokey maketx call` to `budgetboard`, validated locally with the same
   limits the realm enforces.
+- The live board has one entry, published on 2026-12-05 from the same key:
+  the board's own `Publish` simulated at 4,442,361 gas and the publish
+  transaction used 4,363,399 gas at height 1643233.
 
 Not working yet:
 
 - `init` and `measure` are listed by the CLI but not wired.
 - The scaling probe is a stub.
 - `scripts/demo.sh` still exits with "not implemented".
-- The board is live but empty: the publish step has only been proven on a
-  local `gnodev`, not yet against `onyx-1`.
-
 Live on `onyx-1` since 2026-12-05, deployed from the owner's machine:
 
 - package: https://onyx.testnets.gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport
 - realm: https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
 
-The realm deploy used 10,012,313 gas at height 1643001 and renders
-`# RealmBudget board` with 0 entries, checked from gnoweb. The deploy reported
-the package as already live and skipped it.
+The realm deploy used 10,012,313 gas at height 1643001; the package was
+already live and skipped. Later that day the board took its first entry:
+`check` measured the board's own `Publish` at 4,442,361 gas under a
+20,000,000 gas budget, and `publish` used 4,363,399 gas at height 1643233.
+A render query over RPC lists one row (source `testnet`, one function,
+`sha256:0943cbd3...`); the gnoweb page still showed 0 entries when fetched
+right after the publish (A24).
 
 ## Quick start
 
@@ -158,13 +162,16 @@ Recorded on a local `gnodev` with the counter realm in `testdata/live-realm`:
 | `Increment` with `-send 10ugnot` | 1,967,213 | 0 bytes | failed |
 | `costreport` deploy | about 8.49M | 7,149 bytes, 714,900ugnot | pass |
 | `budgetboard` deploy | about 11.7M | 8,777 bytes, 877,700ugnot | pass |
+| board `Publish`, simulated on `onyx-1` | 4,442,361 | not returned | pass under a 20,000,000 budget |
+| board `Publish`, publish tx on `onyx-1` | 4,363,399 | 2,227 bytes, 222,700ugnot | pass, height 1643233 |
 
 The two deploy rows are from the same local `gnodev`; the gas depends on the
 signing key (D12), while the storage bytes and fee did not.
 
-The one testnet number so far is the realm deploy on `onyx-1`: 10,012,313 gas
-used at height 1643001. The package deploy had already landed and was skipped,
-so that run has no package number. Everything else above is a local reference.
+The testnet numbers so far are the realm deploy on `onyx-1` (10,012,313 gas
+at height 1643001; the package was skipped) and the board's own `Publish`
+(4,442,361 gas simulated, 4,363,399 gas as a transaction at height 1643233).
+Everything else above is a local reference.
 
 Two findings matter for anyone comparing gas:
 
@@ -208,16 +215,16 @@ docs/                  assumptions, spike results, lint rules
 | README | this file |
 | Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard`, both live on `onyx-1` |
 | Live testnet deployment with link | https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard |
-| Demo video | script in `docs/demo-script.md`; recording and upload pending the live deploy |
+| Demo video | script in `docs/demo-script.md`; recording and upload pending |
 | Short description | "A cost-regression tool for Gno realms: budget gas per call, catch regressions, publish the numbers to an on-chain board." |
 | Submission text | BUIDL form answers and X post drafts in `docs/submission-pack.md` |
 | Name without the "Gno" prefix | yes |
 
-The testnet deployment is done and linked above. The remaining steps are:
-publish one entry to the live board from the machine that holds `mykey`,
-record the demo video with `docs/demo-script.md`, and submit the text in
-`docs/submission-pack.md`. Until the publish is proven live, the board is
-empty and this README does not claim a live publish.
+The deployment and the first live publish are done and linked above. The
+remaining steps are: record the demo video with `docs/demo-script.md`, post
+the X draft, and submit the BUIDL form with `docs/submission-pack.md`. Until
+the video is uploaded and the form is submitted, this README does not claim
+the checklist is complete.
 
 ## Demo plan
 
@@ -225,8 +232,8 @@ empty and this README does not claim a live publish.
 a `Render` that pages nothing, caught by RB005, the bounded-range fix with its
 measured saving, then a real measurement of the deployed board's own
 `Publish`, the publish, and the entry with its hash. The lint, measurement
-and publish steps have all run locally, and the deploy is live on `onyx-1`;
-the recorded video needs the live publish first.
+and publish steps have all run locally, and the deploy and the live publish
+are both done on `onyx-1`; the video can be recorded now.
 
 ## Docs
 
