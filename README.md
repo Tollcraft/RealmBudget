@@ -38,11 +38,14 @@ Working today:
 - `scripts/deploy.sh`: one idempotent command deploys `costreport` then
   `budgetboard` to a chain. It has been run end to end against a local
   `gnodev`, not yet on the testnet.
+- `internal/publish` and the `publish` command: a check report becomes one
+  `gnokey maketx call` to `budgetboard`, validated locally with the same
+  limits the realm enforces.
 
 Not working yet:
 
-- `init`, `measure` and `publish` are listed by the CLI but not wired.
-- The publish pipeline and the scaling probe are stubs.
+- `init` and `measure` are listed by the CLI but not wired.
+- The scaling probe is a stub.
 - `gno/p/costreport` and `gno/r/budgetboard` compile in `gno test` but are
   marked `[Unverified]`; they are not deployed.
 - There is no testnet deployment yet. The funded key (`mykey`,
@@ -70,9 +73,9 @@ A local chain and gnoweb:
 gnodev .                                  # local chain, gnoweb on :8888
 ```
 
-`init`, `measure` and `publish` are not wired yet (ROADMAP 1.12 and 2.6),
-so today `check` is the measurement entry point; it uses the same
-`internal/measure` source, covered by the package tests and the live test.
+`init` and `measure` are not wired yet, so today `check` is the measurement
+entry point; it uses the same `internal/measure` source, covered by the package
+tests and the live test.
 
 The opt-in live check used while building the tool:
 
@@ -106,6 +109,10 @@ Running it again is safe: a path that is already live is reported and skipped
 ("package already exists"), so a run that stopped halfway can be finished.
 Public packages are immutable on chain, so a changed package needs a new path;
 the script never pretends to update one.
+
+The whole publish loop has been proven on a local `gnodev`, not only the
+deploy: `check` measured the board's own `Publish` at 4,383,448 gas,
+`publish` returned `ok`, and the board listed the entry with the report hash.
 
 The passphrase never reaches the script: `gnokey` prompts for it in the
 terminal. For a script or CI run, `--passphrase-file <path>` gives `gnokey`
@@ -165,13 +172,13 @@ Two findings matter for anyone comparing gas:
 ## Repository map
 
 ```
-cmd/realmbudget/       CLI entrypoint (commands not wired yet)
+cmd/realmbudget/       CLI entrypoint (check, lint and publish wired)
 internal/config/       TOML config, validation
 internal/exec/         process runner, fake runner for tests
 internal/measure/      gnokey measurement, receipt parser, live test
-internal/report/       canonical report (stub)
-internal/lint/         rules (stub)
-internal/publish/      board publishing (stub)
+internal/report/       canonical report, hash and output formats
+internal/lint/         rule engine and three measured rules
+internal/publish/      board publishing to the chain
 gno/p/costreport/      on-chain wire format and validation [Unverified]
 gno/r/budgetboard/     on-chain board [Unverified]
 testdata/              recorded tool output, live realm, sample configs
@@ -187,22 +194,27 @@ docs/                  assumptions, spike results, lint rules
 | README | this file |
 | Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard`, not deployed yet |
 | Live testnet deployment with link | none yet: the funded key is on the owner's machine and `deploy.sh` has only run locally; there is no link to give |
-| Demo video | missing |
+| Demo video | script in `docs/demo-script.md`; recording and upload pending the live deploy |
 | Short description | "A cost-regression tool for Gno realms: budget gas per call, catch regressions, publish the numbers to an on-chain board." |
+| Submission text | BUIDL form answers and X post drafts in `docs/submission-pack.md` |
 | Name without the "Gno" prefix | yes |
 
 The one honest blocker is the testnet deployment: this README has no testnet
 link because none exists. The key is funded and `deploy.sh` is finished and
 proven locally, so the next steps are: run `deploy.sh` on `onyx-1` from the
-machine that holds `mykey`, put the printed board link here, and record the
-demo video. Until then the project is not eligible under the hackathon rules,
-and this README does not claim it is.
+machine that holds `mykey`, put the printed board link here, record the demo
+video with `docs/demo-script.md`, and submit the text in
+`docs/submission-pack.md`. Until then the project is not eligible under the
+hackathon rules, and this README does not claim it is.
 
 ## Demo plan
 
-The three-minute demo in ROADMAP 3.3 will show one function going over budget,
-the report naming it, the fix, and the board entry with the new hash. Today only
-the measurement half of that story runs, against a local chain.
+`docs/demo-script.md` has the shot list and the exact commands. The story is
+a `Render` that pages nothing, caught by RB005, the bounded-range fix with its
+measured saving, then a real measurement of the deployed board's own
+`Publish`, the publish, and the entry with its hash. The lint, measurement
+and publish steps have all run locally; the recorded video needs the testnet
+deployment first.
 
 ## Docs
 
@@ -215,6 +227,9 @@ the measurement half of that story runs, against a local chain.
 - `docs/lint-rules.md`: lint rules and their evidence.
 - `docs/third-party-measurement.md`: the first third-party realm attempt, and
   the load failure it hit.
+- `docs/demo-script.md`: the three minute demo shot list with its commands.
+- `docs/submission-pack.md`: BUIDL form answers, X post drafts and the
+  submission checklist.
 
 ## Credits
 

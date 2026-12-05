@@ -238,8 +238,11 @@ func (s *GNOKEYSource) maketxArgs(c Call, simulate bool) []string {
 		"-pkgpath", s.PackagePath,
 		"-func", c.Func,
 	}
-	if len(c.Args) > 0 {
-		args = append(args, "-args", strings.Join(c.Args, ","))
+	// gnokey appends one argument per -args flag. A comma-joined value is a
+	// single argument, so a multi-argument call failed with "wrong number of
+	// arguments" and no receipt (A21).
+	for _, arg := range c.Args {
+		args = append(args, "-args", arg)
 	}
 	if c.Send != "" {
 		args = append(args, "-send", c.Send)

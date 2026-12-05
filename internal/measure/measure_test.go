@@ -156,6 +156,25 @@ func TestMeasureArgsAndSend(t *testing.T) {
 	}
 }
 
+func TestMeasureMultipleArgs(t *testing.T) {
+	source, fake := newSource(t, exec.Output{Stdout: []byte(readFixture(t, "increment.txt"))})
+	_, err := source.Measure(context.Background(), Call{
+		Name: "Add",
+		Func: "Add",
+		Args: []string{"5", "7"},
+	})
+	if err != nil {
+		t.Fatalf("Measure: %v", err)
+	}
+	joined := strings.Join(fake.Calls[0].Args, " ")
+	if !strings.Contains(joined, "-args 5 -args 7") {
+		t.Errorf("command %q does not pass one -args flag per argument", joined)
+	}
+	if strings.Contains(joined, "5,7") {
+		t.Errorf("command %q joins arguments with a comma", joined)
+	}
+}
+
 func TestMeasureFailedSend(t *testing.T) {
 	source, _ := newSource(t, exec.Output{Stdout: []byte(readFixture(t, "send-failed.txt")), ExitCode: 1})
 	result, err := source.Measure(context.Background(), Call{
