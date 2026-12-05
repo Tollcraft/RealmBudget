@@ -35,7 +35,7 @@ in the config.
 1. **Publish on the testnet.** The realm and the package are live. On the
    machine that holds `mykey`, follow `docs/demo-script.md` shots 4 and 5:
    build the CLI, run `check` against `/tmp/live.toml` with `source =
-   "onyx-1"`, then `publish` that report. Send back the published hash and
+   "testnet"`, then `publish` that report. Send back the published hash and
    the entry line. I will verify the board from the RPC endpoint and tick
    ROADMAP 2.6b.
 

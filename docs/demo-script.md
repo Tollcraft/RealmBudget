@@ -43,7 +43,7 @@ a figure.
    dir = "gno/r/budgetboard"
 
    [node]
-   source = "onyx-1"
+   source = "testnet"
    remote = "https://rpc.onyx.testnets.gno.land:443"
    chain_id = "onyx-1"
    key = "mykey"
