@@ -14,33 +14,30 @@ close 2026-12-18 01:00 UTC.
 | Public repository | yes, `https://github.com/Tollcraft/RealmBudget`, public, Apache 2.0 |
 | README | yes, honest status, quickstart, checklist |
 | Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard` |
-| Live testnet deployment | **missing**, the only blocker |
-| Demo video | script ready in `docs/demo-script.md`, recording needs the live deploy |
+| Live testnet deployment | yes, the realm is live at https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard; the board has 0 entries |
+| Demo video | script ready in `docs/demo-script.md`; recording needs the live publish |
 | Short description | in the README checklist |
-| X post | drafts below, post after the deploy |
+| X post | drafts below, post after the live publish |
 
 The repository scan on 2026-12-05 found no key material in history; the only
 `mnemonic` hit is the docs commit that discusses keys. The funded key lives
 on the owner's machine and is never in this repo.
 
-The whole publish loop was proven on a local `gnodev`: `deploy.sh` deployed
-both paths, `check` measured the board's own `Publish` at 4,383,448 gas,
-`publish` returned `ok`, and the board listed the entry with its hash. The
-live run is the same commands with `onyx-1` in the config.
+The deploy landed on `onyx-1` on 2026-12-05: the realm at height 1643001
+with 10,012,313 gas, and the package was already live. The whole publish
+loop was proven on a local `gnodev`: `check` measured the board's own
+`Publish` at 4,383,448 gas, `publish` returned `ok`, and the board listed
+the entry with its hash. The live publish is the same commands with `onyx-1`
+in the config.
 
 ## What the owner does
 
-1. **Deploy on the testnet.** On the machine that holds `mykey`:
-
-   ```sh
-   ./scripts/deploy.sh --chain-id onyx-1 \
-     --remote https://rpc.onyx.testnets.gno.land:443 --key mykey
-   ```
-
-   Send back the three printed lines (`package:`, `realm:`, `board:`). I will
-   verify the board from the RPC endpoint, add the links to the README, tick
-   ROADMAP 2.5b and 2.6b, and re-run the end-to-end publish against the
-   live board.
+1. **Publish on the testnet.** The realm and the package are live. On the
+   machine that holds `mykey`, follow `docs/demo-script.md` shots 4 and 5:
+   build the CLI, run `check` against `/tmp/live.toml` with `source =
+   "onyx-1"`, then `publish` that report. Send back the published hash and
+   the entry line. I will verify the board from the RPC endpoint and tick
+   ROADMAP 2.6b.
 
 2. **Record the video.** Follow `docs/demo-script.md`, upload it, and send
    the link. I need the link for the README, the form and the roadmap.
@@ -92,7 +89,7 @@ repository was checked by running it and is recorded in
 `docs/assumptions.md`; the decision log is in `ARCHITECTURE.md`.
 
 Repo: https://github.com/Tollcraft/RealmBudget
-Board: <board URL>
+Board: https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
 Video: <video URL>
 
 Known limits: the board is a latest-value board, not a history or a ranking;
@@ -105,9 +102,9 @@ Repository: `https://github.com/Tollcraft/RealmBudget`
 
 Demo video: `<video URL>`
 
-Live deployment: `<board URL>`, package
-`gno.land/p/<deployer>/costreport`, realm
-`gno.land/r/<deployer>/budgetboard`.
+Live deployment: `https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard`, package
+`gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport`, realm
+`gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard`.
 
 Tags: Gno, Go, Smart Contracts, Developer Tools, Testing, Gas.
 
@@ -123,7 +120,7 @@ RealmBudget: a cost-regression toolkit for Gno realms.
 
 Budget gas per call, catch a regression before it ships, publish the numbers to an on-chain board.
 
-Live on Onyx: <board URL>
+Live on Onyx: https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
 Code: https://github.com/Tollcraft/RealmBudget
 
 Built for the Gnome Tavern hackathon @_gnoland
@@ -136,7 +133,7 @@ A change that looks harmless can raise gas for every caller.
 
 RealmBudget measures each call, fails on a budget, and publishes the hash on chain.
 
-Board: <board URL>
+Board: https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
 Code: https://github.com/Tollcraft/RealmBudget
 
 Gnome Tavern @_gnoland
@@ -151,8 +148,8 @@ forbid implying an official connection, and the repo already says so.
 |-------------|-------------|-------|
 | Public repository link | GitHub, `Tollcraft/RealmBudget` | done |
 | Demo video | `docs/demo-script.md` | script done, recording pending |
-| Live testnet deployment with link | `scripts/deploy.sh` | **pending**, needs `mykey` |
-| Genuine Gno component | `gno/p/costreport`, `gno/r/budgetboard` | code done, deploy pending |
+| Live testnet deployment with link | README, board link | done 2026-12-05 |
+| Genuine Gno component | `gno/p/costreport`, `gno/r/budgetboard` | code done, both live on `onyx-1` |
 | README | `README.md` | done, updated after the deploy |
 | Short description | this file, README checklist | done |
 | Name without a "Gno" prefix | `RealmBudget` | done |

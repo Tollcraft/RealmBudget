@@ -5,21 +5,24 @@ regression caught and fixed, a real measurement against the deployed board,
 a publish, and the entry on the live board.
 
 The commands below were run on 2026-12-05. The lint, check and publish steps
-ran end to end on a local `gnodev`; the testnet run uses the same commands
-with `onyx-1` in the config. Live gas will differ from the local numbers
-below, so read the numbers off the screen instead of promising a figure.
+ran end to end on a local `gnodev`, and the deploy ran on `onyx-1`; the live
+publish is the step to prove while recording. Live gas will differ from the
+local numbers below, so read the numbers off the screen instead of promising
+a figure.
 
 ## Pre-flight, once, before recording
 
-1. Deploy from the machine that holds `mykey`. This is the one step that has
-   not been run on the testnet yet:
+1. The deploy already ran from the machine that holds `mykey` on 2026-12-05:
+   the realm landed at height 1643001 with 10,012,313 gas and the package was
+   already live. The board is at
+   https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
+   and has 0 entries. On a re-run both paths are reported as already live and
+   skipped:
 
    ```sh
    ./scripts/deploy.sh --chain-id onyx-1 \
      --remote https://rpc.onyx.testnets.gno.land:443 --key mykey
    ```
-
-   Note the printed `package:`, `realm:` and `board:` lines.
 
 2. Set up the shell. Use a clean terminal, a large font, and no keybase or
    passphrase on screen:

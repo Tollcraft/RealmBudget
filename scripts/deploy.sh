@@ -242,10 +242,21 @@ if [ "$dry_run" = 1 ]; then
 	exit 0
 fi
 
-rendered=$(gnokey query vm/qrender -data "$realm_path:" -remote "$remote" 2>&1) ||
-	die "the board does not answer a render query: $rendered"
-printf '%s' "$rendered" | grep -q 'RealmBudget board' ||
-	die "the render query did not return the board: $rendered"
+# The render query can race the indexer: a node can still answer package
+# not found for a moment after the addpkg lands, while gnoweb already serves
+# the board (A22). Retry for up to 45 seconds before failing.
+tries=0
+while :; do
+	rendered=$(gnokey query vm/qrender -data "$realm_path:" -remote "$remote" 2>&1) || rendered=
+	if printf '%s' "$rendered" | grep -q 'RealmBudget board'; then
+		break
+	fi
+	tries=$((tries + 1))
+	if [ "$tries" -ge 15 ]; then
+		die "the board does not answer a render query after 45s: $rendered"
+	fi
+	sleep 3
+done
 
 if [ -z "$web" ]; then
 	case "$remote" in

@@ -14,12 +14,12 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 |-------|--------|-----------------|----------|--------|
 | 0 Spike and setup | Dec 3 to 5 | 9 / 14 | 16.5 | In progress |
 | 1 CLI core | Dec 5 to 9 | 13 / 13 | 52.5 | Done |
-| 2 On chain | Dec 8 to 12 | 6 / 9 | 34 | In progress |
+| 2 On chain | Dec 8 to 12 | 7 / 9 | 34.5 | In progress |
 | 3 Polish and docs | Dec 12 to 15 | 2 / 6 | 15 | In progress |
 | 4 Submission | Dec 15 to 17 | 1 / 5 | 5 | In progress |
-| **Total** | | **31 / 47** | **123** | **66%** |
+| **Total** | | **32 / 47** | **123.5** | **68%** |
 
-Readiness % = P0 tasks done divided by 40, rounded down. Recompute on every update: 31 / 40 = 77%.
+Readiness % = P0 tasks done divided by 40, rounded down. Recompute on every update: 32 / 40 = 80%.
 
 Effort check: 82 P0 hours across the 13 days from Dec 3 to Dec 16 is about 6.3 hours a day, with no slack for toolchain surprises. If the real pace is lower, use the cut list (section 4) early, not at the end.
 
@@ -87,7 +87,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [x] | 2.3 | `budgetboard`: state, `Publish`, caller attribution, overwrite of same publisher | P0 | 4 | 2.2 | Done 2026-12-04: `Publish` stores a `costreport.Summary` under `realm|publisher`; `unsafe.PreviousRealm().Address()` is the caller; a second publish overrides the first; two publishers keep two rows; malformed functions, a package path, a short hash and negative lint counts return `error: ...` and store nothing. Tests use `testing.SetRealm` |
 | [x] | 2.4 | `budgetboard` `Render`: board, detail, pagination, escaping | P0 | 4 | 2.3 | Done 2026-12-04: `Render("")` lists 20 entries per page with a next link, `realm/<path>` lists that realm's publishers and calls, and `about` is static. Every user string goes through `costreport.Escape`; tests cover `<script>` and `<b>` input, an empty board, a missing realm and a 21-entry second page. Not yet rendered in gnoweb |
 | [x] | 2.5a | `scripts/deploy.sh`: stage both Gno directories, rewrite the module paths to the deployer namespace, deploy `costreport` then `budgetboard`, skip what is already live | P0 | 2 | 2.4 | Done 2026-12-04: one command deployed both packages from nothing to a fresh local `gnodev`, a second run skipped both as already live, and the realm answered its render query. It also caught a real chain incompatibility: `costreport` imported `fmt`, which is not a chain stdlib, so `gno test` passed but `addpkg` failed (A19). Numbers in README |
-| [ ] | 2.5b | Run `scripts/deploy.sh` on onyx-1 with the funded key `mykey`; record the package and realm URLs in README | P0 | 0.5 | 2.5a, 0.3 | Live URLs recorded in README. Blocked: the funded key is on the owner's machine, not in this environment's keybase |
+| [x] | 2.5b | Run `scripts/deploy.sh` on onyx-1 with the funded key `mykey`; record the package and realm URLs in README | P0 | 0.5 | 2.5a, 0.3 | Done 2026-12-05: package and realm live under `g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2`; realm deploy 10,012,313 gas at height 1643001; board renders with 0 entries; links recorded in README |
 | [x] | 2.6a | `internal/publish` and the `publish` command; Build, FromReport, Execute, ParseResult, and the CLI wiring, with tests | P0 | 2.5 | 2.5a, 1.6 | Plan builds the exact gnokey invocation, validations mirror the realm, and unit tests pass |
 | [ ] | 2.6b | End-to-end publish to onyx-1 with the funded key | P0 | 0.5 | 2.5b, 2.6a | Entry visible on the live board |
 | [ ] | 2.7 | Measure `Publish` with RealmBudget itself and set the function cap from evidence | P1 | 1.5 | 2.6 | Cap and measurement recorded |
@@ -220,6 +220,7 @@ Review this table at every gate and add rows when a new concern appears.
 
 | 2026-12-05 | Fixed a measurement bug found while proving the publish loop: `internal/measure` passed every argument as one comma-joined `-args` value, so any call with two or more arguments failed with `wrong number of arguments` and no receipt; it now emits one `-args` flag per argument, with `TestMeasureMultipleArgs`, and A21 records the run. Proved 2.6a end to end on a local `gnodev`: `deploy.sh` deployed both paths, `check` measured the board's own `Publish` at 4,383,448 gas (pass), `publish` returned `ok`, and `vm/qrender` showed the entry with its hash. Wrote `docs/demo-script.md` (three minute shot list with the verified commands) and `docs/submission-pack.md` (BUIDL form answers, X post drafts, checklist state). 3.3, 4.3 and 2.5b still need the live deploy, the recorded video and the submitted form. Counts unchanged. | agent |
 | 2026-12-05 | Fixed the deploy prompt. `scripts/deploy.sh` captured gnokey's stderr, so gnokey's passphrase prompt went into the captured output and the deploy sat waiting with nothing on screen. The script now prompts once per deploy itself, reads the passphrase without echo and pipes it to `gnokey -insecure-password-stdin`, so the prompt is visible and the passphrase is never written to disk. Tested with a fake `gnokey` on `PATH`: both prompts appear, the fake receives each passphrase on stdin, neither passphrase appears in the output, and the dry run and passphrase-file paths still work. 2.5b still needs the live run. Counts unchanged. | agent |
+| 2026-12-05 | The realm deploy landed on `onyx-1` from the owner's machine: `costreport` was already live and skipped, `budgetboard` deployed with 10,012,313 gas at height 1643001. The script's render query failed right after (`vm.InvalidPkgPathError ... package not found`) while gnoweb already rendered the board, so A22 records that lag and the script now retries the query for up to 45s. The board has 0 entries; 2.6b waits on the live publish. Tick 2.5b. Total 32/47 (68%), phase 2 7/9, readiness 80%. | agent |
 
 ## How to update this file
 

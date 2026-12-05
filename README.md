@@ -37,7 +37,7 @@ Working today:
   temporary key home and passes from a clean checkout.
 - `scripts/deploy.sh`: one idempotent command deploys `costreport` then
   `budgetboard` to a chain. It has been run end to end against a local
-  `gnodev`, not yet on the testnet.
+  `gnodev` and on the `onyx-1` testnet on 2026-12-05.
 - `internal/publish` and the `publish` command: a check report becomes one
   `gnokey maketx call` to `budgetboard`, validated locally with the same
   limits the realm enforces.
@@ -46,14 +46,18 @@ Not working yet:
 
 - `init` and `measure` are listed by the CLI but not wired.
 - The scaling probe is a stub.
-- `gno/p/costreport` and `gno/r/budgetboard` compile in `gno test` but are
-  marked `[Unverified]`; they are not deployed.
-- There is no testnet deployment yet. The funded key (`mykey`,
-  `g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2`, 300 GNOT on `onyx-1`) lives
-  on the owner's machine, so `scripts/deploy.sh` has only run against a local
-  `gnodev`. `scripts/demo.sh` still exits with "not implemented".
+- `scripts/demo.sh` still exits with "not implemented".
+- The board is live but empty: the publish step has only been proven on a
+  local `gnodev`, not yet against `onyx-1`.
 
-No gas number in this repository is a testnet number.
+Live on `onyx-1` since 2026-12-05, deployed from the owner's machine:
+
+- package: https://onyx.testnets.gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport
+- realm: https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
+
+The realm deploy used 10,012,313 gas at height 1643001 and renders
+`# RealmBudget board` with 0 entries, checked from gnoweb. The deploy reported
+the package as already live and skipped it.
 
 ## Quick start
 
@@ -110,6 +114,12 @@ Running it again is safe: a path that is already live is reported and skipped
 Public packages are immutable on chain, so a changed package needs a new path;
 the script never pretends to update one.
 
+On 2026-12-05 the realm deploy landed on `onyx-1` with 10,012,313 gas at
+height 1643001; the package was already live and skipped. The render check
+in that run raced the node and failed right after the deploy, while gnoweb
+already served the board (A22), so the script now retries the query for up to
+45 seconds.
+
 The whole publish loop has been proven on a local `gnodev`, not only the
 deploy: `check` measured the board's own `Publish` at 4,383,448 gas,
 `publish` returned `ok`, and the board listed the entry with the report hash.
@@ -152,7 +162,9 @@ Recorded on a local `gnodev` with the counter realm in `testdata/live-realm`:
 The two deploy rows are from the same local `gnodev`; the gas depends on the
 signing key (D12), while the storage bytes and fee did not.
 
-Read those numbers as local references, not as testnet costs.
+The one testnet number so far is the realm deploy on `onyx-1`: 10,012,313 gas
+used at height 1643001. The package deploy had already landed and was skipped,
+so that run has no package number. Everything else above is a local reference.
 
 Two findings matter for anyone comparing gas:
 
@@ -194,20 +206,18 @@ docs/                  assumptions, spike results, lint rules
 |-------------|-------|
 | Public repository | yes, Apache 2.0 |
 | README | this file |
-| Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard`, not deployed yet |
-| Live testnet deployment with link | none yet: the funded key is on the owner's machine and `deploy.sh` has only run locally; there is no link to give |
+| Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard`, both live on `onyx-1` |
+| Live testnet deployment with link | https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard |
 | Demo video | script in `docs/demo-script.md`; recording and upload pending the live deploy |
 | Short description | "A cost-regression tool for Gno realms: budget gas per call, catch regressions, publish the numbers to an on-chain board." |
 | Submission text | BUIDL form answers and X post drafts in `docs/submission-pack.md` |
 | Name without the "Gno" prefix | yes |
 
-The one honest blocker is the testnet deployment: this README has no testnet
-link because none exists. The key is funded and `deploy.sh` is finished and
-proven locally, so the next steps are: run `deploy.sh` on `onyx-1` from the
-machine that holds `mykey`, put the printed board link here, record the demo
-video with `docs/demo-script.md`, and submit the text in
-`docs/submission-pack.md`. Until then the project is not eligible under the
-hackathon rules, and this README does not claim it is.
+The testnet deployment is done and linked above. The remaining steps are:
+publish one entry to the live board from the machine that holds `mykey`,
+record the demo video with `docs/demo-script.md`, and submit the text in
+`docs/submission-pack.md`. Until the publish is proven live, the board is
+empty and this README does not claim a live publish.
 
 ## Demo plan
 
@@ -215,8 +225,8 @@ hackathon rules, and this README does not claim it is.
 a `Render` that pages nothing, caught by RB005, the bounded-range fix with its
 measured saving, then a real measurement of the deployed board's own
 `Publish`, the publish, and the entry with its hash. The lint, measurement
-and publish steps have all run locally; the recorded video needs the testnet
-deployment first.
+and publish steps have all run locally, and the deploy is live on `onyx-1`;
+the recorded video needs the live publish first.
 
 ## Docs
 
