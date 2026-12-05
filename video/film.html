@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>RealmBudget · launch film</title>
+<style>
+    @font-face { font-family: "Unbounded"; src: url("../site/assets/fonts/unbounded-latin-700-normal.woff2") format("woff2"); font-weight: 700; }
+    @font-face { font-family: "Unbounded"; src: url("../site/assets/fonts/unbounded-latin-900-normal.woff2") format("woff2"); font-weight: 900; }
+    @font-face { font-family: "Instrument Sans"; src: url("../site/assets/fonts/instrument-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
+    @font-face { font-family: "Instrument Sans"; src: url("../site/assets/fonts/instrument-sans-latin-500-normal.woff2") format("woff2"); font-weight: 500; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../site/assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../site/assets/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); font-weight: 700; }
+
+    :root {
+        --void: #07050d;
+        --paper: #f4f1ff;
+        --muted: #a9a1c6;
+        --faint: #7a72a3;
+        --cyan: #22d3ee;
+        --magenta: #e879f9;
+        --amber: #fbbf24;
+        --violet: #7c3aed;
+        --green: #34d399;
+        --red: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { width: 1440px; height: 1440px; overflow: hidden; background: var(--void); }
+
+    body {
+        font-family: "Instrument Sans", sans-serif;
+        color: var(--paper);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    #stage { position: relative; width: 1440px; height: 1440px; overflow: hidden; background: var(--void); }
+
+    /* ---------------- background ---------------- */
+    #bg { position: absolute; inset: 0; z-index: 0; }
+    #bg .plate { position: absolute; inset: 0; width: 1440px; height: 1440px; }
+    body.has-plate #bg .mesh, body.has-plate #bg .grid, body.has-plate #bg .noise { display: none; }
+    #bg .mesh {
+        position: absolute; inset: -30%;
+        background:
+            radial-gradient(36% 42% at 20% 12%, rgba(34, 211, 238, .20), transparent 62%),
+            radial-gradient(32% 38% at 84% 20%, rgba(232, 121, 249, .17), transparent 64%),
+            radial-gradient(52% 50% at 58% 94%, rgba(124, 58, 237, .30), transparent 66%),
+            radial-gradient(28% 30% at 10% 82%, rgba(251, 191, 36, .09), transparent 70%);
+        filter: blur(10px);
+    }
+    #bg .grid {
+        position: absolute; inset: 0;
+        background-image:
+            linear-gradient(to right, rgba(244, 241, 255, .055) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(244, 241, 255, .055) 1px, transparent 1px);
+        background-size: 96px 96px;
+        mask-image: radial-gradient(62% 56% at 50% 44%, #000 26%, transparent 84%);
+        -webkit-mask-image: radial-gradient(62% 56% at 50% 44%, #000 26%, transparent 84%);
+    }
+    #bg .noise {
+        position: absolute; inset: 0; opacity: .035;
+        background-image: url("out/noise.png");
+        background-repeat: repeat;
+        background-size: 256px 256px;
+    }
+
+    /* ---------------- camera ---------------- */
+    #world {
+        position: absolute; left: 0; top: 0; width: 1440px; height: 1440px;
+        z-index: 2;
+        transform-origin: 0 0;
+    }
+
+    /* ---------------- the one shape ---------------- */
+    #card {
+        position: absolute; left: 0; top: 0;
+        background: #100c1d;
+        border: 1px solid rgba(244, 241, 255, .13);
+        overflow: hidden;
+        box-shadow: 0 18px 36px rgba(0, 0, 0, .5), 0 2px 10px rgba(0, 0, 0, .45);
+    }
+
+    #hair {
+        position: absolute; left: 0; right: 0; top: 0; height: 2px;
+        background: linear-gradient(90deg, transparent, var(--acc, #22d3ee), transparent);
+        z-index: 3;
+    }
+
+    .layer { position: absolute; inset: 0; }
+
+    /* ---------------- wordmark layer ---------------- */
+    #l-word { display: flex; flex-direction: column; justify-content: center; padding: 0 44px; gap: 13px; }
+    #l-word .brand {
+        font-family: "Unbounded", sans-serif; font-weight: 900;
+        font-size: 40px; letter-spacing: -.025em; line-height: 1;
+        display: flex; align-items: baseline; gap: 10px; white-space: nowrap;
+    }
+    #l-word .brand .sep { font-family: "JetBrains Mono", monospace; font-weight: 400; font-size: 24px; color: var(--faint); }
+    #l-word .brand .slug { color: var(--violet); }
+    #l-word .tag { font-size: 19px; color: var(--muted); letter-spacing: .01em; }
+    #l-word .typed {
+        font-family: "JetBrains Mono", monospace; font-size: 14px; color: var(--cyan);
+        letter-spacing: .04em; white-space: nowrap; overflow: hidden;
+    }
+    #l-word .caret {
+        display: inline-block; width: 8px; height: 15px; background: var(--cyan);
+        transform: translateY(3px); margin-left: 3px;
+    }
+    #l-word .live {
+        position: absolute; right: 40px; top: 28px;
+        font-family: "JetBrains Mono", monospace; font-size: 10px; letter-spacing: .2em;
+        text-transform: uppercase; color: var(--faint);
+        display: flex; align-items: center; gap: 9px;
+    }
+    #l-word .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); display: block; }
+
+    /* ---------------- realm layer ---------------- */
+    #l-realm { padding: 42px 52px; display: flex; flex-direction: column; }
+    #l-realm .head {
+        display: flex; align-items: center; justify-content: space-between;
+        font-family: "JetBrains Mono", monospace; font-size: 15px; color: var(--faint);
+        letter-spacing: .04em; padding-bottom: 18px;
+        border-bottom: 1px solid rgba(244, 241, 255, .09);
+    }
+    #l-realm .head b { color: var(--paper); font-weight: 400; }
+    #l-realm .head .pill {
+        font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+        color: var(--cyan); border: 1px solid rgba(34, 211, 238, .34);
+        border-radius: 999px; padding: 5px 12px;
+        background: rgba(34, 211, 238, .08);
+    }
+    #l-realm .rows { display: flex; flex-direction: column; justify-content: center; gap: 2px; margin-top: 6px; flex: 1; }
+    #l-realm .row {
+        display: grid; grid-template-columns: 1fr 300px 110px;
+        align-items: center; gap: 18px;
+        padding: 26px 2px;
+        border-bottom: 1px solid rgba(244, 241, 255, .06);
+        font-size: 20px; color: var(--muted);
+    }
+    #l-realm .row .fn { color: var(--paper); font-weight: 500; display: flex; align-items: baseline; gap: 10px; }
+    #l-realm .row .fn em { font-style: normal; font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--faint); letter-spacing: .1em; }
+    #l-realm .row .gas {
+        font-family: "JetBrains Mono", monospace; font-size: 26px; color: var(--paper);
+        text-align: right; font-variant-numeric: tabular-nums;
+    }
+    #l-realm .row .gas span { font-size: 12px; color: var(--faint); margin-left: 6px; letter-spacing: .1em; }
+    #l-realm .stat {
+        display: inline-flex; align-items: center; justify-content: flex-end; gap: 7px;
+        font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: .12em;
+        text-transform: uppercase; color: var(--green); white-space: nowrap;
+    }
+    #l-realm .stat::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    #l-realm .foot {
+        margin-top: auto; padding-top: 16px;
+        font-family: "JetBrains Mono", monospace; font-size: 13px;
+        color: var(--faint); letter-spacing: .04em;
+        display: flex; justify-content: space-between;
+    }
+    #l-realm .foot b { color: var(--muted); font-weight: 400; }
+
+    /* ---------------- check layer (terminal) ---------------- */
+    #l-check { padding: 38px 52px 34px; display: flex; flex-direction: column; font-family: "JetBrains Mono", monospace; }
+    #l-check .bar {
+        display: flex; align-items: center; gap: 9px; padding-bottom: 14px;
+        border-bottom: 1px solid rgba(244, 241, 255, .08);
+        font-size: 14px; color: var(--faint); letter-spacing: .04em;
+    }
+    #l-check .bar .lights { display: flex; gap: 7px; }
+    #l-check .bar .lights i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+    #l-check .bar .lights i:nth-child(1) { background: #ff5f57; }
+    #l-check .bar .lights i:nth-child(2) { background: #febc2e; }
+    #l-check .bar .lights i:nth-child(3) { background: #28c840; }
+    #l-check .body { padding-top: 16px; font-size: 19px; line-height: 2.15; color: var(--muted); flex: 1; display: flex; flex-direction: column; justify-content: center; }
+    #l-check .tail {
+        display: flex; align-items: baseline; justify-content: space-between; gap: 20px;
+        padding-top: 16px; border-top: 1px solid rgba(244, 241, 255, .08);
+        font-size: 15px; color: var(--faint); letter-spacing: .03em;
+    }
+    #l-check .tail b { color: var(--paper); font-weight: 400; }
+    #l-check .body .cmd { color: var(--paper); white-space: nowrap; }
+    #l-check .body .cmd::before { content: "$ "; color: var(--violet); }
+    #l-check .body .ln { display: block; white-space: pre; }
+    #l-check .body .ok { color: var(--green); }
+    #l-check .body .over { color: var(--amber); }
+    #l-check .body .dim { color: var(--faint); }
+    #l-check .body .bad { color: var(--red); }
+    #l-check .meter {
+        position: relative; height: 6px; margin: 16px 0 10px; border-radius: 99px;
+        background: rgba(244, 241, 255, .07); overflow: hidden;
+    }
+    #l-check .meter i {
+        position: absolute; inset: 0 auto 0 0; display: block;
+        background: linear-gradient(90deg, rgba(232, 121, 249, .5), var(--magenta));
+        border-radius: 99px;
+    }
+
+    /* ---------------- report layer ---------------- */
+    #l-report { padding: 40px 52px 34px; display: flex; flex-direction: column; }
+    #l-report .kicker {
+        font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: .2em;
+        text-transform: uppercase; color: var(--faint);
+    }
+    #l-report .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+    #l-report .big {
+        font-family: "Unbounded", sans-serif; font-weight: 700; font-size: 76px;
+        line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums;
+        margin-top: 12px;
+    }
+    #l-report .big small { font-family: "JetBrains Mono", monospace; font-size: 15px; font-weight: 400; color: var(--faint); letter-spacing: .1em; margin-left: 10px; }
+    #l-report .state {
+        display: inline-flex; align-items: center; gap: 9px;
+        font-family: "JetBrains Mono", monospace; font-size: 14px; letter-spacing: .14em;
+        text-transform: uppercase;
+    }
+    #l-report .state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    #l-report .track {
+        position: relative; height: 66px; margin: 40px 0 10px;
+        border-radius: 12px; background: rgba(244, 241, 255, .05);
+        border: 1px solid rgba(244, 241, 255, .07);
+        overflow: hidden;
+    }
+    #l-report .fill {
+        position: absolute; left: 0; top: 0; bottom: 0; display: block;
+        background: linear-gradient(90deg, rgba(232, 121, 249, .22), rgba(232, 121, 249, .5));
+    }
+    #l-report .overfill {
+        position: absolute; top: 0; bottom: 0; display: block;
+        background: repeating-linear-gradient(-45deg, rgba(251, 191, 36, .5) 0 7px, rgba(251, 191, 36, .18) 7px 14px);
+    }
+    #l-report .handle {
+        position: absolute; top: -10px; bottom: -10px; width: 4px; border-radius: 4px;
+        background: var(--amber); box-shadow: 0 0 22px rgba(251, 191, 36, .8);
+    }
+    #l-report .handle span {
+        position: absolute; top: -30px; left: 50%; transform: translateX(-50%);
+        font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--amber);
+        letter-spacing: .06em; white-space: nowrap;
+    }
+    #l-report .scale {
+        display: flex; justify-content: space-between;
+        font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--faint);
+        letter-spacing: .06em;
+    }
+    #l-report .facts {
+        margin-top: auto; padding-top: 20px;
+        border-top: 1px solid rgba(244, 241, 255, .08);
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px;
+        font-family: "JetBrains Mono", monospace; font-size: 15px; color: var(--muted);
+    }
+    #l-report .facts .k {
+        display: block; font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+        color: var(--faint); margin-bottom: 6px;
+    }
+    #l-report .facts b { color: var(--paper); font-weight: 400; }
+
+    /* ---------------- lint layer ---------------- */
+    #l-lint { padding: 40px 52px; display: flex; flex-direction: column; }
+    #l-lint .head {
+        display: flex; align-items: center; justify-content: space-between;
+        font-family: "JetBrains Mono", monospace; font-size: 13px; color: var(--faint);
+        letter-spacing: .08em; padding-bottom: 16px;
+        border-bottom: 1px solid rgba(244, 241, 255, .08);
+    }
+    #l-lint .head b { color: var(--cyan); font-weight: 400; }
+    #l-lint .code {
+        margin-top: 22px; font-family: "JetBrains Mono", monospace; font-size: 18px;
+        line-height: 2.1; color: var(--muted); white-space: pre;
+    }
+    #l-lint .code .kw { color: var(--violet); }
+    #l-lint .code .fn { color: var(--cyan); }
+    #l-lint .code .num { color: var(--amber); }
+    #l-lint .code .hl {
+        display: block; margin: 0 -14px; padding: 0 14px;
+        background: rgba(34, 211, 238, .1);
+        border-left: 2px solid var(--cyan);
+        color: var(--paper);
+    }
+    #l-lint .flag {
+        margin-top: 14px;
+        display: inline-flex; align-items: center; gap: 8px;
+        font-family: "JetBrains Mono", monospace; font-size: 12px;
+        letter-spacing: .12em; text-transform: uppercase; color: var(--cyan);
+    }
+    #l-lint .fix {
+        margin-top: 26px; display: flex; align-items: center; justify-content: space-between;
+        gap: 20px; font-size: 17px; color: var(--muted);
+    }
+    #l-lint .fix b { color: var(--paper); font-weight: 500; }
+    #l-lint .save {
+        margin-top: auto; padding-top: 18px;
+        border-top: 1px solid rgba(244, 241, 255, .08);
+        display: flex; align-items: baseline; justify-content: space-between;
+        gap: 20px;
+    }
+    #l-lint .save .n {
+        font-family: "Unbounded", sans-serif; font-weight: 700; font-size: 44px;
+        letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--cyan);
+    }
+    #l-lint .save .n small { font-family: "JetBrains Mono", monospace; font-size: 14px; font-weight: 400; color: var(--faint); margin-left: 8px; letter-spacing: .08em; }
+    #l-lint .save .l {
+        font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: .14em;
+        text-transform: uppercase; color: var(--faint); text-align: right; line-height: 1.8;
+    }
+
+    /* ---------------- board layer ---------------- */
+    #l-board { padding: 34px 48px 30px; display: flex; flex-direction: column; justify-content: center; }
+    #l-board .head {
+        display: flex; align-items: center; justify-content: space-between;
+        font-family: "JetBrains Mono", monospace; font-size: 14px; letter-spacing: .08em;
+        color: var(--faint); padding-bottom: 16px;
+        border-bottom: 1px solid rgba(244, 241, 255, .1);
+    }
+    #l-board .head b { color: var(--amber); font-weight: 400; }
+    #l-board .cells {
+        display: grid; grid-template-columns: 1.4fr .9fr .75fr .45fr 1.2fr;
+        gap: 12px; padding-top: 20px;
+        font-family: "JetBrains Mono", monospace; font-size: 15px; color: var(--muted);
+        letter-spacing: 0; white-space: nowrap;
+    }
+    #l-board .cells .h { color: var(--faint); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+    #l-board .cells .k { font-family: "Instrument Sans", sans-serif; font-size: 16px; color: var(--paper); letter-spacing: 0; }
+    #l-board .cells .a { color: var(--amber); }
+    #l-board .foot {
+        margin-top: 22px; padding-top: 14px;
+        border-top: 1px solid rgba(244, 241, 255, .07);
+        display: flex; align-items: baseline; justify-content: space-between;
+        font-family: "JetBrains Mono", monospace; font-size: 13px; color: var(--faint);
+        letter-spacing: .06em;
+    }
+    #l-board .foot b { color: var(--paper); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+    /* ---------------- outro layer ---------------- */
+    #l-outro { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+    #l-outro .brand {
+        font-family: "Unbounded", sans-serif; font-weight: 900;
+        font-size: 40px; letter-spacing: -.025em;
+        display: flex; align-items: baseline; gap: 10px;
+    }
+    #l-outro .brand .sep { font-family: "JetBrains Mono", monospace; font-weight: 400; font-size: 24px; color: var(--faint); }
+    #l-outro .brand .slug { color: var(--violet); }
+    #l-outro .line { font-size: 18px; color: var(--muted); text-align: center; max-width: 34em; }
+    #l-outro .meta {
+        font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: .16em;
+        text-transform: uppercase; color: var(--faint);
+    }
+
+    /* ---------------- wall of rows (pull back) ---------------- */
+    #wall { position: absolute; left: 0; top: 0; width: 1440px; height: 1440px; z-index: 1; }
+    #wall .cell {
+        position: absolute;
+        border: 1px solid rgba(244, 241, 255, .1);
+        border-radius: 14px;
+        background: rgba(16, 12, 29, .92);
+        overflow: hidden;
+    }
+    #wall .cell i {
+        position: absolute; left: 16px; top: 18px; bottom: 18px; display: block;
+        border-radius: 4px; background: var(--cyan); opacity: .55;
+    }
+    #wall .cell i.b { background: var(--magenta); }
+    #wall .cell i.c { background: var(--amber); }
+    #wall .cell em {
+        position: absolute; right: 16px; top: 16px;
+        font-family: "JetBrains Mono", monospace; font-style: normal; font-size: 13px;
+        color: var(--faint); letter-spacing: .06em;
+    }
+
+    /* ---------------- hud: cursors ---------------- */
+    #hud { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+
+    .cursor { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    .cursor .arrow { position: absolute; left: 0; top: 0; width: 30px; height: 30px; }
+    .cursor .pill {
+        position: absolute; left: 22px; top: 24px;
+        font-family: "Instrument Sans", sans-serif; font-weight: 500;
+        font-size: 17px; line-height: 1; color: #07050d;
+        padding: 8px 13px 9px; border-radius: 999px; white-space: nowrap;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, .45);
+    }
+    #human .pill { background: #f4f1ff; }
+    #agent .pill {
+        background: linear-gradient(96deg, #22d3ee, #a78bfa 46%, #e879f9);
+        color: #0a0714; font-weight: 500;
+    }
+
+    .ripple {
+        position: absolute; left: 0; top: 0; width: 64px; height: 64px;
+        border-radius: 50%; border: 2px solid var(--cyan);
+        transform-origin: center;
+    }
+
+    /* ---------------- beat marker (QA only) ---------------- */
+    #debug { position: absolute; left: 24px; bottom: 20px; z-index: 9;
+        font-family: "JetBrains Mono", monospace; font-size: 13px; color: rgba(244,241,255,.4); display: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+    <div id="bg">
+        <img id="bgplate" class="plate" src="out/bg.png" alt="">
+        <div class="mesh"></div>
+        <div class="grid"></div>
+        <div class="noise"></div>
+    </div>
+
+    <div id="wall"></div>
+
+    <div id="world">
+        <div id="card">
+            <div id="hair"></div>
+
+            <!-- 1 · wordmark -->
+            <div class="layer" id="l-word">
+                <div class="live"><i></i> onyx-1 · testnet</div>
+                <div class="brand">realmbudget<span class="sep">./</span><span class="slug">gno</span></div>
+                <div class="tag">Every realm call has a price.</div>
+                <div class="typed" id="w-typed"><span id="w-type"></span><span class="caret" id="w-caret"></span></div>
+            </div>
+
+            <!-- 2 · the realm -->
+            <div class="layer" id="l-realm">
+                <div class="head">
+                    <span>gno.land/r/<b>g12z…zxa2</b>/budgetboard</span>
+                    <span class="pill">live on onyx-1</span>
+                </div>
+                <div class="rows">
+                    <div class="row">
+                        <span class="fn"><em>fn</em> Publish</span>
+                        <span class="gas" id="r-gas-1">0<span>gas</span></span>
+                        <span class="stat" id="r-st-1">pass</span>
+                    </div>
+                    <div class="row">
+                        <span class="fn"><em>fn</em> Register</span>
+                        <span class="gas" id="r-gas-2">0<span>gas</span></span>
+                        <span class="stat" id="r-st-2">pass</span>
+                    </div>
+                    <div class="row">
+                        <span class="fn"><em>fn</em> PostQuest</span>
+                        <span class="gas" id="r-gas-3">0<span>gas</span></span>
+                        <span class="stat" id="r-st-3">pass</span>
+                    </div>
+                </div>
+                <div class="foot">
+                    <span>measured on <b>testnet</b> · one call each</span>
+                    <span>budget <b>3,000,000</b> gas</span>
+                </div>
+            </div>
+
+            <!-- 3 · check -->
+            <div class="layer" id="l-check">
+                <div class="bar">
+                    <span class="lights"><i></i><i></i><i></i></span>
+                    <span>~/realmbudget &nbsp;/&nbsp; onyx-1 &nbsp;/&nbsp; check</span>
+                </div>
+                <div class="body">
+                    <span class="cmd" id="c-cmd"></span>
+                    <div class="meter"><i id="c-meter"></i></div>
+                    <span class="ln dim" id="c-l1">measuring 3 calls on testnet</span>
+                    <span class="ln" id="c-l2">Publish      <span id="c-gas-1">0</span> gas</span>
+                    <span class="ln" id="c-l3">Register     <span id="c-gas-2">0</span> gas</span>
+                    <span class="ln" id="c-l4">PostQuest    <span id="c-gas-3">0</span> gas</span>
+                </div>
+                <div class="tail">
+                    <span>report <b id="c-l5">sha256:0943cbd3…</b></span>
+                    <span id="c-l6"></span>
+                </div>
+            </div>
+
+            <!-- 4 · report and budget -->
+            <div class="layer" id="l-report">
+                <div class="top">
+                    <div>
+                        <div class="kicker">check report · canonical json</div>
+                        <div class="big"><span id="p-big">0</span><small>gas</small></div>
+                    </div>
+                    <div class="state" id="p-state" style="color: var(--amber)">over</div>
+                </div>
+
+                <div class="track">
+                    <i class="fill" id="p-fill"></i>
+                    <i class="overfill" id="p-over"></i>
+                    <div class="handle" id="p-handle"><span id="p-handle-label">3,000,000</span></div>
+                </div>
+                <div class="scale">
+                    <span>0</span>
+                    <span id="p-scale-budget">budget 3,000,000</span>
+                    <span>4,000,000</span>
+                </div>
+
+                <div class="facts">
+                    <div><span class="k">source</span><b>testnet</b></div>
+                    <div><span class="k">calls</span><b>1</b></div>
+                    <div><span class="k">budget</span><b id="p-fact-budget">3,000,000</b></div>
+                    <div><span class="k">report</span><b id="p-hash">sha256:0943cbd3…</b></div>
+                </div>
+            </div>
+
+            <!-- 5 · lint -->
+            <div class="layer" id="l-lint">
+                <div class="head">
+                    <span><b>RB001</b> storage write inside a loop</span>
+                    <span id="l-file">tavernledger.gno:42</span>
+                </div>
+                <div class="code"><span id="l-code"><span class="kw">for</span> _, e := <span class="kw">range</span> store {
+    <span class="fn">Set</span>(e.Key, e)
+}</span></div>
+                <div class="flag" id="l-flag">1 finding · fail_on = error</div>
+                <div class="fix">
+                    <span>bound the loop, write once</span>
+                    <b id="l-fixed">fixed</b>
+                </div>
+                <div class="save">
+                    <div class="n"><span id="l-save">0</span><small>gas saved per call</small></div>
+                    <div class="l">measured on<br>the same fixture</div>
+                </div>
+            </div>
+
+            <!-- 6 · board row -->
+            <div class="layer" id="l-board">
+                <div class="head"><span>budgetboard · one row per realm and publisher</span><b id="b-height">height 1643233</b></div>
+                <div class="cells">
+                    <span class="h">realm</span><span class="h">publisher</span><span class="h">source</span><span class="h">fn</span><span class="h">hash</span>
+                    <span class="k" id="b-realm">…/budgetboard</span>
+                    <span class="k" id="b-pub">g12z…zxa2</span>
+                    <span class="k" id="b-src">testnet</span>
+                    <span class="k" id="b-fn">1</span>
+                    <span class="k a" id="b-hash">sha256:0943cbd3…</span>
+                </div>
+                <div class="foot">
+                    <span>publish <b id="b-gas">4,363,399</b> gas · 2,227 bytes · 222,700ugnot</span>
+                    <span>latest entry wins</span>
+                </div>
+            </div>
+
+            <!-- 7 · outro -->
+            <div class="layer" id="l-outro">
+                <div class="brand">realmbudget<span class="sep">./</span><span class="slug">gno</span></div>
+                <div class="line">Every realm call has a price. Know it before it ships.</div>
+                <div class="meta">measured gas · sample scenario · apache 2.0</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="hud">
+        <div class="cursor" id="human">
+            <svg class="arrow" viewBox="0 0 24 24" fill="none">
+                <path d="M5 2.6 20 12.4l-6.4 1.2L16.4 21l-2.6 1.1-3-7.3L5 19.4V2.6Z" fill="#f4f1ff" stroke="#07050d" stroke-width="1.3"/>
+            </svg>
+            <span class="pill">You</span>
+        </div>
+
+        <div class="cursor" id="agent">
+            <svg class="arrow" viewBox="0 0 24 24" fill="none">
+                <path d="M5 2.6 20 12.4l-6.4 1.2L16.4 21l-2.6 1.1-3-7.3L5 19.4V2.6Z" fill="url(#ag)" stroke="#07050d" stroke-width="1.3"/>
+                <defs>
+                    <linearGradient id="ag" x1="5" y1="3" x2="18" y2="22" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#22d3ee"/><stop offset=".5" stop-color="#a78bfa"/><stop offset="1" stop-color="#e879f9"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+            <span class="pill">RealmBudget</span>
+        </div>
+
+        <div class="ripple" id="ripple"></div>
+    </div>
+
+    <div id="debug"></div>
+</div>
+
+<script src="film.js"></script>
+</body>
+</html>

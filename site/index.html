@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RealmBudget · Cost awareness for Gno realms</title>
+    <meta name="description" content="Measure what every realm call costs in gas and storage, fail the check when a call crosses its budget, and publish a per-function summary to an on-chain board.">
+    <meta property="og:title" content="RealmBudget · Cost awareness for Gno realms">
+    <meta property="og:description" content="Every realm call has a price. Measure it, budget it, publish it.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="RealmBudget">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2307050d'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%2322d3ee' stroke-width='3'/%3E%3C/svg%3E">
+
+    <style>
+        @font-face { font-family: "Unbounded"; src: url("assets/fonts/unbounded-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+        @font-face { font-family: "Unbounded"; src: url("assets/fonts/unbounded-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+        @font-face { font-family: "Unbounded"; src: url("assets/fonts/unbounded-latin-900-normal.woff2") format("woff2"); font-weight: 900; font-display: swap; }
+        @font-face { font-family: "Instrument Sans"; src: url("assets/fonts/instrument-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+        @font-face { font-family: "Instrument Sans"; src: url("assets/fonts/instrument-sans-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+        @font-face { font-family: "Instrument Sans"; src: url("assets/fonts/instrument-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+        @font-face { font-family: "Instrument Sans"; src: url("assets/fonts/instrument-sans-latin-400-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; font-display: swap; }
+        @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+        @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+        @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
+        /* ============================================================
+           TOKENS
+           ============================================================ */
+        :root {
+            --void:        #07050d;
+            --void-2:      #0c0a16;
+            --panel:       rgba(15, 12, 30, 0.9);
+            --paper:       #f4f1ff;
+            --muted:       #a9a1c6;
+            --faint:       #7a72a3;
+
+            --cyan:        #22d3ee;
+            --violet:      #7c3aed;
+            --magenta:     #e879f9;
+            --amber:       #fbbf24;
+
+            --t1:          #22d3ee;   /* lint     prevent  */
+            --t2:          #e879f9;   /* budget   detect   */
+            --t3:          #fbbf24;   /* publish  record   */
+
+            --font-display: "Unbounded", sans-serif;
+            --font-body:    "Instrument Sans", sans-serif;
+            --font-mono:    "JetBrains Mono", monospace;
+
+            --radius-lg: 22px;
+            --radius-md: 14px;
+            --ease-out: cubic-bezier(.22, 1, .36, 1);
+            --nav-h: 72px;
+            --hair: rgba(244, 241, 255, .08);
+            --hair-strong: rgba(244, 241, 255, .14);
+
+            color-scheme: dark;
+        }
+
+        :root[data-theme="light"] {
+            --void:        #ffffff;
+            --void-2:      #f4f4f5;
+            --panel:       rgba(255, 255, 255, 0.92);
+            --paper:       #09090b;
+            --muted:       #52525b;
+            --faint:       #71717a;
+            --cyan:        #0e7490;
+            --magenta:     #a21caf;
+            --amber:       #b45309;
+            --t1:          #db2777;
+            --t2:          #0369a1;
+            --t3:          #7c3aed;
+            --violet:      #6d28d9;
+            --hair:        rgba(0, 0, 0, .08);
+            --hair-strong: rgba(0, 0, 0, .14);
+
+            color-scheme: light;
+        }
+
+        /* ============================================================
+           RESET / BASE
+           ============================================================ */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: calc(var(--nav-h) + 10px);
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--void);
+            color: var(--paper);
+            line-height: 1.6;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        ::selection { background: var(--violet); color: #f4f1ff; }
+
+        a { color: inherit; }
+
+        img, svg, video { display: block; max-width: 100%; }
+
+        :focus-visible {
+            outline: 2px solid var(--cyan);
+            outline-offset: 3px;
+            border-radius: 4px;
+        }
+
+        .wrap {
+            width: min(1200px, 92%);
+            margin-inline: auto;
+        }
+
+        .mono {
+            font-family: var(--font-mono);
+            font-size: .74rem;
+            letter-spacing: .05em;
+            color: var(--faint);
+        }
+
+        /* ============================================================
+           BACKGROUND LAYERS
+           ============================================================ */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: -3;
+            overflow: hidden;
+            background: var(--void);
+        }
+
+        .bg__mesh {
+            position: absolute;
+            inset: -20%;
+            background:
+                radial-gradient(38% 44% at 18% 8%, rgba(34, 211, 238, .14), transparent 62%),
+                radial-gradient(34% 40% at 86% 18%, rgba(232, 121, 249, .13), transparent 64%),
+                radial-gradient(52% 52% at 62% 92%, rgba(124, 58, 237, .22), transparent 66%),
+                radial-gradient(30% 34% at 8% 78%, rgba(251, 191, 36, .07), transparent 70%);
+            filter: blur(6px);
+        }
+
+        .bg__grid {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(to right, rgba(244, 241, 255, .045) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(244, 241, 255, .045) 1px, transparent 1px);
+            background-size: 72px 72px;
+            mask-image: radial-gradient(70% 60% at 50% 30%, #000 30%, transparent 82%);
+            -webkit-mask-image: radial-gradient(70% 60% at 50% 30%, #000 30%, transparent 82%);
+        }
+
+        .bg__noise {
+            position: absolute;
+            inset: 0;
+            opacity: .05;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        :root[data-theme="light"] .bg__mesh { opacity: .5; filter: blur(10px); }
+        :root[data-theme="light"] .bg__grid { opacity: .5; }
+        :root[data-theme="light"] .bg__noise { opacity: .02; }
+
+        /* ============================================================
+           NAV
+           ============================================================ */
+        .nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            height: var(--nav-h);
+            display: flex;
+            align-items: center;
+            background: color-mix(in srgb, var(--void) 88%, transparent);
+            border-bottom: 1px solid var(--hair);
+        }
+
+        .nav__inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+        }
+
+        .nav__brand {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 1rem;
+            letter-spacing: .01em;
+            text-decoration: none;
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .nav__brand .sep { color: var(--faint); font-family: var(--font-mono); font-weight: 400; font-size: .8rem; }
+        .nav__brand .slug { color: var(--violet); }
+        :root[data-theme="light"] .nav__brand .slug { color: var(--violet); }
+
+        .nav__links {
+            display: flex;
+            align-items: center;
+            gap: 26px;
+        }
+
+        .nav__links a {
+            text-decoration: none;
+            color: var(--muted);
+            font-size: .95rem;
+            transition: color .2s;
+        }
+
+        .nav__links a:hover { color: var(--paper); }
+
+        .nav__right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .nav__cta {
+            font-family: var(--font-mono);
+            font-size: .78rem;
+            color: var(--paper);
+            text-decoration: none;
+            padding: 8px 16px;
+            border: 1px solid rgba(124, 58, 237, .5);
+            border-radius: 999px;
+            background: rgba(124, 58, 237, .14);
+            transition: background .2s, border-color .2s, box-shadow .2s;
+        }
+
+        .nav__cta:hover {
+            background: rgba(124, 58, 237, .28);
+            border-color: var(--violet);
+            box-shadow: 0 0 22px rgba(124, 58, 237, .35);
+        }
+
+        .nav__theme-toggle {
+            background: transparent;
+            border: 1px solid var(--hair);
+            color: var(--muted);
+            cursor: pointer;
+            padding: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            transition: color .2s, background .2s, border-color .2s;
+        }
+
+        .nav__theme-toggle:hover { color: var(--paper); background: rgba(244, 241, 255, .05); }
+        :root[data-theme="light"] .nav__theme-toggle:hover { background: rgba(0, 0, 0, .05); }
+        :root[data-theme="light"] .nav__theme-toggle .moon { display: none; }
+        :root:not([data-theme="light"]) .nav__theme-toggle .sun { display: none; }
+
+        /* ============================================================
+           HERO
+           ============================================================ */
+        .hero {
+            position: relative;
+            padding: clamp(56px, 9vw, 108px) 0 0;
+        }
+
+        .hero__grid {
+            display: grid;
+            grid-template-columns: 1.15fr .85fr;
+            gap: clamp(32px, 5vw, 72px);
+            align-items: start;
+        }
+
+        .hero__kicker {
+            font-family: var(--font-mono);
+            font-size: .78rem;
+            color: var(--muted);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 26px;
+            text-decoration: none;
+        }
+
+        .hero__kicker .pulse {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--t1);
+            box-shadow: 0 0 0 0 rgba(34, 211, 238, .6);
+            animation: pulse 2.4s infinite;
+            flex: none;
+        }
+
+        @keyframes pulse {
+            0%   { box-shadow: 0 0 0 0 rgba(34, 211, 238, .55); }
+            70%  { box-shadow: 0 0 0 9px rgba(34, 211, 238, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); }
+        }
+
+        .hero__title {
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: clamp(2.3rem, 5.4vw, 4.2rem);
+            line-height: 1.05;
+            letter-spacing: -.015em;
+        }
+
+        .hero__title .grad {
+            display: block;
+            color: var(--cyan);
+            padding-bottom: .08em;
+        }
+
+        .hero__sub {
+            margin-top: 26px;
+            max-width: 30em;
+            color: var(--muted);
+            font-size: clamp(1.02rem, 1.5vw, 1.16rem);
+            line-height: 1.65;
+        }
+
+        .hero__sub strong { color: var(--paper); font-weight: 600; }
+
+        .hero__ctas {
+            margin-top: 36px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            font-size: 1rem;
+            padding: 14px 26px;
+            border-radius: 999px;
+            text-decoration: none;
+            transition: transform .25s var(--ease-out), box-shadow .25s, background .2s, border-color .2s;
+        }
+
+        .btn svg { transition: transform .25s var(--ease-out); }
+        .btn:hover svg { transform: translateY(2px); }
+
+        .btn--primary {
+            background: var(--violet);
+            color: #f4f1ff;
+            box-shadow: 0 8px 30px rgba(124, 58, 237, .35);
+        }
+
+        .btn--primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 44px rgba(124, 58, 237, .5);
+        }
+
+        .btn--ghost {
+            border: 1px solid var(--hair-strong);
+            color: var(--paper);
+            background: rgba(244, 241, 255, .03);
+        }
+
+        .btn--ghost:hover {
+            transform: translateY(-2px);
+            border-color: rgba(244, 241, 255, .4);
+            background: rgba(244, 241, 255, .07);
+        }
+
+        :root[data-theme="light"] .btn--ghost { background: rgba(0, 0, 0, .03); }
+        :root[data-theme="light"] .btn--ghost:hover { border-color: rgba(0, 0, 0, .35); background: rgba(0, 0, 0, .06); }
+
+        .hero__foot {
+            margin-top: 42px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px 22px;
+            font-family: var(--font-mono);
+            font-size: .72rem;
+            color: var(--faint);
+            letter-spacing: .06em;
+        }
+
+        .hero__foot span { display: inline-flex; align-items: center; gap: 8px; }
+        .hero__foot i { color: var(--violet); font-style: normal; }
+        :root[data-theme="light"] .hero__foot i { color: var(--violet); }
+
+        /* ---- terminal panel ---- */
+        .hero__panel {
+            position: relative;
+            margin-top: 8px;
+            min-width: 0;
+            transform: translateY(56px) rotate(1.2deg);
+            animation: panel-in 1s var(--ease-out) .5s both;
+        }
+
+        @keyframes panel-in {
+            from { opacity: 0; transform: translateY(120px) rotate(2.4deg) scale(.96); }
+            to   { opacity: 1; transform: translateY(56px) rotate(1.2deg) scale(1); }
+        }
+
+        .term {
+            border: 1px solid var(--hair-strong);
+            border-radius: var(--radius-lg);
+            background: var(--panel);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(124, 58, 237, .12), 0 0 60px rgba(124, 58, 237, .18);
+            overflow: hidden;
+        }
+
+        :root[data-theme="light"] .term {
+            box-shadow: 0 30px 80px rgba(0, 0, 0, .08), 0 0 0 1px rgba(0, 0, 0, .05);
+        }
+
+        .term__bar {
+            padding: 13px 16px;
+            border-bottom: 1px solid var(--hair);
+            background: rgba(12, 10, 22, .4);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        :root[data-theme="light"] .term__bar { background: rgba(0, 0, 0, .03); }
+
+        .term__bar .lights { display: flex; gap: 7px; flex: none; }
+        .term__bar .lights span { width: 10px; height: 10px; border-radius: 50%; }
+        .term__bar .lights span:nth-child(1) { background: #ff5f57; }
+        .term__bar .lights span:nth-child(2) { background: #febc2e; }
+        .term__bar .lights span:nth-child(3) { background: #28c840; }
+
+        .term__bar .path {
+            margin-left: 6px;
+            font-family: var(--font-mono);
+            font-size: .71rem;
+            color: var(--faint);
+            letter-spacing: .03em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .term__rerun {
+            margin-left: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-family: var(--font-mono);
+            font-size: .66rem;
+            letter-spacing: .05em;
+            color: var(--muted);
+            background: rgba(244, 241, 255, .05);
+            border: 1px solid var(--hair);
+            border-radius: 999px;
+            padding: 6px 11px;
+            cursor: pointer;
+            transition: color .2s, border-color .2s, box-shadow .2s;
+            flex: none;
+        }
+
+        .term__rerun:hover { color: var(--paper); border-color: var(--t1); box-shadow: 0 0 14px rgba(34, 211, 238, .25); }
+        :root[data-theme="light"] .term__rerun { background: rgba(0, 0, 0, .05); }
+
+        .term__tabs {
+            display: flex;
+            gap: 6px;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--hair);
+        }
+
+        .demo-tab {
+            font-family: var(--font-mono);
+            font-size: .68rem;
+            letter-spacing: .04em;
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            background: none;
+            color: var(--muted);
+            cursor: pointer;
+            transition: color .2s, background .2s, border-color .2s;
+        }
+
+        .demo-tab:hover { background: rgba(244, 241, 255, .05); color: var(--paper); }
+        :root[data-theme="light"] .demo-tab:hover { background: rgba(0, 0, 0, .05); }
+
+        .demo-tab.is-active {
+            background: rgba(244, 241, 255, .07);
+            color: var(--paper);
+            border-color: var(--hair-strong);
+        }
+
+        :root[data-theme="light"] .demo-tab.is-active { background: #fff; border-color: rgba(0, 0, 0, .15); box-shadow: 0 2px 4px rgba(0, 0, 0, .05); }
+
+        .term__body {
+            padding: 16px 18px 18px;
+            font-family: var(--font-mono);
+            font-size: .735rem;
+            line-height: 1.8;
+            color: var(--muted);
+            min-height: 262px;
+        }
+
+        .term__body .ln { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .term__body .cmd { color: var(--paper); }
+        .term__body .cmd::before { content: "$ "; color: var(--violet); }
+        :root[data-theme="light"] .term__body .cmd::before { color: var(--violet); }
+        .term__body .dim { color: var(--faint); }
+        .term__body .cy { color: var(--cyan); }
+        .term__body .mg { color: var(--magenta); }
+        .term__body .am { color: var(--amber); }
+        .term__body .ok { color: #34d399; }
+        :root[data-theme="light"] .term__body .ok { color: #047857; }
+        .term__body .bad { color: #fb7185; }
+        :root[data-theme="light"] .term__body .bad { color: #be123c; }
+        .term__body .ln.pad { display: block; min-height: .9em; }
+
+        .term__detail {
+            padding: 12px 18px;
+            border-top: 1px solid var(--hair);
+            font-family: var(--font-mono);
+            font-size: .68rem;
+            color: var(--faint);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 44px;
+        }
+
+        .term__detail .ctx {
+            color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .term__detail .ctx b { color: var(--paper); font-weight: 500; }
+
+        .term__detail .reset {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: var(--font-mono);
+            font-size: .64rem;
+            letter-spacing: .05em;
+            color: var(--t1);
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 6px;
+            white-space: nowrap;
+            transition: color .2s, background .2s;
+        }
+
+        .term__detail .reset:hover { color: var(--paper); background: rgba(34, 211, 238, .12); }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: .66rem;
+            letter-spacing: .05em;
+            color: var(--muted);
+            padding: 7px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--hair);
+            background: cubic-bezier(0, 0, 0, 0);
+            background: rgba(12, 10, 22, .7);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+        }
+
+        :root[data-theme="light"] .chip { background: rgba(255, 255, 255, .85); box-shadow: 0 12px 30px rgba(0, 0, 0, .06); }
+        .chip i { color: var(--t1); font-style: normal; }
+
+        .hero__chips {
+            position: absolute;
+            left: -26px;
+            bottom: 34px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+        }
+
+        .hero__chips .chip:nth-child(2) { margin-left: 26px; }
+
+        /* ============================================================
+           MARQUEE
+           ============================================================ */
+        .marq {
+            margin-top: 120px;
+            border-top: 1px solid var(--hair);
+            border-bottom: 1px solid var(--hair);
+            background: rgba(244, 241, 255, .015);
+            overflow: hidden;
+            padding: 13px 0;
+            mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+            -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+        }
+
+        :root[data-theme="light"] .marq { background: rgba(0, 0, 0, .02); }
+
+        .marq__track {
+            display: flex;
+            gap: 0;
+            width: max-content;
+            animation: marq 42s linear infinite;
+        }
+
+        .marq__track span {
+            font-family: var(--font-mono);
+            font-size: .72rem;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: var(--faint);
+            padding-right: 26px;
+            white-space: nowrap;
+        }
+
+        .marq__track span b { color: var(--muted); font-weight: 400; }
+
+        @keyframes marq { to { transform: translateX(-50%); } }
+
+        @media (prefers-reduced-motion: reduce) {
+            .marq__track { animation: none; }
+            .hero__panel { animation: none; }
+            .hero__kicker .pulse { animation: none; }
+        }
+
+        /* ============================================================
+           SECTIONS
+           ============================================================ */
+        section { position: relative; }
+
+        .sec {
+            padding: clamp(72px, 9vw, 118px) 0 0;
+        }
+
+        .sec__head {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 18px 40px;
+            margin-bottom: clamp(30px, 4vw, 46px);
+        }
+
+        .sec__kicker {
+            font-family: var(--font-mono);
+            font-size: .72rem;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: var(--faint);
+            margin-bottom: 14px;
+        }
+
+        .sec__title {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: clamp(1.55rem, 3.1vw, 2.35rem);
+            line-height: 1.15;
+            letter-spacing: -.01em;
+            max-width: 22em;
+        }
+
+        .sec__title em {
+            font-style: normal;
+            color: var(--cyan);
+        }
+
+        .sec__note {
+            max-width: 26em;
+            color: var(--muted);
+            font-size: .98rem;
+        }
+
+        /* ============================================================
+           PIPELINE TIERS
+           ============================================================ */
+        .tiers {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            position: relative;
+        }
+
+        .beam {
+            position: absolute;
+            top: -26px;
+            left: 0;
+            right: 0;
+            height: 1px;
+            border-top: 1px dashed var(--hair-strong);
+        }
+
+        .beam::before, .beam::after {
+            content: "";
+            position: absolute;
+            top: -3px;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--violet);
+        }
+
+        .beam::before { left: 0; }
+        .beam::after { right: 0; }
+
+        .tier {
+            --tier-c: var(--violet);
+            position: relative;
+            border: 1px solid var(--hair);
+            border-radius: var(--radius-lg);
+            background: var(--panel);
+            padding: 26px 24px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow: hidden;
+            transition: transform .35s var(--ease-out), border-color .3s, box-shadow .35s;
+        }
+
+        .tier::before {
+            content: "";
+            position: absolute;
+            inset: 0 0 auto 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--tier-c), transparent);
+            opacity: .7;
+        }
+
+        .tier:hover {
+            transform: translateY(-4px);
+            border-color: color-mix(in srgb, var(--tier-c) 45%, transparent);
+            box-shadow: 0 26px 60px rgba(0, 0, 0, .45), 0 0 44px color-mix(in srgb, var(--tier-c) 22%, transparent);
+        }
+
+        :root[data-theme="light"] .tier:hover { box-shadow: 0 24px 44px rgba(0, 0, 0, .1), 0 0 30px color-mix(in srgb, var(--tier-c) 22%, transparent); }
+        :root[data-theme="light"] .tier { background: rgba(255, 255, 255, .85); }
+
+        .tier--1 { --tier-c: var(--t1); }
+        .tier--2 { --tier-c: var(--t2); }
+        .tier--3 { --tier-c: var(--t3); }
+
+        .tier__ghost {
+            position: absolute;
+            right: 14px;
+            top: -6px;
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 4.6rem;
+            line-height: 1;
+            color: rgba(244, 241, 255, .05);
+            pointer-events: none;
+            user-select: none;
+        }
+
+        :root[data-theme="light"] .tier__ghost { color: rgba(0, 0, 0, .05); }
+
+        .tier__step {
+            font-family: var(--font-mono);
+            font-size: .7rem;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: var(--tier-c);
+        }
+
+        .tier__title {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 1.24rem;
+            line-height: 1.25;
+        }
+
+        .tier__desc {
+            color: var(--muted);
+            font-size: .95rem;
+            line-height: 1.6;
+        }
+
+        .tier__desc code {
+            font-family: var(--font-mono);
+            font-size: .84em;
+            background: rgba(244, 241, 255, .07);
+            border-radius: 5px;
+            padding: 1px 5px;
+            color: var(--paper);
+        }
+
+        :root[data-theme="light"] .tier__desc code { background: rgba(0, 0, 0, .06); }
+
+        .tier__list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: .9rem;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .tier__list li {
+            display: flex;
+            gap: 9px;
+            align-items: baseline;
+        }
+
+        .tier__list li::before {
+            content: "";
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--tier-c);
+            flex: none;
+            transform: translateY(-2px);
+            opacity: .85;
+        }
+
+        .tier__foot {
+            margin-top: auto;
+            padding-top: 16px;
+            border-top: 1px solid var(--hair);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-family: var(--font-mono);
+            font-size: .68rem;
+            color: var(--faint);
+            letter-spacing: .04em;
+        }
+
+        .tier__foot b { color: var(--tier-c); font-weight: 500; }
+
+        .tier__icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            border: 1px solid color-mix(in srgb, var(--tier-c) 40%, transparent);
+            background: color-mix(in srgb, var(--tier-c) 12%, transparent);
+            color: var(--tier-c);
+        }
+
+        /* ============================================================
+           LOOP STEPS
+           ============================================================ */
+        .loop {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .step {
+            display: grid;
+            grid-template-columns: 52px 1fr;
+            gap: 18px;
+            border: 1px solid var(--hair);
+            border-radius: var(--radius-md);
+            padding: 22px;
+            background: rgba(12, 10, 22, .45);
+            transition: border-color .3s, background .3s;
+        }
+
+        .step:hover { border-color: var(--hair-strong); background: rgba(15, 12, 30, .7); }
+        :root[data-theme="light"] .step { background: rgba(255, 255, 255, .6); }
+        :root[data-theme="light"] .step:hover { background: #fff; }
+
+        .step__n {
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 1.5rem;
+            color: var(--violet);
+            line-height: 1.1;
+            letter-spacing: -.02em;
+        }
+
+        .step__title {
+            font-weight: 600;
+            font-size: 1.02rem;
+            margin-bottom: 6px;
+        }
+
+        .step__body {
+            color: var(--muted);
+            font-size: .93rem;
+            line-height: 1.6;
+        }
+
+        .step__cmd {
+            margin-top: 14px;
+            font-family: var(--font-mono);
+            font-size: .74rem;
+            color: var(--muted);
+            background: rgba(7, 5, 13, .6);
+            border: 1px solid var(--hair);
+            border-radius: 9px;
+            padding: 10px 12px;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        :root[data-theme="light"] .step__cmd { background: rgba(0, 0, 0, .03); }
+        .step__cmd b { color: var(--cyan); font-weight: 500; }
+
+        /* ============================================================
+           EVIDENCE
+           ============================================================ */
+        .evidence {
+            display: grid;
+            grid-template-columns: 1.35fr .65fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .panel {
+            border: 1px solid var(--hair);
+            border-radius: var(--radius-lg);
+            background: var(--panel);
+            overflow: hidden;
+            min-width: 0;
+        }
+
+        .panel__head {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--hair);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            font-family: var(--font-mono);
+            font-size: .7rem;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--faint);
+        }
+
+        .panel__head b { color: var(--muted); font-weight: 400; }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .88rem;
+        }
+
+        .table th, .table td {
+            text-align: left;
+            padding: 12px 20px;
+            border-bottom: 1px solid rgba(244, 241, 255, .05);
+            vertical-align: top;
+        }
+
+        :root[data-theme="light"] .table th, :root[data-theme="light"] .table td { border-bottom-color: rgba(0, 0, 0, .06); }
+
+        .table thead th {
+            font-family: var(--font-mono);
+            font-size: .66rem;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--faint);
+            font-weight: 400;
+            padding-top: 14px;
+            padding-bottom: 14px;
+        }
+
+        .table tbody tr:last-child td { border-bottom: none; }
+
+        .table thead th:nth-child(1) { width: 40%; }
+        .table thead th:nth-child(2) { width: 13%; }
+        .table thead th:nth-child(3) { width: 25%; }
+        .table thead th:nth-child(4) { width: 22%; }
+
+        .table td.num {
+            font-family: var(--font-mono);
+            font-size: .82rem;
+            color: var(--paper);
+            white-space: nowrap;
+        }
+
+        .table td.where {
+            color: var(--faint);
+            font-family: var(--font-mono);
+            font-size: .74rem;
+        }
+
+        .table td.what { color: var(--muted); }
+
+        .table tr.grp td {
+            padding-top: 18px;
+            font-family: var(--font-mono);
+            font-size: .66rem;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--faint);
+            background: rgba(244, 241, 255, .015);
+        }
+
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-family: var(--font-mono);
+            font-size: .68rem;
+            letter-spacing: .05em;
+        }
+
+        .status::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .status.pass { color: #34d399; }
+        .status.over { color: #fbbf24; }
+        :root[data-theme="light"] .status.pass { color: #047857; }
+        :root[data-theme="light"] .status.over { color: #b45309; }
+
+        .panel__foot {
+            padding: 14px 20px;
+            border-top: 1px solid var(--hair);
+            font-family: var(--font-mono);
+            font-size: .68rem;
+            color: var(--faint);
+            line-height: 1.7;
+        }
+
+        /* side stack */
+        .stack { display: flex; flex-direction: column; gap: 16px; }
+
+        .statuslist {
+            list-style: none;
+            padding: 16px 20px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+            font-size: .89rem;
+            color: var(--muted);
+        }
+
+        .statuslist li { display: grid; grid-template-columns: 16px 1fr; gap: 10px; align-items: baseline; }
+
+        .statuslist li svg { transform: translateY(2px); }
+        .statuslist li.yes svg { color: #34d399; }
+        .statuslist li.no svg { color: var(--faint); }
+        :root[data-theme="light"] .statuslist li.yes svg { color: #047857; }
+
+        .statuslist li.no { color: var(--faint); }
+
+        /* ============================================================
+           BOARD
+           ============================================================ */
+        .board {
+            display: grid;
+            grid-template-columns: 1.05fr .95fr;
+            gap: clamp(26px, 4vw, 56px);
+            align-items: center;
+        }
+
+        .board__row {
+            min-width: 0;
+            border: 1px solid var(--hair-strong);
+            border-radius: var(--radius-lg);
+            background: var(--panel);
+            overflow: hidden;
+            box-shadow: 0 30px 70px rgba(0, 0, 0, .45);
+        }
+
+        :root[data-theme="light"] .board__row { box-shadow: 0 20px 50px rgba(0, 0, 0, .08); }
+
+        .board__row table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-family: var(--font-mono);
+            font-size: .74rem;
+        }
+
+        .board__row th:nth-child(1) { width: 46%; }
+        .board__row th:nth-child(2) { width: 16%; }
+        .board__row th:nth-child(3) { width: 13%; }
+        .board__row th:nth-child(4) { width: 8%; }
+        .board__row th:nth-child(5) { width: 17%; }
+
+        .board__row th {
+            text-align: left;
+            padding: 12px 14px;
+            color: var(--faint);
+            font-weight: 400;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            font-size: .62rem;
+            border-bottom: 1px solid var(--hair);
+        }
+
+        .board__row td {
+            padding: 14px;
+            color: var(--muted);
+            border-bottom: 1px solid var(--hair);
+            overflow-wrap: anywhere;
+        }
+
+        .board__row tr:last-child td { border-bottom: none; }
+        .board__row td em { color: var(--paper); font-style: normal; }
+        .board__row td .h { color: var(--t3); }
+
+        .board__body { min-width: 0; }
+
+        .board > * { min-width: 0; }
+
+        .board__body p { color: var(--muted); font-size: 1rem; line-height: 1.65; }
+        .board__body p + p { margin-top: 14px; }
+
+        .board__facts {
+            margin-top: 24px;
+            display: grid;
+            grid-template-columns: repeat(3, auto);
+            gap: 22px;
+            justify-content: start;
+        }
+
+        .fact__n {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 1.5rem;
+            line-height: 1.1;
+        }
+
+        .fact__n small { font-size: .6em; font-weight: 400; color: var(--faint); }
+
+        .fact__l {
+            font-family: var(--font-mono);
+            font-size: .64rem;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--faint);
+            margin-top: 4px;
+        }
+
+        /* ============================================================
+           FILM
+           ============================================================ */
+        .film {
+            display: grid;
+            grid-template-columns: 1.25fr .75fr;
+            gap: clamp(24px, 4vw, 48px);
+            align-items: center;
+        }
+
+        .film__frame {
+            position: relative;
+            border: 1px solid var(--hair-strong);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            background: #07050d;
+            box-shadow: 0 30px 70px rgba(0, 0, 0, .5), 0 0 0 1px rgba(124, 58, 237, .1);
+        }
+
+        .film__frame video { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; background: #07050d; }
+
+        .film__tag {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            font-family: var(--font-mono);
+            font-size: .64rem;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--paper);
+            background: rgba(7, 5, 13, .72);
+            border: 1px solid var(--hair-strong);
+            border-radius: 999px;
+            padding: 6px 11px;
+        }
+
+        .film__meta { color: var(--muted); font-size: .96rem; margin-top: 16px; }
+
+        .film__shots {
+            list-style: none;
+            margin-top: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: .9rem;
+            color: var(--muted);
+        }
+
+        .film__shots li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: baseline; }
+        .film__shots time { font-family: var(--font-mono); font-size: .7rem; color: var(--faint); letter-spacing: .04em; }
+
+        /* ============================================================
+           FAQ
+           ============================================================ */
+        .faq { border-top: 1px solid var(--hair); }
+
+        .faq__item { border-bottom: 1px solid var(--hair); }
+
+        .faq__q {
+            width: 100%;
+            background: none;
+            border: none;
+            color: var(--paper);
+            font-family: var(--font-body);
+            font-size: 1.02rem;
+            font-weight: 500;
+            text-align: left;
+            padding: 20px 40px 20px 0;
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .faq__q:hover { color: var(--cyan); }
+
+        .faq__q .sign {
+            position: relative;
+            width: 14px;
+            height: 14px;
+            flex: none;
+        }
+
+        .faq__q .sign::before, .faq__q .sign::after {
+            content: "";
+            position: absolute;
+            background: var(--faint);
+            transition: transform .3s var(--ease-out), background .2s;
+        }
+
+        .faq__q .sign::before { left: 0; right: 0; top: 6px; height: 1.5px; }
+        .faq__q .sign::after { top: 0; bottom: 0; left: 6px; width: 1.5px; }
+        .faq__q[aria-expanded="true"] .sign::after { transform: scaleY(0); }
+        .faq__q[aria-expanded="true"] .sign::before { background: var(--cyan); }
+
+        .faq__a {
+            overflow: hidden;
+            max-height: 0;
+            transition: max-height .38s var(--ease-out);
+        }
+
+        .faq__a p {
+            color: var(--muted);
+            font-size: .95rem;
+            line-height: 1.7;
+            padding: 0 0 20px;
+            max-width: 62em;
+        }
+
+        .faq__a p code {
+            font-family: var(--font-mono);
+            font-size: .84em;
+            background: rgba(244, 241, 255, .07);
+            padding: 1px 5px;
+            border-radius: 5px;
+            color: var(--paper);
+        }
+
+        :root[data-theme="light"] .faq__a p code { background: rgba(0, 0, 0, .06); }
+
+        /* ============================================================
+           LINKS STRIP + FOOTER
+           ============================================================ */
+        .strip {
+            margin-top: clamp(72px, 8vw, 108px);
+            border-top: 1px solid var(--hair);
+            border-bottom: 1px solid var(--hair);
+            background: rgba(244, 241, 255, .015);
+        }
+
+        :root[data-theme="light"] .strip { background: rgba(0, 0, 0, .02); }
+
+        .strip__inner {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1px;
+        }
+
+        .strip__cell {
+            padding: 24px 22px;
+            border-left: 1px solid var(--hair);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            text-decoration: none;
+            transition: background .25s;
+        }
+
+        .strip__cell:first-child { border-left: none; }
+        .strip__cell:hover { background: rgba(124, 58, 237, .1); }
+
+        .strip__label {
+            font-family: var(--font-mono);
+            font-size: .66rem;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--faint);
+        }
+
+        .strip__value {
+            font-size: .96rem;
+            color: var(--paper);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .strip__value span { color: var(--violet); }
+
+        .foot {
+            padding: 54px 0 40px;
+        }
+
+        .foot__inner {
+            display: flex;
+            flex-direction: column;
+            gap: 26px;
+        }
+
+        .foot__top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 28px;
+        }
+
+        .foot__brand {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .foot__brand .sep { color: var(--faint); font-family: var(--font-mono); font-weight: 400; font-size: .8rem; }
+        .foot__brand .slug { color: var(--violet); }
+
+        .foot__tagline {
+            color: var(--faint);
+            font-size: .88rem;
+            margin-top: 8px;
+            max-width: 34em;
+        }
+
+        .foot__links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 22px;
+            font-size: .92rem;
+        }
+
+        .foot__links a { color: var(--muted); text-decoration: none; transition: color .2s; }
+        .foot__links a:hover { color: var(--paper); }
+
+        .foot__bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            border-top: 1px solid var(--hair);
+            padding-top: 22px;
+            font-family: var(--font-mono);
+            font-size: .68rem;
+            color: var(--faint);
+            letter-spacing: .04em;
+        }
+
+        .foot__bottom .dots { display: inline-flex; align-items: center; gap: 8px; }
+        .foot__bottom .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+        .foot__bottom .dots i:nth-child(1) { background: var(--t1); }
+        .foot__bottom .dots i:nth-child(2) { background: var(--t2); }
+        .foot__bottom .dots i:nth-child(3) { background: var(--t3); }
+
+        /* ============================================================
+           REVEAL
+           ============================================================ */
+        .rise {
+            opacity: 0;
+            transform: translateY(18px);
+            transition: opacity .7s var(--ease-out), transform .7s var(--ease-out);
+        }
+
+        .rise.in { opacity: 1; transform: none; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .rise { opacity: 1; transform: none; transition: none; }
+            html { scroll-behavior: auto; }
+        }
+
+        /* ============================================================
+           RESPONSIVE
+           ============================================================ */
+        @media (max-width: 1000px) {
+            .hero__grid { grid-template-columns: 1fr; }
+            .hero__panel { transform: none; animation: none; margin-top: 34px; }
+            .hero__chips { display: none; }
+            .tiers { grid-template-columns: 1fr; }
+            .beam { display: none; }
+            .evidence { grid-template-columns: 1fr; }
+            .board { grid-template-columns: 1fr; }
+            .film { grid-template-columns: 1fr; }
+            .loop { grid-template-columns: 1fr; }
+            .strip__inner { grid-template-columns: 1fr; }
+            .strip__cell { border-left: none; border-top: 1px solid var(--hair); }
+            .strip__cell:first-child { border-top: none; }
+            .nav__links { display: none; }
+        }
+
+        @media (max-width: 620px) {
+            .marq { margin-top: 80px; }
+            .table th:nth-child(2), .table td:nth-child(2) { display: none; }
+            .term__body { font-size: .68rem; }
+            .board__facts { grid-template-columns: repeat(2, auto); }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg" aria-hidden="true">
+        <div class="bg__mesh"></div>
+        <div class="bg__grid"></div>
+        <div class="bg__noise"></div>
+    </div>
+
+    <!-- ================= NAV ================= -->
+    <header class="nav">
+        <div class="wrap nav__inner">
+            <a class="nav__brand" href="#top">
+                realmbudget <span class="sep">./</span><span class="slug">gno</span>
+            </a>
+            <nav class="nav__links" aria-label="Sections">
+                <a href="#pipeline">pipeline</a>
+                <a href="#evidence">numbers</a>
+                <a href="#board">board</a>
+                <a href="#film">film</a>
+                <a href="#faq">faq</a>
+            </nav>
+            <div class="nav__right">
+                <button class="nav__theme-toggle" id="theme" type="button" aria-label="Switch colour theme">
+                    <svg class="moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+                    <svg class="sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></svg>
+                </button>
+                <a class="nav__cta" href="https://github.com/Tollcraft/RealmBudget">github</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="top">
+        <!-- ================= HERO ================= -->
+        <section class="hero">
+            <div class="wrap hero__grid">
+                <div>
+                    <a class="hero__kicker" href="#board">
+                        <span class="pulse" aria-hidden="true"></span>
+                        live on onyx-1 <span aria-hidden="true">/</span> testnet <span aria-hidden="true">/</span> one entry on the board
+                    </a>
+
+                    <h1 class="hero__title">
+                        Every realm call has a price.
+                        <span class="grad">Know it before it ships.</span>
+                    </h1>
+
+                    <p class="hero__sub">
+                        RealmBudget measures the <strong>gas and storage</strong> of each call on a real
+                        chain, fails your check when a call crosses its budget, and publishes a
+                        per-function summary to an on-chain board. The full report stays in your repo;
+                        its <strong>sha256</strong> goes on chain.
+                    </p>
+
+                    <div class="hero__ctas">
+                        <a class="btn btn--primary" href="https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard">
+                            Open the live board
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+                        </a>
+                        <a class="btn btn--ghost" href="https://github.com/Tollcraft/RealmBudget#quick-start">
+                            Read the quickstart
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+                        </a>
+                    </div>
+
+                    <div class="hero__foot">
+                        <span><i>//</i> go cli</span>
+                        <span><i>//</i> costreport package</span>
+                        <span><i>//</i> budgetboard realm</span>
+                        <span><i>//</i> apache 2.0</span>
+                    </div>
+                </div>
+
+                <div class="hero__panel">
+                    <div class="term">
+                        <div class="term__bar">
+                            <span class="lights" aria-hidden="true"><span></span><span></span><span></span></span>
+                            <span class="path" id="termPath">~/realmbudget &nbsp;/&nbsp; onyx-1 &nbsp;/&nbsp; check</span>
+                            <button class="term__rerun" id="termRerun" type="button">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+                                rerun
+                            </button>
+                        </div>
+
+                        <div class="term__tabs" role="tablist" aria-label="Pipeline stage">
+                            <button class="demo-tab is-active" data-pane="lint" role="tab" aria-selected="true">1. lint</button>
+                            <button class="demo-tab" data-pane="check" role="tab" aria-selected="false">2. check</button>
+                            <button class="demo-tab" data-pane="publish" role="tab" aria-selected="false">3. publish</button>
+                        </div>
+
+                        <div class="term__body" id="termBody">
+                            <span class="ln cmd">realmbudget lint --config examples/realmbudget.toml</span>
+                            <span class="ln dim">&gt; parsing 3 files … done 11ms</span>
+                            <span class="ln"><span class="cy">RB005</span> examples/sample-realm-bad/realm.gno:9</span>
+                            <span class="ln dim">  Render ranges over all package state without paging</span>
+                            <span class="ln">exit <span class="bad">1</span> <span class="dim">· 1 finding at fail_on = error</span></span>
+                            <span class="ln pad"></span>
+                            <span class="ln cmd">realmbudget lint examples/sample-realm-good</span>
+                            <span class="ln dim">&gt; parsing 1 file … done 4ms</span>
+                            <span class="ln">exit <span class="ok">0</span> <span class="dim">· no findings</span></span>
+                        </div>
+
+                        <div class="term__detail">
+                            <span class="ctx" id="termCtx">ctx: <b>RB001</b> −661,086 · <b>RB004</b> −1,908,891 gas</span>
+                            <button class="reset" id="termReset" type="button" hidden>reset</button>
+                        </div>
+                    </div>
+
+                    <div class="hero__chips" aria-hidden="true">
+                        <span class="chip"><i>·</i> storage measured, not guessed</span>
+                        <span class="chip"><i>·</i> sha256 on chain</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= MARQUEE ================= -->
+        <div class="marq" aria-hidden="true">
+            <div class="marq__track">
+                <span>lint <b>·</b> budget <b>·</b> measure <b>·</b> publish <b>·</b> verify <b>·</b> sha256 <b>·</b> onyx-1 <b>·</b> exit codes <b>·</b> </span>
+                <span>lint <b>·</b> budget <b>·</b> measure <b>·</b> publish <b>·</b> verify <b>·</b> sha256 <b>·</b> onyx-1 <b>·</b> exit codes <b>·</b> </span>
+            </div>
+        </div>
+
+        <!-- ================= PIPELINE ================= -->
+        <section class="sec" id="pipeline">
+            <div class="wrap">
+                <div class="sec__head rise">
+                    <div>
+                        <div class="sec__kicker">the pipeline</div>
+                        <h2 class="sec__title">Three tiers, <em>one loop</em>. Prevent at compile time, detect at check time, record on chain.</h2>
+                    </div>
+                    <p class="sec__note">
+                        Each tier catches a different failure. Used together they close the gap
+                        between a patch that looks harmless and a bill every caller pays.
+                    </p>
+                </div>
+
+                <div class="tiers">
+                    <div class="beam" aria-hidden="true"></div>
+
+                    <article class="tier tier--1 rise">
+                        <span class="tier__ghost" aria-hidden="true">01</span>
+                        <span class="tier__icon" aria-hidden="true">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M4 12h13M4 18h6"/><circle cx="18" cy="6" r="2.2"/></svg>
+                        </span>
+                        <div>
+                            <div class="tier__step">01 / prevent</div>
+                            <h3 class="tier__title">Lint the source</h3>
+                        </div>
+                        <p class="tier__desc">
+                            Static rules over the syntax tree find structurally expensive code
+                            before a caller ever pays for it. A rule only ships with a fixture pair
+                            and a measured gas difference.
+                        </p>
+                        <ul class="tier__list">
+                            <li><code>RB001</code> storage writes inside a loop</li>
+                            <li><code>RB004</code> iteration without a bound</li>
+                            <li><code>RB005</code> Render over all package state</li>
+                        </ul>
+                        <div class="tier__foot">
+                            <span>measured savings</span>
+                            <b>661k / 1,908k / 144k gas</b>
+                        </div>
+                    </article>
+
+                    <article class="tier tier--2 rise">
+                        <span class="tier__ghost" aria-hidden="true">02</span>
+                        <span class="tier__icon" aria-hidden="true">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h4l3-9 4 13 3-8h4"/></svg>
+                        </span>
+                        <div>
+                            <div class="tier__step">02 / detect</div>
+                            <h3 class="tier__title">Budget every call</h3>
+                        </div>
+                        <p class="tier__desc">
+                            A scenario names the calls, their arguments, the setup steps and a gas
+                            budget. Each call is measured on a real chain and compared with its
+                            budget.
+                        </p>
+                        <ul class="tier__list">
+                            <li>statuses <code>pass</code>, <code>over</code>, <code>unbudgeted</code>, <code>failed</code></li>
+                            <li>exit codes 0, 1, 2, 3 for CI</li>
+                            <li>canonical JSON with a <code>sha256</code> hash</li>
+                        </ul>
+                        <div class="tier__foot">
+                            <span>sample scenario</span>
+                            <b>3,046,517 / 3,000,000 gas</b>
+                        </div>
+                    </article>
+
+                    <article class="tier tier--3 rise">
+                        <span class="tier__ghost" aria-hidden="true">03</span>
+                        <span class="tier__icon" aria-hidden="true">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H4zM8 20h8M12 16v4M8 9h5"/></svg>
+                        </span>
+                        <div>
+                            <div class="tier__step">03 / record</div>
+                            <h3 class="tier__title">Publish the summary</h3>
+                        </div>
+                        <p class="tier__desc">
+                            One <code>gnokey</code> call sends the per-function numbers and the
+                            report hash to <code>budgetboard</code>. Anyone can check the hash
+                            without paying chain storage for the full report.
+                        </p>
+                        <ul class="tier__list">
+                            <li>one row per realm and publisher</li>
+                            <li>latest entry wins, no history, no admin</li>
+                            <li>board paginated at 20 entries</li>
+                        </ul>
+                        <div class="tier__foot">
+                            <span>live publish</span>
+                            <b>4,363,399 gas @ 1643233</b>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= LOOP ================= -->
+        <section class="sec" id="loop">
+            <div class="wrap">
+                <div class="sec__head rise">
+                    <div>
+                        <div class="sec__kicker">the loop</div>
+                        <h2 class="sec__title">Four commands from a repository to <em>a row on chain</em>.</h2>
+                    </div>
+                    <p class="sec__note">
+                        No instrumentation and no fork of your realm. The tool calls the realm
+                        the way a user does and reads the receipt.
+                    </p>
+                </div>
+
+                <div class="loop">
+                    <div class="step rise">
+                        <div class="step__n">1</div>
+                        <div>
+                            <div class="step__title">Write the scenario</div>
+                            <p class="step__body">
+                                Name the realm, the node, the key, and one entry per call with its
+                                arguments, setup steps and gas budget.
+                            </p>
+                            <div class="step__cmd">[realm] path = "gno.land/r/<b>&lt;you&gt;</b>/tavernledger"</div>
+                        </div>
+                    </div>
+
+                    <div class="step rise">
+                        <div class="step__n">2</div>
+                        <div>
+                            <div class="step__title">Check the budget</div>
+                            <p class="step__body">
+                                Each call runs as <code>gnokey maketx call -simulate only</code>.
+                                Gas, storage delta and fee come from the printed receipt.
+                            </p>
+                            <div class="step__cmd">realmbudget check --config live.toml</div>
+                        </div>
+                    </div>
+
+                    <div class="step rise">
+                        <div class="step__n">3</div>
+                        <div>
+                            <div class="step__title">Publish the summary</div>
+                            <p class="step__body">
+                                The report becomes one gnokey call. The board stores the numbers,
+                                the source and the hash, then renders the row.
+                            </p>
+                            <div class="step__cmd">realmbudget publish --report report.json</div>
+                        </div>
+                    </div>
+
+                    <div class="step rise">
+                        <div class="step__n">4</div>
+                        <div>
+                            <div class="step__title">Keep it honest in CI</div>
+                            <p class="step__body">
+                                A call over budget exits 1, a config error exits 2, and a chain or
+                                result mismatch exits 3. Nothing is compared across sources.
+                            </p>
+                            <div class="step__cmd">realmbudget check --format json > report.json</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= EVIDENCE ================= -->
+        <section class="sec" id="evidence">
+            <div class="wrap">
+                <div class="sec__head rise">
+                    <div>
+                        <div class="sec__kicker">numbers</div>
+                        <h2 class="sec__title">Every number here was <em>measured</em>, and the source is named.</h2>
+                    </div>
+                    <p class="sec__note">
+                        Local rows come from a temporary <code>gnodev</code>; live rows come from
+                        <code>onyx-1</code>. The two are never compared.
+                    </p>
+                </div>
+
+                <div class="evidence">
+                    <div class="panel rise">
+                        <div class="panel__head"><span>measured</span><b>recorded 2026-12-04 / 05</b></div>
+                        <table class="table">
+                            <thead>
+                            <tr>
+                                <th scope="col">call</th>
+                                <th scope="col">where</th>
+                                <th scope="col">gas</th>
+                                <th scope="col">status</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr class="grp"><td colspan="4">local gnodev, third-party realms</td></tr>
+                            <tr>
+                                <td class="what">TavernLedger <code>Register</code></td>
+                                <td class="where">local</td>
+                                <td class="num">2,815,835</td>
+                                <td><span class="status pass">pass</span></td>
+                            </tr>
+                            <tr>
+                                <td class="what">TavernQuests <code>PostQuest</code></td>
+                                <td class="where">local</td>
+                                <td class="num">3,046,517</td>
+                                <td><span class="status pass">pass</span></td>
+                            </tr>
+                            <tr>
+                                <td class="what">RealmProof <code>RegisterEvidence</code></td>
+                                <td class="where">local</td>
+                                <td class="num">2,156,385</td>
+                                <td><span class="status pass">pass</span></td>
+                            </tr>
+                            <tr class="grp"><td colspan="4">the live board on onyx-1</td></tr>
+                            <tr>
+                                <td class="what">board <code>Publish</code>, simulated</td>
+                                <td class="where">testnet</td>
+                                <td class="num">4,442,361</td>
+                                <td><span class="status pass">pass</span></td>
+                            </tr>
+                            <tr>
+                                <td class="what">board <code>Publish</code>, as a transaction</td>
+                                <td class="where">testnet</td>
+                                <td class="num">4,363,399</td>
+                                <td><span class="status pass">pass</span></td>
+                            </tr>
+                            <tr class="grp"><td colspan="4">lint rules, measured on one fixture realm</td></tr>
+                            <tr>
+                                <td class="what"><code>RB001</code> fixed, per call</td>
+                                <td class="where">local</td>
+                                <td class="num">−661,086</td>
+                                <td><span class="status over">saved</span></td>
+                            </tr>
+                            <tr>
+                                <td class="what"><code>RB004</code> fixed, per call</td>
+                                <td class="where">local</td>
+                                <td class="num">−1,908,891</td>
+                                <td><span class="status over">saved</span></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <div class="panel__foot">
+                            The signer is part of the measured state: three keys measured 1,678,077,
+                            1,678,153 and 1,678,153 on one node and state, so the live check
+                            repeats a call with the same key and requires an exact match.
+                        </div>
+                    </div>
+
+                    <div class="stack">
+                        <div class="panel rise">
+                            <div class="panel__head"><span>working today</span><b>honest status</b></div>
+                            <ul class="statuslist">
+                                <li class="yes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9 17.5 20 6.5"/></svg><span><code>check</code>, <code>lint</code> and <code>publish</code> wired end to end</span></li>
+                                <li class="yes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9 17.5 20 6.5"/></svg><span>package and realm live on <code>onyx-1</code>, one entry published</span></li>
+                                <li class="yes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9 17.5 20 6.5"/></svg><span>opt-in live test starts its own node in about 3s</span></li>
+                                <li class="no"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg><span><code>init</code> and <code>measure</code> are listed but not wired</span></li>
+                                <li class="no"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg><span>scaling probe is a stub</span></li>
+                            </ul>
+                        </div>
+
+                        <div class="panel rise">
+                            <div class="panel__head"><span>cost model</span><b>what moves a number</b></div>
+                            <div class="panel__foot" style="border-top:none">
+                                The realm version is part of the state: adding one function raised
+                                <code>Increment</code> from 1,678,077 to 1,687,216 with the same
+                                stored count. Record the version next to the number.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= BOARD ================= -->
+        <section class="sec" id="board">
+            <div class="wrap board">
+                <div class="board__row rise">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th scope="col">realm</th>
+                            <th scope="col">publisher</th>
+                            <th scope="col">source</th>
+                            <th scope="col">fn</th>
+                            <th scope="col">hash</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td><em>…/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard</em></td>
+                            <td>g12z…zxa2</td>
+                            <td>testnet</td>
+                            <td>1</td>
+                            <td class="h">sha256:0943…</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="board__body rise">
+                    <div class="sec__kicker">on chain</div>
+                    <h2 class="sec__title" style="margin-bottom:18px">The board keeps <em>one row</em> per realm and publisher.</h2>
+                    <p>
+                        Publishing is one transaction. It carries the per-function gas numbers,
+                        the source they were measured on, and the hash of the full report.
+                        Republishing from the same key overwrites the row instead of adding a
+                        second one.
+                    </p>
+                    <p>
+                        There is no admin, no ranking and no history. The board is a place to
+                        look up what a function costs today, attributed to the publisher who
+                        measured it, and verifiable by anyone who re-runs the call.
+                    </p>
+
+                    <div class="board__facts">
+                        <div class="fact rise">
+                            <div class="fact__n">1</div>
+                            <div class="fact__l">entry live</div>
+                        </div>
+                        <div class="fact rise">
+                            <div class="fact__n">4.36<small>M</small></div>
+                            <div class="fact__l">gas to publish</div>
+                        </div>
+                        <div class="fact rise">
+                            <div class="fact__n">2.2<small>KB</small></div>
+                            <div class="fact__l">chain storage</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= FILM ================= -->
+        <section class="sec" id="film">
+            <div class="wrap">
+                <div class="sec__head rise">
+                    <div>
+                        <div class="sec__kicker">the launch film</div>
+                        <h2 class="sec__title">Twenty-eight seconds, <em>one shape</em>, every number real.</h2>
+                    </div>
+                    <p class="sec__note">
+                        Rendered from HTML at 60 fps with motion blur, sound designed to the beat.
+                    </p>
+                </div>
+
+                <div class="film">
+                    <div class="film__frame rise">
+                        <video id="film" controls playsinline preload="metadata" poster="assets/demo-poster.jpg">
+                            <source src="assets/realmbudget-launch.mp4" type="video/mp4">
+                            Your browser cannot play this video.
+                            <a href="assets/realmbudget-launch.mp4">Download the film</a>.
+                        </video>
+                        <span class="film__tag">dir cut · 28s · sound on</span>
+                    </div>
+
+                    <div class="rise">
+                        <p class="film__meta">
+                            The film runs the real loop on the real numbers: a Render that pages
+                            nothing, one row that goes over budget, the fix, the hash, and the
+                            row landing on the board.
+                        </p>
+                        <ul class="film__shots">
+                            <li><time>0:00</time><span>Wordmark, the realm address, the tagline</span></li>
+                            <li><time>0:04</time><span>A call list, then <code>check</code> measures each one</span></li>
+                            <li><time>0:12</time><span>One row flips to <b>over</b> and the report is hashed</span></li>
+                            <li><time>0:16</time><span><code>RB001</code> and <code>RB004</code> catch the pattern, the budget bar is dragged into place</span></li>
+                            <li><time>0:24</time><span><code>publish</code> lands the row on <code>budgetboard</code>, then back to the wordmark</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= FAQ ================= -->
+        <section class="sec" id="faq">
+            <div class="wrap">
+                <div class="sec__head rise">
+                    <div>
+                        <div class="sec__kicker">faq</div>
+                        <h2 class="sec__title">The questions a reviewer <em>actually asks</em>.</h2>
+                    </div>
+                </div>
+
+                <div class="faq rise">
+                    <div class="faq__item">
+                        <button class="faq__q" type="button" aria-expanded="false">
+                            Does it work against mainnet?
+                            <span class="sign" aria-hidden="true"></span>
+                        </button>
+                        <div class="faq__a"><p>
+                            No, and it should not be pointed there. Measurements run against a
+                            local <code>gnodev</code> or the <code>onyx-1</code> testnet, and the
+                            board lives on <code>onyx-1</code>. Gas on mainnet will not match
+                            these numbers.
+                        </p></div>
+                    </div>
+
+                    <div class="faq__item">
+                        <button class="faq__q" type="button" aria-expanded="false">
+                            Does it need my private key or passphrase?
+                            <span class="sign" aria-hidden="true"></span>
+                        </button>
+                        <div class="faq__a"><p>
+                            No. The CLI never reads, stores or logs a passphrase; <code>gnokey</code>
+                            signs, exactly as it does for any other transaction. For tests and CI,
+                            <code>--insecure-password-stdin</code> is an explicit opt-in that
+                            forwards stdin to <code>gnokey</code>.
+                        </p></div>
+                    </div>
+
+                    <div class="faq__item">
+                        <button class="faq__q" type="button" aria-expanded="false">
+                            Why is only a hash on chain?
+                            <span class="sign" aria-hidden="true"></span>
+                        </button>
+                        <div class="faq__a"><p>
+                            A full report is large and chain storage is not free. The board gets
+                            the per-function numbers plus a <code>sha256</code> over the canonical
+                            report, so anyone can confirm the numbers without paying to store the
+                            whole file.
+                        </p></div>
+                    </div>
+
+                    <div class="faq__item">
+                        <button class="faq__q" type="button" aria-expanded="false">
+                            What does a panicking call look like?
+                            <span class="sign" aria-hidden="true"></span>
+                        </button>
+                        <div class="faq__a"><p>
+                            It is recorded as <code>failed</code> with the gas it still used, not
+                            dropped from the report. A rejected publish returns an
+                            <code>error: …</code> string and stores nothing.
+                        </p></div>
+                    </div>
+
+                    <div class="faq__item">
+                        <button class="faq__q" type="button" aria-expanded="false">
+                            Local numbers and testnet numbers differ. Which do I trust?
+                            <span class="sign" aria-hidden="true"></span>
+                        </button>
+                        <div class="faq__a"><p>
+                            Trust the report for the source it names. Every report records where
+                            it was measured, the testnet comparison is still an open question,
+                            and the tool never compares numbers across sources.
+                        </p></div>
+                    </div>
+
+                    <div class="faq__item">
+                        <button class="faq__q" type="button" aria-expanded="false">
+                            Is the board moderated?
+                            <span class="sign" aria-hidden="true"></span>
+                        </button>
+                        <div class="faq__a"><p>
+                            No. There is no admin, no ranking and no history. Entries are
+                            self-reported and attributed to the publisher address, keyed by realm
+                            and publisher, and the latest one wins. Re-running the call is the way
+                            to check a claim.
+                        </p></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= STRIP ================= -->
+        <div class="strip">
+            <div class="wrap strip__inner">
+                <a class="strip__cell" href="https://github.com/Tollcraft/RealmBudget">
+                    <span class="strip__label">repository</span>
+                    <span class="strip__value">github.com/Tollcraft/<span>RealmBudget</span></span>
+                </a>
+                <a class="strip__cell" href="https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard">
+                    <span class="strip__label">live board</span>
+                    <span class="strip__value">onyx.testnets.gno.land<span>/r/…/budgetboard</span></span>
+                </a>
+                <a class="strip__cell" href="https://onyx.testnets.gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport">
+                    <span class="strip__label">package</span>
+                    <span class="strip__value">onyx.testnets.gno.land<span>/p/…/costreport</span></span>
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <!-- ================= FOOTER ================= -->
+    <footer class="foot">
+        <div class="wrap foot__inner">
+            <div class="foot__top">
+                <div>
+                    <div class="foot__brand">realmbudget <span class="sep">./</span><span class="slug">gno</span></div>
+                    <p class="foot__tagline">
+                        A cost-regression toolkit for realms. Built for the Gnome Tavern
+                        hackathon. Apache 2.0. No affiliation with Gno.land.
+                    </p>
+                </div>
+                <div class="foot__links">
+                    <a href="https://github.com/Tollcraft/RealmBudget">github</a>
+                    <a href="https://github.com/Tollcraft/RealmBudget#quick-start">quickstart</a>
+                    <a href="https://github.com/Tollcraft/RealmBudget/blob/main/docs/assumptions.md">assumptions</a>
+                    <a href="https://github.com/Tollcraft/RealmBudget/blob/main/docs/lint-rules.md">lint rules</a>
+                    <a href="#board">board</a>
+                </div>
+            </div>
+
+            <div class="foot__bottom">
+                <span class="dots"><i></i><i></i><i></i> prevent · detect · record</span>
+                <span>every instruction accounted for</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            "use strict";
+
+            /* ---- theme ---- */
+            var root = document.documentElement;
+            var saved = null;
+            try { saved = localStorage.getItem("rb-theme"); } catch (e) {}
+            if (saved === "light") root.setAttribute("data-theme", "light");
+
+            var toggle = document.getElementById("theme");
+            if (toggle) {
+                toggle.addEventListener("click", function () {
+                    var light = root.getAttribute("data-theme") === "light";
+                    if (light) root.removeAttribute("data-theme");
+                    else root.setAttribute("data-theme", "light");
+                    try { localStorage.setItem("rb-theme", light ? "dark" : "light"); } catch (e) {}
+                });
+            }
+
+            /* ---- terminal panes ---- */
+            var panes = {
+                lint: {
+                    path: "~/realmbudget &nbsp;/&nbsp; onyx-1 &nbsp;/&nbsp; lint",
+                    ctx: "ctx: <b>RB001</b> saves 661,086 gas · <b>RB004</b> 1,908,891 · <b>RB005</b> 144,510",
+                    lines: [
+                        '<span class="ln cmd">realmbudget lint --config examples/realmbudget.toml</span>',
+                        '<span class="ln dim">&gt; parsing 3 files … done 11ms</span>',
+                        '<span class="ln">RB005: Render ranges over all package state without paging</span>',
+                        '<span class="ln">exit <span class="bad">1</span> <span class="dim">· 1 finding at fail_on = error</span></span>'
+                    ]
+                },
+                check: {
+                    path: "~/realmbudget &nbsp;/&nbsp; onyx-1 &nbsp;/&nbsp; check",
+                    ctx: "ctx: gno.land/r/…/budgetboard · <b>Publish</b> · source testnet",
+                    lines: [
+                        '<span class="ln cmd">realmbudget check --config live.toml</span>',
+                        '<span class="ln dim">&gt; measuring 1 call on testnet … done 4.4s</span>',
+                        '<span class="ln">Publish     <span class="am">4,442,361</span> gas   budget 20,000,000   <span class="ok">pass</span></span>',
+                        '<span class="ln dim">report sha256:0943cbd3…  · exit <span class="ok">0</span></span>'
+                    ]
+                },
+                publish: {
+                    path: "~/realmbudget &nbsp;/&nbsp; onyx-1 &nbsp;/&nbsp; publish",
+                    ctx: "ctx: board <b>g12z…zxa2</b> · row written at height <b>1643233</b>",
+                    lines: [
+                        '<span class="ln cmd">realmbudget publish --report report.json</span>',
+                        '<span class="ln dim">&gt; 1 function, 1 hash, source testnet</span>',
+                        '<span class="ln"><span class="ok">ok</span> · 4,363,399 gas · 2,227 bytes · 222,700ugnot</span>',
+                        '<span class="ln">board lists 1 entry · <span class="am">sha256:0943cbd3…</span></span>'
+                    ]
+                }
+            };
+
+            var body = document.getElementById("termBody");
+            var path = document.getElementById("termPath");
+            var ctx = document.getElementById("termCtx");
+            var tabs = Array.prototype.slice.call(document.querySelectorAll(".demo-tab"));
+            var current = "lint";
+
+            function render(name) {
+                var pane = panes[name];
+                if (!pane || !body) return;
+                current = name;
+                body.innerHTML = pane.lines.join("");
+                if (path) path.innerHTML = pane.path;
+                if (ctx) ctx.innerHTML = pane.ctx;
+                tabs.forEach(function (tab) {
+                    var on = tab.getAttribute("data-pane") === name;
+                    tab.classList.toggle("is-active", on);
+                    tab.setAttribute("aria-selected", on ? "true" : "false");
+                });
+            }
+
+            tabs.forEach(function (tab) {
+                tab.addEventListener("click", function () {
+                    render(tab.getAttribute("data-pane"));
+                });
+            });
+
+            var rerun = document.getElementById("termRerun");
+            if (rerun) {
+                rerun.addEventListener("click", function () {
+                    body.innerHTML = '<span class="ln dim">&gt; running …</span>';
+                    window.setTimeout(function () { render(current); }, 520);
+                });
+            }
+
+            /* ---- faq ---- */
+            Array.prototype.forEach.call(document.querySelectorAll(".faq__q"), function (q) {
+                q.addEventListener("click", function () {
+                    var open = q.getAttribute("aria-expanded") === "true";
+                    var panel = q.nextElementSibling;
+                    q.setAttribute("aria-expanded", open ? "false" : "true");
+                    panel.style.maxHeight = open ? "0px" : (panel.scrollHeight + 8) + "px";
+                });
+            });
+
+            window.addEventListener("resize", function () {
+                Array.prototype.forEach.call(document.querySelectorAll('.faq__q[aria-expanded="true"]'), function (q) {
+                    var panel = q.nextElementSibling;
+                    panel.style.maxHeight = (panel.scrollHeight + 8) + "px";
+                });
+            });
+
+            /* ---- reveal ---- */
+            var items = Array.prototype.slice.call(document.querySelectorAll(".rise"));
+            if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                var io = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add("in");
+                            io.unobserve(entry.target);
+                        }
+                    });
+                }, { rootMargin: "0px 0px -12% 0px" });
+                items.forEach(function (el) { io.observe(el); });
+            } else {
+                items.forEach(function (el) { el.classList.add("in"); });
+            }
+        })();
+    </script>
+</body>
+</html>

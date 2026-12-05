@@ -13,3 +13,14 @@ coverage.txt
 .DS_Store
 .idea/
 .vscode/
+
+# Film render tooling (install with: npm i playwright in video/)
+node_modules/
+/video/out/
+
+# Skill install trees (tooling, not part of the project)
+.agents/
+.claude/
+agent/
+skills-lock.json
+*.deb

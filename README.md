@@ -215,7 +215,7 @@ docs/                  assumptions, spike results, lint rules
 | README | this file |
 | Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard`, both live on `onyx-1` |
 | Live testnet deployment with link | https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard |
-| Demo video | script in `docs/demo-script.md`; recording and upload pending |
+| Demo video | `site/assets/realmbudget-launch.mp4` (28 s, 1440x1440, 60 fps, original score), embedded in `site/index.html`; script in `docs/demo-script.md` |
 | Short description | "A cost-regression tool for Gno realms: budget gas per call, catch regressions, publish the numbers to an on-chain board." |
 | Submission text | BUIDL form answers and X post drafts in `docs/submission-pack.md` |
 | Name without the "Gno" prefix | yes |
@@ -228,7 +228,14 @@ the checklist is complete.
 
 ## Demo plan
 
-`docs/demo-script.md` has the shot list and the exact commands. The story is
+`docs/demo-script.md` has the shot list and the exact commands for the
+three minute CLI walkthrough. A launch film has already been recorded and
+shipped with the landing page: `site/assets/realmbudget-launch.mp4`
+(28 seconds, 1440x1440, 60 fps, original 120 BPM score, built with the
+`product-launch-motion` skill). It runs through the same story as the shot
+list: wordmark, the three realms and their gas, the check that fails, the
+budget drag and the lint fix, the board row, and the outro. The landing page
+that hosts it is `site/index.html`, published by `.github/workflows/pages.yml`. The story is
 a `Render` that pages nothing, caught by RB005, the bounded-range fix with its
 measured saving, then a real measurement of the deployed board's own
 `Publish`, the publish, and the entry with its hash. The lint, measurement

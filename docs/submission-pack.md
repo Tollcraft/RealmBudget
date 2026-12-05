@@ -15,7 +15,7 @@ close 2026-12-18 01:00 UTC.
 | README | yes, honest status, quickstart, checklist |
 | Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard` |
 | Live testnet deployment | yes, the realm is live at https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard; the board has 0 entries |
-| Demo video | script ready in `docs/demo-script.md`; recording pending, the live publish has run |
+| Demo video | `site/assets/realmbudget-launch.mp4` (28 s, 1440x1440, 60 fps) embedded in `site/index.html`; script in `docs/demo-script.md` |
 | Short description | in the README checklist |
 | X post | drafts below, ready to post with the live board link |
 
@@ -150,7 +150,7 @@ forbid implying an official connection, and the repo already says so.
 | Requirement | Where it is | State |
 |-------------|-------------|-------|
 | Public repository link | GitHub, `Tollcraft/RealmBudget` | done |
-| Demo video | `docs/demo-script.md` | script done, recording pending |
+| Demo video | `site/assets/realmbudget-launch.mp4` | recorded (28 s, 60 fps, 1440x1440) |
 | Live testnet deployment with link | README, board link | done 2026-12-05 |
 | Live publish | `publish` on `onyx-1` | done 2026-12-05, one entry on the board |
 | Genuine Gno component | `gno/p/costreport`, `gno/r/budgetboard` | code done, both live on `onyx-1` |

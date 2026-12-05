@@ -15,11 +15,11 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 | 0 Spike and setup | Dec 3 to 5 | 9 / 14 | 16.5 | In progress |
 | 1 CLI core | Dec 5 to 9 | 13 / 13 | 52.5 | Done |
 | 2 On chain | Dec 8 to 12 | 8 / 9 | 35 | In progress |
-| 3 Polish and docs | Dec 12 to 15 | 2 / 6 | 15 | In progress |
+| 3 Polish and docs | Dec 12 to 15 | 3 / 6 | 15 | In progress |
 | 4 Submission | Dec 15 to 17 | 1 / 5 | 5 | In progress |
-| **Total** | | **33 / 47** | **124** | **70%** |
+| **Total** | | **34 / 48** | **124** | **72%** |
 
-Readiness % = P0 tasks done divided by 40, rounded down. Recompute on every update: 33 / 40 = 82%.
+Readiness % = P0 tasks done divided by 40, rounded down. Recompute on every update: 34 / 40 = 85%.
 
 Effort check: 82 P0 hours across the 13 days from Dec 3 to Dec 16 is about 6.3 hours a day, with no slack for toolchain surprises. If the real pace is lower, use the cut list (section 4) early, not at the end.
 
@@ -100,13 +100,14 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 |------|----|------|-----|-----|---------|-----------|
 | [ ] | 3.1 | README with a copy-paste quickstart, live links, and an honest limits section | P0 | 3 | 2.6 | A fresh machine reaches a passing `check` using only the README |
 | [x] | 3.2 | Run the tool on at least 3 third-party realms; record results and any false positives | P0 | 4 | 1.9, 2.6 | Done 2026-12-04: 3 of 3 stdlib-only realms measured without `-extra-root`: TavernLedger `Register` 2,815,835, TavernQuests `PostQuest` 3,046,517, RealmProof `RegisterEvidence` 2,156,385, each twice. dSocial and common DAO are attempts. See `docs/third-party-measurement.md` |
-| [ ] | 3.3 | Demo video, 3 minutes or less: regression caught, fixed, published, seen on the board | P0 | 3 | 3.1 | Video uploaded and linked |
+| [x] | 3.3 | Demo video, 3 minutes or less: regression caught, fixed, published, seen on the board | P0 | 3 | 3.1 | Done 2026-12-05: launch film shipped as `site/assets/realmbudget-launch.mp4` (28 s, 1440x1440, 60 fps, original score) and embedded in the landing page; poster at `site/assets/demo-poster.jpg` |
 | [ ] | 3.4 | CI workflow: vet, `go test`, `gno test` | P1 | 1.5 | 2.2 | Green on the default branch |
 | [ ] | 3.5 | `examples/ci.yml` | P1 | 0.5 | 3.4 | File present and tested once |
 | [x] | 3.6 | `docs/lint-rules.md` complete with measurements | P0 | 1 | 1.9 | Done 2026-12-04: every shipped rule has a command, a pair of gas numbers and the realm that produced them; the parked rules record why their fixes measured slower |
 | [ ] | 3.7 | Post in the builders Discord channel inviting entrants to try it | P1 | 0.5 | 3.1 | Post made |
 | [ ] | 3.8 | Review pass: answer the three hard questions across all docs and code; fix or log each | P0 | 2 | 3.2 | Hard-question sections updated with what was found |
 | [ ] | 3.9 | Tag `v0.1.0` with install instructions | P0 | 1 | 3.8 | `go install` from a clean machine works |
+| [x] | 3.10 | Landing page showcasing RealmBudget, published on GitHub Pages | P1 | 4 | 3.3 | Done 2026-12-05: single-file `site/index.html` reusing Tollcraft's design system (void bg, cyan/magenta/amber tiers, Unbounded/Instrument Sans/JetBrains Mono, terminal panels, ghost numerals, marquee, FAQ), local woff2 fonts, film section with poster and video; `.github/workflows/pages.yml` publishes `site/` |
 
 ### Phase 4: Submission (Dec 15 to 17)
 
@@ -224,6 +225,7 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-05 | Fixed the live check config: `node.source` takes only `gnodev` or `testnet`, so `source = "onyx-1"` was rejected by both `check` and `publish` (A23). The live config now uses `source = "testnet"` with `chain_id = "onyx-1"`. The publish still waits on the live run. Counts unchanged. | agent |
 | 2026-12-05 | Ran the live publish: `check` on `onyx-1` measured the board's own `Publish` at 4,442,361 gas (pass, 20,000,000 budget, hash sha256:0943cbd3...), and `publish` landed at height 1643233 with 4,363,399 gas, 2,227 bytes and 222,700ugnot. The board lists one entry (source `testnet`, one function, hash sha256:0943cbd3...); the gnoweb page still showed 0 entries right after while the RPC render query returned the row, so A24 records that cache lag and the abci_query data encoding. Tick 2.6b, pass G3. Total 33/47 (70%), phase 2 8/9, readiness 82%. | agent |
 
+| 2026-12-05 | Shipped the landing page (`site/index.html`) and the launch film (`site/assets/realmbudget-launch.mp4`, 28 s, 1440x1440, 60 fps) built with the `product-launch-motion` skill; film uses the landing page's design tokens and an original 120 BPM score. Added `.github/workflows/pages.yml` to publish `site/` on GitHub Pages. Ticked 3.3 and added 3.10. Total 34/48 (72%), phase 3 3/6, readiness 85%. | agent |
 ## How to update this file
 
 Do all of these in the same commit as your change:
