@@ -226,6 +226,7 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-05 | Ran the live publish: `check` on `onyx-1` measured the board's own `Publish` at 4,442,361 gas (pass, 20,000,000 budget, hash sha256:0943cbd3...), and `publish` landed at height 1643233 with 4,363,399 gas, 2,227 bytes and 222,700ugnot. The board lists one entry (source `testnet`, one function, hash sha256:0943cbd3...); the gnoweb page still showed 0 entries right after while the RPC render query returned the row, so A24 records that cache lag and the abci_query data encoding. Tick 2.6b, pass G3. Total 33/47 (70%), phase 2 8/9, readiness 82%. | agent |
 
 | 2026-12-05 | Shipped the landing page (`site/index.html`) and the launch film (`site/assets/realmbudget-launch.mp4`, 28 s, 1440x1440, 60 fps) built with the `product-launch-motion` skill; film uses the landing page's design tokens and an original 120 BPM score. Added `.github/workflows/pages.yml` to publish `site/` on GitHub Pages. Ticked 3.3 and added 3.10. Total 34/48 (72%), phase 3 3/6, readiness 85%. | agent |
+| 2026-12-05 | Enabled GitHub Pages (build_type workflow) for Tollcraft/RealmBudget; workflow run succeeded; live site serves the landing page, poster and 28 s film at https://tollcraft.github.io/RealmBudget/. | agent |
 ## How to update this file
 
 Do all of these in the same commit as your change:
