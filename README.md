@@ -114,9 +114,11 @@ The whole publish loop has been proven on a local `gnodev`, not only the
 deploy: `check` measured the board's own `Publish` at 4,383,448 gas,
 `publish` returned `ok`, and the board listed the entry with the report hash.
 
-The passphrase never reaches the script: `gnokey` prompts for it in the
-terminal. For a script or CI run, `--passphrase-file <path>` gives `gnokey`
-one passphrase per deploy on stdin, and the script never opens the file.
+The passphrase never touches the disk: the script prompts for it once per
+deploy and pipes the answer to `gnokey`, which is why the prompt is visible
+even though the deploy output is captured. For a script or CI run,
+`--passphrase-file <path>` gives `gnokey` one passphrase per deploy on stdin,
+and the script never opens the file.
 
 ## How it works
 

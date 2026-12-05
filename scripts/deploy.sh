@@ -50,7 +50,10 @@ the current testnet (onyx-1) and the key mykey.
   --passphrase-file <path>  read the passphrase from this file as gnokey
                             stdin, for a script or CI run (off by default;
                             this script never opens the file, and each
-                            deploy gets a fresh read)
+                            deploy gets a fresh read). Without it the
+                            script prompts once per deploy and pipes the
+                            answer to gnokey, so the prompt is visible
+                            and nothing is written to disk
   --dry-run                 print the commands, change nothing
   -h, --help                print this help
 EOF
@@ -184,9 +187,9 @@ deploy() {
 	path=$3
 	args=(maketx addpkg -pkgpath "$path" -pkgdir "$dir"
 		-gas-fee "$gas_fee" -gas-wanted "$gas_wanted"
-		-chainid "$chain_id" -remote "$remote")
+		-chainid "$chain_id" -remote "$remote"
+		-insecure-password-stdin)
 	[ -z "$max_deposit" ] || args+=(-max-deposit "$max_deposit")
-	[ -z "$passphrase_file" ] || args+=(-insecure-password-stdin)
 
 	if [ "$dry_run" = 1 ]; then
 		printf '%q ' gnokey "${args[@]}" "$key"
@@ -194,13 +197,27 @@ deploy() {
 		return 0
 	fi
 
+	# gnokey reads one passphrase from stdin with -insecure-password-stdin.
+	# The script prompts, because gnokey's own prompt goes to stderr and the
+	# captured output below would hide it, leaving the deploy waiting without
+	# a visible prompt. The passphrase stays in a shell variable and a pipe;
+	# it is never written to disk.
+	pass=
+	if [ -z "$passphrase_file" ]; then
+		printf 'Enter passphrase for %s (%s deploy): ' "$key" "$kind" >&2
+		IFS= read -rs pass ||
+			die "could not read the passphrase; pass --passphrase-file for a non-interactive run"
+		printf '\n' >&2
+	fi
+
 	set +e
 	if [ -n "$passphrase_file" ]; then
 		output=$(gnokey "${args[@]}" "$key" <"$passphrase_file" 2>&1)
 	else
-		output=$(gnokey "${args[@]}" "$key" 2>&1)
+		output=$(printf '%s\n' "$pass" | gnokey "${args[@]}" "$key" 2>&1)
 	fi
 	status=$?
+	pass=
 	set -e
 	if [ "$status" -eq 0 ]; then
 		printf '%s\n' "$output"
