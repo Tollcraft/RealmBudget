@@ -51,8 +51,10 @@ Working today:
 - `scripts/measure-cap.sh`: starts a throwaway `gnodev`, deploys both
   packages and measures the board's own `Publish` at 1, 8, 16, 32, 48 and
   64 functions. A full entry costs 52,696,422 gas, 1.8% of the 3,000,000,000
-  a block allows, so the 64 function entry cap stands and `publish` sends a
-  64,000,000 gas limit instead of 5,000,000.
+  a block allows, so the 64 function entry cap stands and `publish` sends an
+  80,000,000 gas limit instead of 5,000,000. Publishing a 64 call report
+  through the command used 58,153,386 gas at height 7 and the board rendered
+  all 64 rows.
 - `measure` records a call the realm refused as `failed` with the returned
   text, so `check` exits 1 instead of passing it.
 
@@ -204,7 +206,8 @@ Recorded on a local `gnodev` with the counter realm in `testdata/live-realm`:
 | board `Publish`, publish tx on `onyx-1` | 4,363,399 | 2,227 bytes, 222,700ugnot | pass, height 1643233 |
 | board `Publish`, 16 functions, local `gnodev` | 15,644,829 | not returned | pass under a 20,000,000 budget |
 | board `Publish`, 32 functions, local `gnodev` | 27,994,158 | not returned | over a 20,000,000 budget |
-| board `Publish`, 64 functions, local `gnodev` | 52,696,422 | not returned | published as a real transaction with `-gas-wanted 64000000` (52,696,232 gas) |
+| board `Publish`, 64 functions, local `gnodev` | 52,696,422 | not returned | published as a raw transaction (52,696,232 gas) |
+| board `Publish`, 64 call report through `publish`, local `gnodev` | 58,153,386 | not returned | pass, height 7, 64 rows rendered |
 
 The two deploy rows are from the same local `gnodev`; the gas depends on the
 signing key (D12), while the storage bytes and fee did not.

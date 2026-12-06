@@ -55,7 +55,7 @@ Outline of the decisions that must not be broken. Read this first. Open `ARCHITE
 
 ## 6. Limits enforced on chain
 - Realm path starts with `gno.land/r/`, at most 200 bytes, no `|`.
-- At most 64 functions per entry (a full entry costs 52,696,422 gas, 1.8% of a 3,000,000,000 gas block, and `publish` sends `-gas-wanted 64000000`); names at most 64 bytes, `[A-Za-z0-9_]`.
+- At most 64 functions per entry (a full entry costs 52,696,422 gas, 1.8% of a 3,000,000,000 gas block, and `publish` sends `-gas-wanted 80000000`); names at most 64 bytes, `[A-Za-z0-9_]`.
 - Gas values non-negative; status in `pass|over|unbudgeted|failed`.
 - Hash is `sha256:` plus 64 hex characters.
 - Board paginated at 20.

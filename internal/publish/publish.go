@@ -28,12 +28,13 @@ const (
 	MaxFunctions  = 64
 	MaxFuncName   = 64
 	DefaultGasFee = "1000000ugnot"
-	// DefaultGasWanted covers a full 64 function entry, measured at 52,696,422
-	// gas: 21% headroom. It is a ceiling, not a cost, so a small entry is still
-	// charged for what it uses. The old 5,000,000 would have failed at two
-	// functions, since Publish costs 4,278,425 for one and about 768,500 for
-	// each one after it.
-	DefaultGasWanted = 64000000
+	// DefaultGasWanted covers a full 64 function entry. A publish of such a
+	// report through the command used 58,153,386 gas on a local gnodev, so this
+	// is 27% headroom; a raw call with the same count used 52,696,232. It is a
+	// ceiling, not a cost, so a small entry is still charged for what it uses.
+	// The old 5,000,000 would have failed at two functions, since Publish costs
+	// 4,278,425 for one and about 768,500 for each one after it.
+	DefaultGasWanted = 80000000
 )
 
 var funcName = regexp.MustCompile(`^[A-Za-z0-9_]{1,64}$`)

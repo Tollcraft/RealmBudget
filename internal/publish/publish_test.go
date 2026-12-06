@@ -58,7 +58,7 @@ func TestBuildSuccess(t *testing.T) {
 		"-args 0",
 		"-args 2",
 		"-gas-fee 1000000ugnot",
-		"-gas-wanted 64000000",
+		"-gas-wanted 80000000",
 		"-chainid dev",
 		"-remote http://127.0.0.1:26657",
 	} {
@@ -95,7 +95,7 @@ func TestBuildDefaults(t *testing.T) {
 	if !strings.Contains(got, "-gas-fee 1000000ugnot") {
 		t.Errorf("default gas fee missing: %s", got)
 	}
-	if !strings.Contains(got, "-gas-wanted 64000000") {
+	if !strings.Contains(got, "-gas-wanted 80000000") {
 		t.Errorf("default gas wanted missing: %s", got)
 	}
 }
