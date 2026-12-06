@@ -202,7 +202,7 @@ Publish(cur realm, realmPath, toolVersion, source, funcs string,
 ## 6. Realm behaviour and limits
 
 - `Publish` is a crossing function; the caller address becomes `Publisher`.
-- Limits enforced in `costreport.Validate`: realm path must start with `gno.land/r/` and be at most 200 bytes; at most 64 functions; function names at most 64 bytes using `[A-Za-z0-9_]`; gas values non-negative; status from the fixed set; hash must be `sha256:` plus 64 hex characters.
+- Limits enforced in `costreport.Validate`: realm path must start with `gno.land/r/` and be at most 200 bytes; at most 16 functions (set from the gas measurement in 2.7); function names at most 64 bytes using `[A-Za-z0-9_]`; gas values non-negative; status from the fixed set; hash must be `sha256:` plus 64 hex characters.
 - All loops in the realm are bounded by these limits.
 - `Render` paths: `""` (board: realms, latest status, publisher), `realm/<path>` (detail), `about`. Every user-supplied string is escaped before output. Use the community sanitizer package if one exists at a stable path [Unverified; one entry's README references `gno.land/p/nt/markdown/sanitize/v0`], otherwise write a small escaper in `costreport` and test it.
 - The board pages are paginated at 20 entries.
@@ -285,13 +285,15 @@ Evidence and sources: `docs/assumptions.md`. Resolve the remaining rows there wi
 
 | 2026-12-06 | D16: `version` reads the module version from `debug.ReadBuildInfo` and appends `-dev` to `toolVersion` when there is none. A tagged install prints `v0.1.0`; a local build prints `0.1.0-dev`. Reports keep the bare `toolVersion`. | agent |
 
+| 2026-12-06 | D17: the per-entry function cap is 16, not 64, and `publish` raises its gas limit to 20,000,000. The board's own `Publish` costs about 768,500 gas per function, so 16 functions (15,644,829 measured) fit a 20,000,000 transaction with 22% headroom while 32 (27,994,158) does not. The old 5,000,000 limit would have failed at two functions; it only survived because every published report so far had one call. The live `onyx-1` packages still enforce 64 until they are redeployed, because a public package is immutable (D15), so the CLI is now stricter than the chain. | agent |
+
 Add a row for every new dependency or changed decision, and update `ARCHITECTURE_ESSENTIALS.md` in the same change.
 
 ## 13. Hard questions
 
 ### What would break?
 1. **D1.** Everything measurement-related. Mitigation: spike first, gate G1, section 9 fallback.
-2. **Chain-side limits.** Our `Publish` could itself exceed gas or storage limits with 64 functions. Measure it with RealmBudget and set the cap from evidence.
+2. **Chain-side limits (answered 2026-12-06).** Our `Publish` could itself exceed gas or storage limits with 64 functions, and it did: measured with RealmBudget on a local `gnodev`, one function cost 4,278,425 gas, 16 cost 15,644,829 and 32 cost 27,994,158, about 768,500 gas per function. The cap is therefore 16 and `publish` sends `-gas-wanted 20000000` instead of 5,000,000, which would have failed at two functions. `onyx-1` allows 3,000,000,000 gas per block, so a full entry uses 0.7% of one. Numbers in `docs/assumptions.md` A25 and `scripts/measure-cap.sh`.
 3. **Hash mismatch.** If canonicalisation differs between runs or operating systems, the hash is useless. Golden tests on Linux and macOS.
 4. **Realm upgrade story.** Gno realms are hard to change once deployed. If the wire format changes after launch, old entries and new clients disagree. Version the wire format in the first argument or accept that a redeploy is the upgrade path.
 5. **Resource exhaustion on `Render`.** Paginate and bound everything.

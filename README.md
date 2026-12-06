@@ -48,6 +48,11 @@ Working today:
 - The live board has one entry, published on 2026-12-05 from the same key:
   the board's own `Publish` simulated at 4,442,361 gas and the publish
   transaction used 4,363,399 gas at height 1643233.
+- `scripts/measure-cap.sh`: starts a throwaway `gnodev`, deploys both
+  packages and measures the board's own `Publish` at 1, 8, 16, 32, 48 and
+  64 functions. That curve set the 16 function cap: 16 functions cost
+  15,644,829 gas and 32 cost 27,994,158, and `publish` now carries a
+  20,000,000 gas limit instead of 5,000,000.
 
 Not working yet:
 
@@ -195,6 +200,8 @@ Recorded on a local `gnodev` with the counter realm in `testdata/live-realm`:
 | `budgetboard` deploy | about 11.7M | 8,777 bytes, 877,700ugnot | pass |
 | board `Publish`, simulated on `onyx-1` | 4,442,361 | not returned | pass under a 20,000,000 budget |
 | board `Publish`, publish tx on `onyx-1` | 4,363,399 | 2,227 bytes, 222,700ugnot | pass, height 1643233 |
+| board `Publish`, 16 functions, local `gnodev` | 15,644,829 | not returned | pass under a 20,000,000 budget, the cap |
+| board `Publish`, 32 functions, local `gnodev` | 27,994,158 | not returned | over a 20,000,000 budget |
 
 The two deploy rows are from the same local `gnodev`; the gas depends on the
 signing key (D12), while the storage bytes and fee did not.
