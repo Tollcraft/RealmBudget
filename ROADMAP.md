@@ -106,7 +106,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [x] | 3.6 | `docs/lint-rules.md` complete with measurements | P0 | 1 | 1.9 | Done 2026-12-04: every shipped rule has a command, a pair of gas numbers and the realm that produced them; the parked rules record why their fixes measured slower |
 | [ ] | 3.7 | Post in the builders Discord channel inviting entrants to try it | P1 | 0.5 | 3.1 | Post made |
 | [ ] | 3.8 | Review pass: answer the three hard questions across all docs and code; fix or log each | P0 | 2 | 3.2 | Hard-question sections updated with what was found |
-| [ ] | 3.9 | Tag `v0.1.0` with install instructions | P0 | 1 | 3.8 | `go install` from a clean machine works |
+| [x] | 3.9 | Tag `v0.1.0` with install instructions | P0 | 1 | 3.8 | Done 2026-12-06: tagged `v0.1.0`, added the install section, and `go install ...@v0.1.0` printed `realmbudget v0.1.0` from a clean `GOBIN`/`GOPATH`. Local builds print `0.1.0-dev` |
 | [x] | 3.10 | Landing page showcasing RealmBudget, published on GitHub Pages | P1 | 4 | 3.3 | Done 2026-12-05: single-file `site/index.html` reusing Tollcraft's design system (void bg, cyan/magenta/amber tiers, Unbounded/Instrument Sans/JetBrains Mono, terminal panels, ghost numerals, marquee, FAQ), local woff2 fonts, film section with poster and video; `.github/workflows/pages.yml` publishes `site/` |
 
 ### Phase 4: Submission (Dec 15 to 17)
