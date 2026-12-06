@@ -30,6 +30,8 @@ Working today:
   detection, setup ordering and realm limits.
 - `init`: writes a starter `realmbudget.toml` that loads and validates
   unchanged, and refuses to overwrite a file that already exists.
+- `--format json` on every command, for CI consumers; `check` also prints
+  Markdown.
 - `internal/exec`: a real OS runner with timeouts, separate stdout, stderr and
   exit code, stdin, environment, and a fake runner for tests.
 - `internal/measure`: `gnokey maketx call -simulate only` measurement, receipt

@@ -80,7 +80,7 @@ func TestRunPublishUnknownFormatExitsTwo(t *testing.T) {
 	cfgPath := publishConfig(t, dir)
 	reportPath := writeReport(t, report.Report{Schema: report.CurrentSchema, Realm: "gno.land/r/example/counter"})
 	var stdout, stderr bytes.Buffer
-	code := runPublishCommand(context.Background(), cfgPath, "json", 0, false, reportPath, &stdout, &stderr)
+	code := runPublishCommand(context.Background(), cfgPath, "yaml", 0, false, reportPath, &stdout, &stderr)
 	if code != exitConfig {
 		t.Fatalf("exit = %d, want %d", code, exitConfig)
 	}
@@ -160,7 +160,7 @@ func TestRunPublishSuccess(t *testing.T) {
 	}
 	runner := &exec.Fake{Responses: []exec.Output{{Stdout: []byte("ok\nOK!\n"), ExitCode: 0}}}
 	var stdout, stderr bytes.Buffer
-	code := runPublishWithRunner(context.Background(), cfg, req, plan, false, runner, nil, &stdout, &stderr)
+	code := runPublishWithRunner(context.Background(), cfg, req, plan, "text", false, runner, nil, &stdout, &stderr)
 	if code != exitPass {
 		t.Fatalf("exit = %d, want %d; stderr=%s stdout=%s", code, exitPass, stderr.String(), stdout.String())
 	}
@@ -169,6 +169,47 @@ func TestRunPublishSuccess(t *testing.T) {
 	}
 	if !bytes.Contains(stdout.Bytes(), []byte("ok")) {
 		t.Errorf("stdout missing gnokey output: %s", stdout.String())
+	}
+}
+
+func TestRunPublishJSON(t *testing.T) {
+	dir := t.TempDir()
+	cfg, err := config.Load(publishConfig(t, dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := report.Report{
+		Schema:      report.CurrentSchema,
+		ToolVersion: "0.1.0",
+		Source:      "gnodev",
+		Realm:       "gno.land/r/example/counter",
+		Calls:       []report.Call{{Name: "Increment", Func: "Increment", Gas: 100000, MaxGas: 150000, Status: report.StatusPass}},
+	}
+	req, err := publish.FromReport(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := publish.Options{
+		BoardPath: cfg.Board.Path,
+		ChainID:   cfg.Node.ChainID,
+		Remote:    cfg.Node.Remote,
+		Key:       cfg.Node.Key,
+	}
+	plan, err := publish.Build(req, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runner := &exec.Fake{Responses: []exec.Output{{Stdout: []byte("ok\nOK!\n"), ExitCode: 0}}}
+	var stdout, stderr bytes.Buffer
+	if code := runPublishWithRunner(context.Background(), cfg, req, plan, "json", false, runner, nil, &stdout, &stderr); code != exitPass {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitPass, stderr.String())
+	}
+	var got publishOutput
+	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
+		t.Fatalf("stdout is not one JSON document: %v\n%s", err, stdout.String())
+	}
+	if got.Realm != req.RealmPath || got.Board != cfg.Board.Path || got.ReportHash != req.ReportHash {
+		t.Errorf("output = %+v, want realm %s, board %s, hash %s", got, req.RealmPath, cfg.Board.Path, req.ReportHash)
 	}
 }
 
@@ -181,7 +222,7 @@ func TestRunPublishChainErrorExitsThree(t *testing.T) {
 	plan, _ := publish.Build(req, opts)
 	runner := &exec.Fake{Responses: []exec.Output{{Stdout: []byte("error: bad\n"), ExitCode: 0}}}
 	var stdout, stderr bytes.Buffer
-	code := runPublishWithRunner(context.Background(), cfg, req, plan, false, runner, nil, &stdout, &stderr)
+	code := runPublishWithRunner(context.Background(), cfg, req, plan, "text", false, runner, nil, &stdout, &stderr)
 	if code != exitViolation {
 		t.Fatalf("exit = %d, want %d", code, exitViolation)
 	}
@@ -196,7 +237,7 @@ func TestRunPublishRunnerErrorExitsThree(t *testing.T) {
 	plan, _ := publish.Build(req, opts)
 	runner := &exec.Fake{Errs: []error{context.DeadlineExceeded}}
 	var stdout, stderr bytes.Buffer
-	code := runPublishWithRunner(context.Background(), cfg, req, plan, false, runner, nil, &stdout, &stderr)
+	code := runPublishWithRunner(context.Background(), cfg, req, plan, "text", false, runner, nil, &stdout, &stderr)
 	if code != exitEnv {
 		t.Fatalf("exit = %d, want %d", code, exitEnv)
 	}
@@ -211,7 +252,7 @@ func TestRunPublishNonZeroExitExitsThree(t *testing.T) {
 	plan, _ := publish.Build(req, opts)
 	runner := &exec.Fake{Responses: []exec.Output{{Stdout: []byte(""), Stderr: []byte("boom"), ExitCode: 1}}}
 	var stdout, stderr bytes.Buffer
-	code := runPublishWithRunner(context.Background(), cfg, req, plan, false, runner, nil, &stdout, &stderr)
+	code := runPublishWithRunner(context.Background(), cfg, req, plan, "text", false, runner, nil, &stdout, &stderr)
 	if code != exitEnv {
 		t.Fatalf("exit = %d, want %d", code, exitEnv)
 	}

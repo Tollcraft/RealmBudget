@@ -7,7 +7,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -65,7 +64,7 @@ Commands:
 
 Global flags:
   --config   path to the budget file (default "realmbudget.toml")
-  --format   output format: text, json or markdown (default "text")
+  --format   output format: text or json; markdown is check only (default "text")
   --timeout  timeout for each external command (default 60s)
   --verbose  print progress to stderr
   --insecure-password-stdin
@@ -106,8 +105,7 @@ func run(args []string) int {
 
 	switch command {
 	case "version":
-		fmt.Fprintf(os.Stdout, "realmbudget %s\ngo %s\n", versionString(), runtime.Version())
-		return exitPass
+		return runVersionCommand(*format, os.Stdout, os.Stderr)
 	case "check":
 		return runCheckCommand(context.Background(), *configPath, *format, *timeout,
 			*insecurePasswordStdin, os.Stdout, os.Stderr)
@@ -126,7 +124,7 @@ func run(args []string) int {
 		}
 		return runLintCommand(*configPath, target, *format, os.Stdout, os.Stderr)
 	case "init":
-		return runInitCommand(*configPath, os.Stdout, os.Stderr)
+		return runInitCommand(*configPath, *format, os.Stdout, os.Stderr)
 	case "measure":
 		// TODO(ROADMAP 1.1): dispatch once the command is wired.
 		fmt.Fprintf(os.Stderr, "realmbudget: %s is not implemented yet (see ROADMAP.md)\n", command)
@@ -140,20 +138,66 @@ func run(args []string) int {
 	}
 }
 
+// writeJSON prints one compact JSON document and a newline. Every command's
+// JSON goes through it, so a reader can split stdout on lines.
+func writeJSON(w io.Writer, v any) error {
+	body, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	body = append(body, '\n')
+	_, err = w.Write(body)
+	return err
+}
+
+// versionOutput is the --format json shape of the version command.
+type versionOutput struct {
+	ToolVersion string `json:"tool_version"`
+	GoVersion   string `json:"go_version"`
+}
+
+func runVersionCommand(format string, stdout, stderr io.Writer) int {
+	version := versionString()
+	switch format {
+	case "text":
+		fmt.Fprintf(stdout, "realmbudget %s\ngo %s\n", version, runtime.Version())
+	case "json":
+		if err := writeJSON(stdout, versionOutput{ToolVersion: version, GoVersion: runtime.Version()}); err != nil {
+			return exitEnv
+		}
+	default:
+		fmt.Fprintf(stderr, "realmbudget: version: unknown format %q\n", format)
+		return exitConfig
+	}
+	return exitPass
+}
+
 // runInitCommand writes the starter config to path. It never overwrites an
 // existing file: a config that already exists usually holds real numbers, and
-// clobbering it would be silent data loss. An existing file exits 2.
-func runInitCommand(path string, stdout, stderr io.Writer) int {
+// clobbering it would be silent data loss. An existing file exits 2, and a
+// failed stat falls through to the write, which reports the real error.
+func runInitCommand(path, format string, stdout, stderr io.Writer) int {
+	switch format {
+	case "text", "json":
+	default:
+		fmt.Fprintf(stderr, "realmbudget: init: unknown format %q\n", format)
+		return exitConfig
+	}
 	if _, err := os.Stat(path); err == nil {
 		fmt.Fprintf(stderr, "realmbudget: init: %s already exists; move it aside or pass --config\n", path)
 		return exitConfig
-	} else if !errors.Is(err, os.ErrNotExist) {
-		fmt.Fprintf(stderr, "realmbudget: init: %v\n", err)
-		return exitEnv
 	}
 	if err := os.WriteFile(path, []byte(config.Starter), 0o644); err != nil {
 		fmt.Fprintf(stderr, "realmbudget: init: %v\n", err)
 		return exitEnv
+	}
+	if format == "json" {
+		if err := writeJSON(stdout, struct {
+			Path string `json:"path"`
+		}{Path: path}); err != nil {
+			return exitEnv
+		}
+		return exitPass
 	}
 	if _, err := fmt.Fprintf(stdout, "wrote %s\n", path); err != nil {
 		return exitEnv
@@ -193,22 +237,33 @@ func runLintCommand(configPath, targetDir, format string, stdout, stderr io.Writ
 		return exitConfig
 	}
 
-	if format != "text" {
-		fmt.Fprintf(stderr, "realmbudget: lint: unknown format %q\n", format)
-		return exitConfig
-	}
-	for _, finding := range findings {
-		if finding.Fix == "" {
-			if _, err := fmt.Fprintf(stdout, "%s:%d: %s: %s\n",
-				finding.File, finding.Line, finding.Rule, finding.Message); err != nil {
+	switch format {
+	case "text":
+		for _, finding := range findings {
+			if finding.Fix == "" {
+				if _, err := fmt.Fprintf(stdout, "%s:%d: %s: %s\n",
+					finding.File, finding.Line, finding.Rule, finding.Message); err != nil {
+					return exitEnv
+				}
+				continue
+			}
+			if _, err := fmt.Fprintf(stdout, "%s:%d: %s: %s (fix: %s)\n",
+				finding.File, finding.Line, finding.Rule, finding.Message, finding.Fix); err != nil {
 				return exitEnv
 			}
-			continue
 		}
-		if _, err := fmt.Fprintf(stdout, "%s:%d: %s: %s (fix: %s)\n",
-			finding.File, finding.Line, finding.Rule, finding.Message, finding.Fix); err != nil {
+	case "json":
+		if findings == nil {
+			findings = []lint.Finding{}
+		}
+		if err := writeJSON(stdout, struct {
+			Findings []lint.Finding `json:"findings"`
+		}{Findings: findings}); err != nil {
 			return exitEnv
 		}
+	default:
+		fmt.Fprintf(stderr, "realmbudget: lint: unknown format %q\n", format)
+		return exitConfig
 	}
 
 	if len(findings) > 0 && cfg.Lint.FailOn != "never" {
@@ -370,7 +425,7 @@ func writeText(w io.Writer, r report.Report) error {
 // runPublishCommand loads the config and the report, then publishes. A config or
 // report error exits 2; a chain failure exits 3.
 func runPublishCommand(ctx context.Context, configPath, format string, timeout time.Duration, insecurePasswordStdin bool, reportPath string, stdout, stderr io.Writer) int {
-	if format != "text" {
+	if format != "text" && format != "json" {
 		fmt.Fprintf(stderr, "realmbudget: publish: unknown format %q\n", format)
 		return exitConfig
 	}
@@ -414,18 +469,25 @@ func runPublishCommand(ctx context.Context, configPath, format string, timeout t
 		fmt.Fprintf(stderr, "realmbudget: publish: %v\n", err)
 		return exitConfig
 	}
-	return runPublish(ctx, cfg, req, plan, insecurePasswordStdin, timeout, stdout, stderr)
+	return runPublish(ctx, cfg, req, plan, format, insecurePasswordStdin, timeout, stdout, stderr)
 }
 
 // runPublish executes a built plan. It is split out so tests can inject a
 // runner through exec.Fake by calling it with a pre-built plan. The runner is
 // created here from the timeout; tests that need a fake call runPublishWithRunner.
-func runPublish(ctx context.Context, cfg *config.Config, req publish.Request, plan publish.Plan, insecurePasswordStdin bool, timeout time.Duration, stdout, stderr io.Writer) int {
+func runPublish(ctx context.Context, cfg *config.Config, req publish.Request, plan publish.Plan, format string, insecurePasswordStdin bool, timeout time.Duration, stdout, stderr io.Writer) int {
 	runner := exec.OSRunner{Timeout: timeout}
-	return runPublishWithRunner(ctx, cfg, req, plan, insecurePasswordStdin, runner, os.Stdin, stdout, stderr)
+	return runPublishWithRunner(ctx, cfg, req, plan, format, insecurePasswordStdin, runner, os.Stdin, stdout, stderr)
 }
 
-func runPublishWithRunner(ctx context.Context, cfg *config.Config, req publish.Request, plan publish.Plan, insecurePasswordStdin bool, runner exec.Runner, stdinFile *os.File, stdout, stderr io.Writer) int {
+// publishOutput is the --format json shape of a successful publish.
+type publishOutput struct {
+	Realm      string `json:"realm"`
+	Board      string `json:"board"`
+	ReportHash string `json:"report_hash"`
+}
+
+func runPublishWithRunner(ctx context.Context, cfg *config.Config, req publish.Request, plan publish.Plan, format string, insecurePasswordStdin bool, runner exec.Runner, stdinFile *os.File, stdout, stderr io.Writer) int {
 	var file *os.File
 	if insecurePasswordStdin {
 		file = stdinFile
@@ -442,12 +504,24 @@ func runPublishWithRunner(ctx context.Context, cfg *config.Config, req publish.R
 		}
 		return exitEnv
 	}
-	if _, err := stdout.Write(out.Stdout); err != nil {
-		return exitEnv
+	if format == "text" {
+		if _, err := stdout.Write(out.Stdout); err != nil {
+			return exitEnv
+		}
 	}
 	if err := publish.ParseResult(string(out.Stdout)); err != nil {
 		fmt.Fprintf(stderr, "realmbudget: publish: %v\n", err)
 		return exitViolation
+	}
+	if format == "json" {
+		if err := writeJSON(stdout, publishOutput{
+			Realm:      req.RealmPath,
+			Board:      cfg.Board.Path,
+			ReportHash: req.ReportHash,
+		}); err != nil {
+			return exitEnv
+		}
+		return exitPass
 	}
 	fmt.Fprintf(stdout, "published %s to %s (%s)\n", req.RealmPath, cfg.Board.Path, req.ReportHash)
 	return exitPass

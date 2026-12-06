@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/Tollcraft/RealmBudget/internal/config"
+	"github.com/Tollcraft/RealmBudget/internal/lint"
 	"github.com/Tollcraft/RealmBudget/internal/measure"
 	"github.com/Tollcraft/RealmBudget/internal/report"
 )
@@ -369,6 +370,45 @@ func TestRunLintDirectoryArgumentWins(t *testing.T) {
 	}
 }
 
+func TestRunLintJSON(t *testing.T) {
+	dir := t.TempDir()
+	writeLintSource(t, dir, "realm.gno", lintFailSource)
+	configPath := writeLintConfig(t, dir, "error")
+
+	var stdout, stderr bytes.Buffer
+	if code := runLintCommand(configPath, "", "json", &stdout, &stderr); code != exitViolation {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitViolation, stderr.String())
+	}
+	var got struct {
+		Findings []lint.Finding `json:"findings"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
+		t.Fatalf("stdout is not JSON: %v\n%s", err, stdout.String())
+	}
+	if len(got.Findings) != 1 {
+		t.Fatalf("findings = %+v, want one", got.Findings)
+	}
+	finding := got.Findings[0]
+	if finding.Rule != "RB001" || !strings.HasSuffix(finding.File, "realm.gno") || finding.Line == 0 {
+		t.Errorf("finding = %+v, want RB001 in realm.gno with a line", finding)
+	}
+}
+
+func TestRunLintJSONEmptyFindings(t *testing.T) {
+	dir := t.TempDir()
+	writeLintSource(t, dir, "realm.gno", lintPassSource)
+	configPath := writeLintConfig(t, dir, "error")
+
+	var stdout, stderr bytes.Buffer
+	if code := runLintCommand(configPath, "", "json", &stdout, &stderr); code != exitPass {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitPass, stderr.String())
+	}
+	// An empty slice, not null, so a CI consumer can iterate without a guard.
+	if got := strings.TrimSpace(stdout.String()); got != `{"findings":[]}` {
+		t.Errorf("stdout = %q, want an empty findings array", got)
+	}
+}
+
 func TestRunLintBadConfigExitsTwo(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	if code := runLintCommand(filepath.Join(t.TempDir(), "absent.toml"), "", "text", &stdout, &stderr); code != exitConfig {
@@ -382,7 +422,7 @@ func TestRunLintUnknownFormatExitsTwo(t *testing.T) {
 	configPath := writeLintConfig(t, dir, "error")
 
 	var stdout, stderr bytes.Buffer
-	if code := runLintCommand(configPath, "", "json", &stdout, &stderr); code != exitConfig {
+	if code := runLintCommand(configPath, "", "yaml", &stdout, &stderr); code != exitConfig {
 		t.Fatalf("exit = %d, want %d", code, exitConfig)
 	}
 }
@@ -444,6 +484,27 @@ func TestRunInitWritesValidConfig(t *testing.T) {
 	}
 }
 
+func TestRunInitJSON(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "realmbudget.toml")
+
+	code, stdout, stderr := captureRun(t, "init", "--config="+path, "--format=json")
+	if code != exitPass {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitPass, stderr)
+	}
+	var got struct {
+		Path string `json:"path"`
+	}
+	if err := json.Unmarshal([]byte(stdout), &got); err != nil {
+		t.Fatalf("stdout is not JSON: %v\n%s", err, stdout)
+	}
+	if got.Path != path {
+		t.Errorf("path = %q, want %q", got.Path, path)
+	}
+	if _, err := config.Load(path); err != nil {
+		t.Errorf("the written file does not validate: %v", err)
+	}
+}
+
 func TestRunInitRefusesToOverwrite(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "realmbudget.toml")
 	const existing = "# keep me\n"
@@ -474,6 +535,30 @@ func TestRunVersion(t *testing.T) {
 	}
 	if !strings.HasPrefix(stdout, "realmbudget ") || !strings.Contains(stdout, "go go") {
 		t.Errorf("stdout = %q, want the version and the Go toolchain", stdout)
+	}
+}
+
+func TestRunVersionJSON(t *testing.T) {
+	code, stdout, stderr := captureRun(t, "version", "--format=json")
+	if code != exitPass {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitPass, stderr)
+	}
+	var got struct {
+		ToolVersion string `json:"tool_version"`
+		GoVersion   string `json:"go_version"`
+	}
+	if err := json.Unmarshal([]byte(stdout), &got); err != nil {
+		t.Fatalf("stdout is not JSON: %v\n%s", err, stdout)
+	}
+	if got.ToolVersion == "" || !strings.HasPrefix(got.GoVersion, "go") {
+		t.Errorf("output = %+v, want a tool version and a go version", got)
+	}
+}
+
+func TestRunVersionUnknownFormatExitsTwo(t *testing.T) {
+	code, _, stderr := captureRun(t, "version", "--format=yaml")
+	if code != exitConfig {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitConfig, stderr)
 	}
 }
 
