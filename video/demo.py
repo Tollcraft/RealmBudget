@@ -9,6 +9,7 @@ the flat ground.
   python3 video/demo.py --stills 2,20,60
   python3 video/demo.py --render
 """
+import json
 import math
 import os
 import subprocess
@@ -139,20 +140,20 @@ SHOTS = [
     dict(n="02", label="CATCH", start=13.0, end=40.0, accent="cyan", chain="local shell",
          caption="It measures gas per call, checks it against a budget, and lints for costly patterns.",
          rows=[
-             ("prompt", "cd ~/RealmBudget", 0.7),
-             ("prompt", "./scripts/check-env.sh", 2.1),
-             ("line", [("go       ", C["faint"]), ("go version go1.25.9 linux/amd64", C["muted"])], 3.6),
-             ("line", [("gno      ", C["faint"]), ("gno version: v1.8.1", C["muted"])], 3.9),
-             ("line", [("gnokey   ", C["faint"]), ("gnokey version: v1.8.1", C["muted"])], 4.2),
-             ("line", [("gnodev   ", C["faint"]), ("present (no version flag)", C["muted"])], 4.5),
-             ("blank", None, 4.8),
-             ("prompt", "realmbudget lint --config examples/realmbudget.toml", 5.6),
-             ("line", [("examples/sample-realm-bad/realm.gno:9: RB005: Render ranges over all package state without paging", C["amber"])], 7.6),
-             ("line", [("  fix: limit Render output to a page of the collection", C["muted"])], 8.0),
-             ("line", [("lint exit=1", C["magenta"])], 8.6),
-             ("blank", None, 8.9),
-             ("comment", "# one finding: Render walks every item the collection holds", 9.8),
-             ("prompt", "", 12.6),
+             ("prompt", "cd ~/RealmBudget", 0.6),
+             ("prompt", "./scripts/check-env.sh", 1.7),
+             ("line", [("go       ", C["faint"]), ("go version go1.25.9 linux/amd64", C["muted"])], 3.0),
+             ("line", [("gno      ", C["faint"]), ("gno version: v1.8.1", C["muted"])], 3.15),
+             ("line", [("gnokey   ", C["faint"]), ("gnokey version: v1.8.1", C["muted"])], 3.3),
+             ("line", [("gnodev   ", C["faint"]), ("present (no version flag)", C["muted"])], 3.45),
+             ("blank", None, 3.6),
+             ("prompt", "realmbudget lint --config examples/realmbudget.toml", 4.4),
+             ("line", [("examples/sample-realm-bad/realm.gno:9: RB005: Render ranges over all package state without paging", C["amber"])], 6.3),
+             ("line", [("  fix: limit Render output to a page of the collection", C["muted"])], 6.6),
+             ("line", [("lint exit=1", C["magenta"])], 7.2),
+             ("blank", None, 7.5),
+             ("comment", "# one finding: Render walks every item the collection holds", 8.2),
+             ("prompt", "", 10.4),
          ]),
     dict(n="03", label="FIX", start=40.0, end=60.0, accent="cyan", chain="local shell",
          caption="The fix bounds the page at ten items. The same change saved 144,510 gas over 200 items.",
@@ -170,8 +171,8 @@ SHOTS = [
              ("line", [("+    }", C["cyan"])], 4.8),
              ("blank", None, 5.0),
              ("prompt", "realmbudget lint --config examples/realmbudget.toml examples/sample-realm-good", 5.6),
-             ("line", [("lint exit=0", C["cyan"]), ("  \u00b7  no findings", C["muted"])], 7.8),
-             ("prompt", "", 8.6),
+             ("line", [("lint exit=0", C["cyan"]), ("  \u00b7  no findings", C["muted"])], 7.6),
+             ("prompt", "", 8.2),
          ]),
     dict(n="04", label="BUDGET", start=60.0, end=98.0, accent="magenta", chain="onyx-1 \u00b7 2026-12-05",
          caption="On onyx-1, the board's own Publish is measured against a 20,000,000 gas budget. It passes, and the report is hashed.",
@@ -188,8 +189,8 @@ SHOTS = [
              ("line", [('  "tool_version": ', C["muted"]), ('"0.1.0"', C["paper"])], 3.16),
              ("line", [("}", C["faint"])], 3.22),
              ("blank", None, 3.4),
-             ("line", [("check exit=0", C["cyan"]), ("  \u00b7  pass", C["muted"])], 4.2),
-             ("prompt", "", 5.0),
+             ("line", [("check exit=0", C["cyan"]), ("  \u00b7  pass", C["muted"])], 4.1),
+             ("prompt", "", 4.8),
          ]),
     dict(n="05", label="PUBLISH", start=98.0, end=126.0, accent="amber", chain="onyx-1 \u00b7 2026-12-05",
          caption="Publishing sends the per-function numbers and the hash, not the full report.",
@@ -205,12 +206,38 @@ SHOTS = [
              ("blank", None, 4.4),
              ("line", [("published gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard", C["muted"])], 4.6),
              ("line", [("  sha256:0943cbd35ba71c921ccc5356887cad1e12a5ede3a572f6bf8c9fac0115b72725", C["amber"])], 4.9),
-             ("prompt", "", 6.0),
+             ("prompt", "", 5.8),
          ]),
     dict(n="06", label="BOARD", start=126.0, end=156.0, accent="amber", chain="onyx-1 \u00b7 2026-12-05",
          caption="One row per realm and publisher. Anyone can re-hash the report to check it."),
     dict(n="07", label="LINKS", start=156.0, end=DUR, accent="violet", chain=""),
 ]
+
+# Narration drives the cut: each shot lasts its clip plus a short tail, so no
+# shot sits on a frozen screen.
+VO_DIR = os.path.join(ROOT, "video", "out", "vo")
+VO_OFFSET = [0.9, 0.6, 0.6, 0.6, 0.6, 0.6, 0.8]
+VO_TAIL = [1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 2.2]
+MIN_DUR = [7.5, 10.0, 9.0, 8.0, 8.0, 9.0, 6.0]
+
+
+def _vo_durations():
+    path = os.path.join(VO_DIR, "durations.json")
+    if os.path.exists(path):
+        with open(path) as f:
+            return json.load(f)
+    return [0.0] * len(SHOTS)
+
+
+VO_DURS = _vo_durations()
+_cursor = 0.0
+for _i, _s in enumerate(SHOTS):
+    _d = max(MIN_DUR[_i], VO_OFFSET[_i] + VO_DURS[_i] + VO_TAIL[_i])
+    _s["start"] = _cursor
+    _s["end"] = _cursor + _d
+    _s["dur"] = _d
+    _cursor += _d
+DUR = _cursor
 
 REPO = "github.com/Tollcraft/RealmBudget"
 BOARD = "onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard"
@@ -463,7 +490,7 @@ def frame(t):
     img = GROUND.copy()
     d = ImageDraw.Draw(img)
 
-    if t < 13.0:
+    if t < SHOTS[1]["start"]:
         draw_title(d, t)
     elif t >= SHOTS[-1]["start"]:
         draw_topbar(d, SHOTS[-1])
@@ -483,6 +510,22 @@ def frame(t):
 
 
 # ---------------------------------------------------------------- audio
+def _load_wav(path):
+    with wave.open(path) as w:
+        a = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
+        if w.getnchannels() == 2:
+            a = a.reshape(-1, 2).mean(axis=1)
+    return a
+
+
+def _trim(a, thr=0.008, pad=0.1):
+    idx = np.where(np.abs(a) > thr)[0]
+    if len(idx) == 0:
+        return a
+    sr = 44100
+    return a[max(0, idx[0] - int(pad * sr)): min(len(a), idx[-1] + int(pad * sr))]
+
+
 def build_audio():
     sr = 44100
     n = int(DUR * sr)
@@ -496,44 +539,46 @@ def build_audio():
         seg = samples[: max(0, n - i)]
         buf[i:i + len(seg)] += seg * gain
 
-    # room tone, very low
-    tone = rng.normal(0, 1, n).astype(np.float32)
-    k = 400
-    kernel = np.ones(k, dtype=np.float32) / k
-    tone = np.convolve(tone, kernel, mode="same")
-    buf += tone * 0.004
+    # A quiet room tone, so the gaps between lines are not dead.
+    rough = rng.normal(0, 1, n // 10 + 1).astype(np.float32)
+    rough = np.convolve(rough, np.ones(40, dtype=np.float32) / 40, mode="same")
+    buf += np.repeat(rough, 10)[:n] * 0.0035
 
     clicks = []
     for shot in SHOTS:
         for kind, payload, t0 in shot.get("rows", []):
             at = shot["start"] + t0
             if kind == "prompt":
-                for c in range(0, len(payload), 3):
+                for c in range(0, len(payload), 4):
                     clicks.append(at + c / CPS)
             elif kind in ("line", "comment"):
                 clicks.append(at)
 
-    click = rng.normal(0, 1, int(0.008 * sr)).astype(np.float32)
-    click *= np.exp(-np.linspace(0, 6, len(click)))
+    click = rng.normal(0, 1, int(0.007 * sr)).astype(np.float32)
+    click *= np.exp(-np.linspace(0, 7, len(click)))
     for at in clicks:
-        add(at, click, 0.012)
+        add(at, click, 0.008)
 
-    for at in (98 + 2.7, 156.0 + 0.2):
+    # Narration, trimmed and held at a steady level.
+    for i, shot in enumerate(SHOTS):
+        path = os.path.join(VO_DIR, "seg%d.wav" % (i + 1))
+        if not os.path.exists(path):
+            continue
+        a = _trim(_load_wav(path))
+        rms = float(np.sqrt((a * a).mean())) or 1.0
+        peak = float(np.max(np.abs(a))) or 1.0
+        gain = min(0.078 / rms, 0.92 / peak)
+        add(shot["start"] + VO_OFFSET[i], a * gain, 1.0)
+
+    # Two soft chimes: the publish and the end card.
+    for at in (SHOTS[4]["start"] + 2.2, SHOTS[6]["start"] + 0.3):
         for freq, off in ((660, 0.0), (880, 0.12)):
-            dur = 0.5
-            tt = np.arange(int(dur * sr)) / sr
-            s = np.sin(2 * np.pi * freq * tt) * np.exp(-tt * 6) * 0.5
-            add(at + off, s.astype(np.float32), 0.07)
-
-    # a low pulse every two seconds, felt more than heard
-    for at in np.arange(0, DUR, 2.0):
-        dur = 0.35
-        tt = np.arange(int(dur * sr)) / sr
-        s = np.sin(2 * np.pi * 55 * tt) * np.exp(-tt * 9)
-        add(at, s.astype(np.float32), 0.05)
+            tt = np.arange(int(0.5 * sr)) / sr
+            s = np.sin(2 * np.pi * freq * tt) * np.exp(-tt * 6)
+            add(at + off, s.astype(np.float32), 0.045)
 
     peak = float(np.max(np.abs(buf))) or 1.0
-    buf = buf / peak * 0.55
+    buf = buf / peak * 0.9
     pcm = (buf * 32767).astype(np.int16)
     path = os.path.join(OUT, "demo.wav")
     os.makedirs(OUT, exist_ok=True)

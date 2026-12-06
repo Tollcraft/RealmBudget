@@ -4,10 +4,12 @@ Target: three minutes or less (ROADMAP 3.3). The video shows a cost
 regression caught and fixed, a real measurement against the deployed board,
 a publish, and the entry on the live board.
 
-The shipped film is `site/assets/realmbudget-demo.mp4` (2:48, 1920x1080,
-30 fps), rendered frame by frame with `video/demo.py` from this shot list. It
-replays the 2026-12-05 `onyx-1` session, so the live numbers below are the
-ones on screen; the terminal chrome marks the chain and the date.
+The shipped film is `site/assets/realmbudget-demo.mp4` (1:09, 1920x1080,
+30 fps, narrated), rendered frame by frame with `video/demo.py` from this shot
+list. The cut is timed to seven ElevenLabs narration clips, so no shot holds
+on a frozen screen. It replays the 2026-12-05 `onyx-1` session, so the live
+numbers below are the ones on screen; the terminal chrome marks the chain and
+the date.
 
 The commands below were run on 2026-12-05. The lint, check and publish steps
 ran end to end on a local `gnodev`, and the deploy ran on `onyx-1`; the live

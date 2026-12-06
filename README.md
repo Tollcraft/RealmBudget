@@ -215,7 +215,7 @@ docs/                  assumptions, spike results, lint rules
 | README | this file |
 | Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard`, both live on `onyx-1` |
 | Live testnet deployment with link | https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard |
-| Demo video | `site/assets/realmbudget-demo.mp4` (2:48, 1920x1080, 30 fps), the CLI walkthrough from `docs/demo-script.md`; served at https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4. A separate 28 s launch film is embedded in `site/index.html` |
+| Demo video | `site/assets/realmbudget-demo.mp4` (1:09, 1920x1080, 30 fps, narrated), the CLI walkthrough from `docs/demo-script.md`; played on the landing page and served at https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4. A 28 s launch film is kept as a short cut |
 | Short description | "A cost-regression tool for Gno realms: budget gas per call, catch regressions, publish the numbers to an on-chain board." |
 | Submission text | BUIDL form answers and X post drafts in `docs/submission-pack.md` |
 | Name without the "Gno" prefix | yes |
@@ -230,14 +230,13 @@ claim the checklist is complete.
 
 `docs/demo-script.md` has the shot list and the exact commands for the
 three minute CLI walkthrough. That walkthrough is shipped as
-`site/assets/realmbudget-demo.mp4` (2:48, 1920x1080, 30 fps): the env check,
-the RB005 finding, the paged fix and its measured saving, the `check` on the
-deployed board, the `publish` receipt, and the board row with its hash. It
-replays the 2026-12-05 `onyx-1` session and shows those numbers. The landing
-page carries a separate 28 second launch film,
-`site/assets/realmbudget-launch.mp4`, built with the `product-launch-motion`
-skill, for the visual story. The page is `site/index.html`, published by
-`.github/workflows/pages.yml`.
+`site/assets/realmbudget-demo.mp4` (1:09, 1920x1080, 30 fps, narrated): the
+env check, the RB005 finding, the paged fix and its measured saving, the
+`check` on the deployed board, the `publish` receipt, and the board row with
+its hash. It replays the 2026-12-05 `onyx-1` session and shows those numbers.
+The landing page plays this walkthrough, with the 28 second launch film
+(`site/assets/realmbudget-launch.mp4`) kept as a short cut below it. The page
+is `site/index.html`, published by `.github/workflows/pages.yml`.
 
 ## Docs
 

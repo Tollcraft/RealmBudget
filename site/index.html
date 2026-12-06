@@ -1166,7 +1166,7 @@
             box-shadow: 0 30px 70px rgba(0, 0, 0, .5), 0 0 0 1px rgba(124, 58, 237, .1);
         }
 
-        .film__frame video { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; background: #07050d; }
+        .film__frame video { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; background: #07050d; }
 
         .film__tag {
             position: absolute;
@@ -1881,37 +1881,42 @@
             <div class="wrap">
                 <div class="sec__head rise">
                     <div>
-                        <div class="sec__kicker">the launch film</div>
-                        <h2 class="sec__title">Twenty-eight seconds, <em>one shape</em>, every number real.</h2>
+                        <div class="sec__kicker">the walkthrough</div>
+                        <h2 class="sec__title">The real loop, <em>narrated</em>, in sixty-nine seconds.</h2>
                     </div>
                     <p class="sec__note">
-                        Rendered from HTML at 60 fps with motion blur, sound designed to the beat.
+                        The CLI at 1080p, with the 2026-12-05 onyx-1 numbers on screen.
                     </p>
                 </div>
 
                 <div class="film">
                     <div class="film__frame rise">
-                        <video id="film" controls playsinline preload="metadata" poster="assets/demo-poster.jpg">
-                            <source src="assets/realmbudget-launch.mp4" type="video/mp4">
+                        <video id="film" controls playsinline preload="metadata" poster="assets/demo-poster-3min.jpg">
+                            <source src="assets/realmbudget-demo.mp4" type="video/mp4">
                             Your browser cannot play this video.
-                            <a href="assets/realmbudget-launch.mp4">Download the film</a>.
+                            <a href="assets/realmbudget-demo.mp4">Download the walkthrough</a>.
                         </video>
-                        <span class="film__tag">dir cut · 28s · sound on</span>
+                        <span class="film__tag">walkthrough · 1:09 · sound on</span>
                     </div>
 
                     <div class="rise">
                         <p class="film__meta">
-                            The film runs the real loop on the real numbers: a Render that pages
-                            nothing, one row that goes over budget, the fix, the hash, and the
-                            row landing on the board.
+                            The walkthrough runs the real commands on the real numbers: the
+                            environment, a Render that pages nothing caught by <code>RB005</code>,
+                            the bounded fix and its measured saving, the board's own
+                            <code>Publish</code>, the publish, and the row with its hash.
                         </p>
                         <ul class="film__shots">
-                            <li><time>0:00</time><span>Wordmark, the realm address, the tagline</span></li>
-                            <li><time>0:04</time><span>A call list, then <code>check</code> measures each one</span></li>
-                            <li><time>0:12</time><span>One row flips to <b>over</b> and the report is hashed</span></li>
-                            <li><time>0:16</time><span><code>RB001</code> and <code>RB004</code> catch the pattern, the budget bar is dragged into place</span></li>
-                            <li><time>0:24</time><span><code>publish</code> lands the row on <code>budgetboard</code>, then back to the wordmark</span></li>
+                            <li><time>0:00</time><span>Wordmark, and the three jobs: lint, budget, publish</span></li>
+                            <li><time>0:09</time><span>The environment, then <code>RB005</code> catches an unpaged Render</span></li>
+                            <li><time>0:22</time><span>The diff that bounds the page, and the measured saving</span></li>
+                            <li><time>0:34</time><span><code>check</code> measures the deployed board's own <code>Publish</code></span></li>
+                            <li><time>0:44</time><span><code>publish</code> sends the numbers and the hash</span></li>
+                            <li><time>1:03</time><span>The row on the board, then the links</span></li>
                         </ul>
+                        <p class="film__meta">
+                            Prefer the short cut? <a href="assets/realmbudget-launch.mp4">The 28 second launch film</a> is still here.
+                        </p>
                     </div>
                 </div>
             </div>
