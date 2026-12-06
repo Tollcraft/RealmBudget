@@ -65,6 +65,6 @@ Outline of the decisions that must not be broken. Read this first. Open `ARCHITE
 - Documented but not yet run: A5, A6, A10. Run: A1, A2, A4, A9, A11, A16, A17, A18, A19, A20. Full list: `ARCHITECTURE.md` section 11 and `docs/assumptions.md`.
 
 ## 8. Hard questions, short form
-- **Breaks:** D1 fails; testnet reset; gas differs between local and testnet; toolchain output changes; fake or spam reports; Render injection.
-- **Missing edge cases:** coins and callers; panicking calls; arguments change cost; cold versus warm calls; hostile numbers on chain; delimiter characters in strings.
-- **Overengineered:** registry history and ranking, pluggable sources, extra lint rules, formatting options beyond `check` and `measure`.
+- **Breaks:** D1 fails; testnet reset; gas differs between local and testnet; toolchain output changes; fake or spam reports; Render injection; the docs and CI passing without running the product (fixed 2026-12-06: `local-check.sh` and `gno test` in CI); a tagged build reporting `devel` (fixed: `version` reads the build info).
+- **Missing edge cases:** coins and callers; panicking calls; arguments change cost; cold versus warm calls; hostile numbers on chain; delimiter characters in strings; a busy local port (`local-check.sh` refuses it and takes `REALMBUDGET_PORT`); Windows scripts remain untested.
+- **Overengineered:** registry history and ranking, pluggable sources, extra lint rules, formatting options beyond `check` and `measure`. The 2026-12-06 review added no feature: the quickstart script replaced the manual commands.

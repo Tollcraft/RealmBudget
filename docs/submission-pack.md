@@ -7,21 +7,30 @@ testnet, a README and a short description. Judging: technical quality 40%,
 user appeal 20%, creativity 20%, documentation and demo 20%. Submissions
 close 2026-12-18 01:00 UTC.
 
-## State, verified 2026-12-05
+## State, verified 2026-12-06
 
 | Item | State |
 |------|-------|
 | Public repository | yes, `https://github.com/Tollcraft/RealmBudget`, public, Apache 2.0 |
 | README | yes, honest status, quickstart, checklist |
 | Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard` |
-| Live testnet deployment | yes, the realm is live at https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard; the board has 0 entries |
+| Live testnet deployment | yes, the realm is live at https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard; the board has 1 entry with `sha256:0943cbd3...` |
 | Demo video | `site/assets/realmbudget-demo.mp4` (1:09, 1920x1080, 30 fps, narrated), the CLI walkthrough from `docs/demo-script.md`; played on the landing page and at https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4 |
 | Short description | in the README checklist |
 | X post | drafts below, ready to post with the live board link |
 
-The repository scan on 2026-12-05 found no key material in history; the only
-`mnemonic` hit is the docs commit that discusses keys. The funded key lives
+Also verified 2026-12-06: `go install ...@v0.1.0` prints `realmbudget v0.1.0`,
+the quickstart passes from a clean clone (`scripts/local-check.sh` measured
+4,442,237 gas), CI runs build, vet, `go test` and `gno test ./...` green, and
+both `onyx-1` pages return 200 at height 1,670,319 with the row visible on
+gnoweb.
+
+The repository scan on 2026-12-06 found no key material in HEAD or history;
+the only `realmbudget-demo` hits are the video filename. The funded key lives
 on the owner's machine and is never in this repo.
+
+The BUIDL form has not been submitted: it needs the owner's DoraHacks
+session. Everything it asks for is in this file and in the checklist below.
 
 The deploy landed on `onyx-1` on 2026-12-05: the realm at height 1643001
 with 10,012,313 gas, and the package was already live. The whole publish
@@ -38,8 +47,10 @@ in the config.
    `sha256:0943cbd3...`. The board lists one entry. Re-running from the
    same key overwrites that row, which is fine for a second take.
 
-2. **Record the video.** Follow `docs/demo-script.md`, upload it, and send
-   the link. I need the link for the README, the form and the roadmap.
+2. **Record the video.** Recorded and shipped at
+   `site/assets/realmbudget-demo.mp4` (1:09). Upload it to YouTube or Loom
+   only if the form insists on a player link, and send that link; the direct
+   mp4 is already public and linked.
 
 3. **Post on X.** Use a draft below after the deploy, with the live board
    link. Tag `@_gnoland`. Send the post URL; it is for visibility, not a
@@ -150,8 +161,8 @@ forbid implying an official connection, and the repo already says so.
 | Requirement | Where it is | State |
 |-------------|-------------|-------|
 | Public repository link | GitHub, `Tollcraft/RealmBudget` | done |
-| Demo video | `site/assets/realmbudget-demo.mp4` | recorded (1:09, 30 fps, 1920x1080, narrated) |
-| Live testnet deployment with link | README, board link | done 2026-12-05 |
+| Demo video | `site/assets/realmbudget-demo.mp4` | recorded and public (1:09, 30 fps, 1920x1080, narrated); upload the player link if the form requires one |
+| Live testnet deployment with link | README, board link | done 2026-12-05, re-verified 2026-12-06 |
 | Live publish | `publish` on `onyx-1` | done 2026-12-05, one entry on the board |
 | Genuine Gno component | `gno/p/costreport`, `gno/r/budgetboard` | code done, both live on `onyx-1` |
 | README | `README.md` | done, updated after the deploy |
@@ -163,5 +174,9 @@ forbid implying an official connection, and the repo already says so.
 - Keep the board reachable until 2026-12-21; if the testnet resets, redeploy
   and update the form link (ROADMAP 5.1).
 - If selected, KYC by 2026-12-22 and a wallet address for the GNOT payout.
-- Then continue the roadmap: 2.8 two-key attribution, 3.1 quickstart on a
-  fresh machine, 3.9 the `v0.1.0` tag.
+- Run ROADMAP 4.4 on 2026-12-17: re-open every link in this file and the
+  README, confirm the testnet is alive at the same height or later, and log
+  it. A 405 from DoraHacks to a scripted request is bot protection, not a
+  dead page; open it in a browser.
+- If the testnet resets before judging, redeploy and update the board link
+  in the form (ROADMAP 5.1).

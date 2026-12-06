@@ -113,6 +113,7 @@ Every technical assumption is tracked in `docs/assumptions.md` and in ARCHITECTU
 - **Parser gaps.** Go's `go/parser` may reject Gno-specific syntax in some files.
 - **Fake or spam reports.** Anyone can publish any numbers for any realm path.
 - **Board rendering.** User-supplied strings can inject Markdown, links, or forms.
+- **Docs that pass without the product.** The 2026-12-06 review found the quickstart and CI both green without ever running `check` or `gno test`. Fixed: `scripts/local-check.sh` runs the whole path from a clean clone, and CI runs `gno test`.
 
 ### What edge cases are we missing?
 - Calls that need coins attached, a specific caller, or prior setup calls.
@@ -123,10 +124,12 @@ Every technical assumption is tracked in `docs/assumptions.md` and in ARCHITECTU
 - Publisher is not the realm owner; same realm published by several people; republishing; retracting.
 - Realm paths containing characters we use as separators.
 - A missing budget for a measured function; a budget for a function that no longer exists.
-- Windows path handling, very large files, empty directories.
+- Windows path handling, very large files, empty directories. The 2026-12-06 review left Windows untested; the scripts are bash-only.
+- A busy default port: `local-check.sh` refuses it and takes `REALMBUDGET_PORT`.
 
 ### What is overengineered?
 - **The on-chain registry is the most suspect piece.** It exists mainly to give the project a genuine Gno component and a shareable surface. Keep it minimal: latest entry per realm and publisher, no history, no ranking, no retract.
+- The 2026-12-06 quickstart review added nothing to delete: `scripts/local-check.sh` replaced the manual commands instead of sitting beside them.
 - A leaderboard or scoring formula: cut. Show raw numbers and pass or fail.
 - A pluggable measurement framework: keep one interface, implement one source.
 - The scaling probe and CI workflow polish: P1 and P2 for a reason.

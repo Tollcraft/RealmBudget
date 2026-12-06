@@ -80,6 +80,6 @@ realmbudget/
 
 ## Hard questions for this layout
 
-- **What would break?** Recorded fixtures go stale when the toolchain updates; `check-env.sh` prints versions so a mismatch is visible.
-- **What edge cases are missing?** Windows path separators in `scripts/`; the Gno workspace needs local module resolution before anything is deployed, so confirm how `gno test` finds `p/costreport` from the realm (ROADMAP 2.1).
-- **What is overengineered?** Six rule files and two sample realms are a lot for 14 days. Cut order: `rb006.go`, `examples/ci.yml`, `docs/demo-script.md` (keep the video, drop the written script).
+- **What would break?** Recorded fixtures go stale when the toolchain updates; `check-env.sh` prints versions so a mismatch is visible. The 2026-12-06 review found the worse case: the quickstart and CI could pass without running `check` or `gno test`. `scripts/local-check.sh` now runs the whole path from a clean clone.
+- **What edge cases are missing?** Windows path separators in `scripts/` (still untested, the scripts are bash-only); a busy default port (`local-check.sh` refuses it and takes `REALMBUDGET_PORT`). The Gno workspace resolution is settled: `gno test ./...` from the root passes (ROADMAP 2.1).
+- **What is overengineered?** Six rule files and two sample realms are a lot for 14 days. Cut order: `rb006.go`, `examples/ci.yml`, `docs/demo-script.md` (keep the video, drop the written script). The review added no file beyond `scripts/local-check.sh`, which replaced the manual quickstart commands.

@@ -283,6 +283,8 @@ Evidence and sources: `docs/assumptions.md`. Resolve the remaining rows there wi
 | 2026-12-04 | D15: `scripts/deploy.sh` stages copies of both Gno directories, drops test files and rewrites the module paths and imports to the deployer namespace, instead of editing the repository in place. A path that is already live is skipped (`package already exists`), because a public package cannot be updated; a changed package needs a new path. | agent |
 | 2026-12-03 | D12: a simulated receipt's gas is not reproducible across signers, and the exact 76 gas line item is not pinned. On one node and state, one key measured 1678077 and two others 1678153; source and calibration rule out the call, the tx-size charge (10 gas per byte) and signature verification (a constant per key type). A real transaction also moved a later measurement to about 1345k, so the realm's cache state matters too. The live test therefore measures twice with the same key and state and requires an exact match, checks the storage delta and fee exactly, and fails above a 1,678,200 gas budget. The budget is the fixture gas plus the observed signer spread (1,678,077 and 1,678,153 on cold keys), so it catches a regression without a committed key. The fixture gas is a recorded reference, not a target, and no percentage tolerance is used. Test keys are generated and never committed (D9). | agent |
 
+| 2026-12-06 | D16: `version` reads the module version from `debug.ReadBuildInfo` and appends `-dev` to `toolVersion` when there is none. A tagged install prints `v0.1.0`; a local build prints `0.1.0-dev`. Reports keep the bare `toolVersion`. | agent |
+
 Add a row for every new dependency or changed decision, and update `ARCHITECTURE_ESSENTIALS.md` in the same change.
 
 ## 13. Hard questions
@@ -313,3 +315,13 @@ Add a row for every new dependency or changed decision, and update `ARCHITECTURE
 - Schema versioning and canonical hashing: valuable only if people verify. If nobody does, it is ceremony. Keep the hash; skip everything beyond it.
 - Six lint rules: ship five, drop RB006 first.
 - CLI `--format markdown` for every command: only `check` and `measure` need it.
+
+### Findings from the 2026-12-06 review
+
+The three answers above were re-checked against a clean clone, a tagged install and CI.
+
+- **The happy path could pass without running the product.** The quickstart built, vetted and tested, and CI was green, but neither ran `check` or `gno test`. Fixed: `scripts/local-check.sh` starts a throwaway `gnodev`, deploys, and runs `check` (4,442,237 gas on a clean clone), and CI installs Gno v1.8.1 and runs `gno test ./...` (step 9 green on `442f1f1`).
+- **`version` disagreed with every report.** It printed `devel` while reports said `0.1.0`, so a tagged binary could not identify itself. Fixed: it reads the module version from the build info, so `go install ...@v0.1.0` prints `v0.1.0` and a local build prints `0.1.0-dev`.
+- **The requirements were wrong in both directions.** The README asked for Go 1.23.4 while `go.mod` needs 1.25.9, and it presented `GNOROOT` as required when the v1.8.1 binaries passed `gno test` without it. Fixed: the README names 1.25.9 and keeps the checkout as a fallback.
+
+Still open: the scripts are bash-only and were not run on Windows; `local-check.sh` has a fixed default port and refuses a busy one instead of picking another.

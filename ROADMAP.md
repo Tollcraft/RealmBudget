@@ -15,11 +15,11 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 | 0 Spike and setup | Dec 3 to 5 | 9 / 14 | 16.5 | In progress |
 | 1 CLI core | Dec 5 to 9 | 13 / 13 | 52.5 | Done |
 | 2 On chain | Dec 8 to 12 | 9 / 9 | 35 | Done |
-| 3 Polish and docs | Dec 12 to 15 | 5 / 6 | 15 | In progress |
-| 4 Submission | Dec 15 to 17 | 1 / 5 | 5 | In progress |
-| **Total** | | **39 / 48** | **124** | **81%** |
+| 3 Polish and docs | Dec 12 to 15 | 6 / 6 | 15 | Done |
+| 4 Submission | Dec 15 to 17 | 3 / 5 | 5 | In progress |
+| **Total** | | **42 / 48** | **124** | **87%** |
 
-Readiness % = P0 tasks done divided by 40, rounded down. Recompute on every update: 37 / 40 = 92%.
+Readiness % = P0 tasks done divided by the P0 tasks in phases 0 to 4 (47), rounded down. Recompute on every update: 40 / 47 = 85%. The old /40 denominator predates the 4.1a split and the 0.5b and 0.7b rows.
 
 Effort check: 82 P0 hours across the 13 days from Dec 3 to Dec 16 is about 6.3 hours a day, with no slack for toolchain surprises. If the real pace is lower, use the cut list (section 4) early, not at the end.
 
@@ -105,7 +105,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [x] | 3.5 | `examples/ci.yml` | P1 | 0.5 | 3.4 | Done 2026-12-06: a real lint workflow for a consuming repository; its build and lint commands pass locally |
 | [x] | 3.6 | `docs/lint-rules.md` complete with measurements | P0 | 1 | 1.9 | Done 2026-12-04: every shipped rule has a command, a pair of gas numbers and the realm that produced them; the parked rules record why their fixes measured slower |
 | [ ] | 3.7 | Post in the builders Discord channel inviting entrants to try it | P1 | 0.5 | 3.1 | Post made |
-| [ ] | 3.8 | Review pass: answer the three hard questions across all docs and code; fix or log each | P0 | 2 | 3.2 | Hard-question sections updated with what was found |
+| [x] | 3.8 | Review pass: answer the three hard questions across all docs and code; fix or log each | P0 | 2 | 3.2 | Done 2026-12-06: re-checked a clean clone, a tagged install and CI. Found and fixed three: the quickstart and CI passed without running `check` or `gno test`, `version` printed `devel`, and the README asked for Go 1.23.4 and a mandatory `GNOROOT`. Logged the two open edges (Windows scripts, fixed default port). Sections updated in ARCHITECTURE.md, ARCHITECTURE_ESSENTIALS.md, PRD.md and project_structure.md; D16 added |
 | [x] | 3.9 | Tag `v0.1.0` with install instructions | P0 | 1 | 3.8 | Done 2026-12-06: tagged `v0.1.0`, added the install section, and `go install ...@v0.1.0` printed `realmbudget v0.1.0` from a clean `GOBIN`/`GOPATH`. Local builds print `0.1.0-dev` |
 | [x] | 3.10 | Landing page showcasing RealmBudget, published on GitHub Pages | P1 | 4 | 3.3 | Done 2026-12-05: single-file `site/index.html` reusing Tollcraft's design system (void bg, cyan/magenta/amber tiers, Unbounded/Instrument Sans/JetBrains Mono, terminal panels, ghost numerals, marquee, FAQ), local woff2 fonts, film section with poster and video; `.github/workflows/pages.yml` publishes `site/` |
 
@@ -116,8 +116,8 @@ Hackathon requirements checklist: live testnet deployment with link; public repo
 | Done | ID | Task | Pri | Est | Depends | Done when |
 |------|----|------|-----|-----|---------|-----------|
 | [x] | 4.1a | README ready to be judged: honest status, evidence, hackathon checklist, demo plan | P0 | 1 | 3.9 | Done 2026-12-03: README states what works and what does not |
-| [ ] | 4.1 | Re-verify both deployments on onyx-1; redeploy if the testnet reset | P0 | 1 | 3.9 | Board loads and a publish succeeds |
-| [ ] | 4.2 | Repo public; license present; scan history for secrets | P0 | 1 | 3.9 | Scan clean; repo opens logged out |
+| [x] | 4.1 | Re-verify both deployments on onyx-1; redeploy if the testnet reset | P0 | 1 | 3.9 | Done 2026-12-06 at height 1,670,319: the package and realm pages both returned 200, `vm/qrender` lists one row with sha256:0943cbd3..., and gnoweb now shows the row. No reset, so no redeploy. The owner key is not on this machine, so no fresh publish; the 2026-12-05 publish is still the board's one entry |
+| [x] | 4.2 | Repo public; license present; scan history for secrets | P0 | 1 | 3.9 | Done 2026-12-06: the GitHub API reports `private=false` and Apache-2.0; no key or env file is tracked; a pattern scan of HEAD and all history found no keys or tokens (the only `realmbudget-demo` hits are the video filename) |
 | [ ] | 4.3 | Submit on DoraHacks with description, deployment link, repo, video (**by Dec 16**) | P0 | 1.5 | 4.1, 4.2 | Submission visible and in the right status |
 | [ ] | 4.4 | Final check on Dec 17: every link opens, testnet alive | P0 | 0.5 | 4.3 | Checked and logged |
 
@@ -232,6 +232,9 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-06 | Retimed the demo to narration. Generated seven ElevenLabs clips (52.2 s total), cut each shot to its clip, removed the 2 s pulse that left 29 near-silent half-seconds, and re-rendered at 1:08.9, down from 2:48. Static holds are now 2 to 6 s instead of up to 33 s. The landing page now plays the walkthrough, with the launch film kept as a short cut. Counts unchanged. | agent |
 | 2026-12-06 | Ran the quickstart from a clean clone: `check-env.sh`, `go build/vet/test`, `gno test ./...` and the new `scripts/local-check.sh` all pass, and the local check measured 4,442,237 gas. Corrected the README requirements (Go 1.25.9, optional GNOROOT) and added the end-to-end section. CI now installs Gno v1.8.1, checks out the matching stdlibs as `GNOROOT`, and runs `gno test ./...`; `examples/ci.yml` is a real lint workflow. Ticked 3.1, 3.4 and 3.5. Total 38/48, readiness 90%. | agent |
 | 2026-12-06 | Tagged `v0.1.0`. `version` now reads the module version from the build info, so `go install ...@v0.1.0` prints `realmbudget v0.1.0` while a local build prints `0.1.0-dev`; the install section is in the README. Ticked 3.9. Total 39/48, readiness 92%. | agent |
+| 2026-12-06 | Review pass for 3.8. The three hard questions were re-checked against a clean clone, the tagged install and CI. Fixed: the quickstart and CI could pass without running the product, `version` disagreed with the reports, and the requirements were wrong on Go 1.25.9 and `GNOROOT`. Logged as still open: the scripts are bash-only and untested on Windows, and `local-check.sh` uses a fixed default port. Added D16 and updated the hard-question sections in four docs. Ticked 3.8. Total 40/48, readiness 95%. | agent |
+| 2026-12-06 | Re-verified both onyx-1 deployments at height 1,670,319: the package and realm pages returned 200, `vm/qrender` listed the one row with sha256:0943cbd3..., and gnoweb now shows it, closing A24. No reset, so no redeploy, and no fresh publish because the owner key is not on this machine. Ran 4.2: public repo, Apache-2.0, no key or env file tracked, and no key or token pattern in HEAD or history. Also corrected the readiness denominator: the old /40 predates the 4.1a split and the 0.5b and 0.7b rows, so 40 of 47 is 85%. Ticked 4.1 and 4.2. Total 42/48. | agent |
+| 2026-12-06 | Checked every submission link: the landing page, both films, both onyx-1 pages, the repo and the v0.1.0 release all return 200; the landing page serves the 1:09 walkthrough (3,187,318 bytes). DoraHacks returns 405 to curl with a browser user agent, which is bot protection, so it was not treated as a dead link. Updated `docs/submission-pack.md` to the 2026-12-06 state and the remaining owner steps. 4.3 waits on the owner's DoraHacks session; 4.4 stays open until 2026-12-17. | agent |
 ## How to update this file
 
 Do all of these in the same commit as your change:

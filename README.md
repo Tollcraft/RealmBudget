@@ -60,8 +60,8 @@ already live and skipped. Later that day the board took its first entry:
 `check` measured the board's own `Publish` at 4,442,361 gas under a
 20,000,000 gas budget, and `publish` used 4,363,399 gas at height 1643233.
 A render query over RPC lists one row (source `testnet`, one function,
-`sha256:0943cbd3...`); the gnoweb page still showed 0 entries when fetched
-right after the publish (A24).
+`sha256:0943cbd3...`); the gnoweb page still showed 0 entries right after the
+publish and showed the row when re-checked on 2026-12-06 (A24).
 
 ## Install
 
