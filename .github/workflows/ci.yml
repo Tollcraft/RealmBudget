@@ -1,5 +1,4 @@
-# CI: vet, go test, gno test.
-# TODO(ROADMAP 3.4): install the Gno toolchain, then uncomment the steps.
+# CI: build, vet, go test, and gno test.
 name: ci
 
 on:
@@ -14,7 +13,16 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: Install Gno v1.8.1
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/gnolang/gno/v1.8.1/misc/install.sh | GNO_VERSION=v1.8.1 bash
+          echo "$HOME/.gno/bin" >> "$GITHUB_PATH"
+      - name: Check out the matching Gno stdlibs
+        run: git clone --depth 1 --branch v1.8.1 https://github.com/gnolang/gno "$RUNNER_TEMP/gno"
       - run: go build ./...
       - run: go vet ./...
       - run: go test ./...
-      # TODO: install the Gno toolchain and run gno test ./...
+      - name: gno test
+        run: gno test ./...
+        env:
+          GNOROOT: ${{ runner.temp }}/gno

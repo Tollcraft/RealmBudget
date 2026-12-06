@@ -65,15 +65,31 @@ right after the publish (A24).
 
 ## Quick start
 
-Requirements: Go 1.23.4, Gno v1.8.1, and a `GNOROOT` source checkout.
+Requirements: Go 1.25.9 (the `go` directive in `go.mod`), Gno v1.8.1
+(`gno`, `gnokey`, `gnodev`), and `curl`. If `gno test` reports a missing
+standard library, point `GNOROOT` at a source checkout of the same version:
+
+```sh
+git clone --depth 1 --branch v1.8.1 https://github.com/gnolang/gno "$HOME/.gno/src"
+export GNOROOT=$HOME/.gno/src
+```
+
+Then, from a clean checkout:
 
 ```sh
 git clone https://github.com/Tollcraft/RealmBudget
 cd RealmBudget
 ./scripts/check-env.sh
 go build ./... && go vet ./... && go test ./...
-for d in gno/p/costreport gno/r/budgetboard; do (cd "$d" && gno test .); done
+gno test ./...
+./scripts/local-check.sh
 ```
+
+`local-check.sh` is the end-to-end path. It starts a throwaway `gnodev` on a
+temporary key home, creates a temporary key, deploys both packages, and runs
+`check` against the board's own `Publish`. It prints one passing call and
+exits 0, without touching a public network. Set `REALMBUDGET_PORT` if 26790
+is busy.
 
 A local chain and gnoweb:
 

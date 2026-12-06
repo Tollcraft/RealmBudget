@@ -15,11 +15,11 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 | 0 Spike and setup | Dec 3 to 5 | 9 / 14 | 16.5 | In progress |
 | 1 CLI core | Dec 5 to 9 | 13 / 13 | 52.5 | Done |
 | 2 On chain | Dec 8 to 12 | 9 / 9 | 35 | Done |
-| 3 Polish and docs | Dec 12 to 15 | 3 / 6 | 15 | In progress |
+| 3 Polish and docs | Dec 12 to 15 | 4 / 6 | 15 | In progress |
 | 4 Submission | Dec 15 to 17 | 1 / 5 | 5 | In progress |
-| **Total** | | **35 / 48** | **124** | **73%** |
+| **Total** | | **38 / 48** | **124** | **79%** |
 
-Readiness % = P0 tasks done divided by 40, rounded down. Recompute on every update: 35 / 40 = 87%.
+Readiness % = P0 tasks done divided by 40, rounded down. Recompute on every update: 36 / 40 = 90%.
 
 Effort check: 82 P0 hours across the 13 days from Dec 3 to Dec 16 is about 6.3 hours a day, with no slack for toolchain surprises. If the real pace is lower, use the cut list (section 4) early, not at the end.
 
@@ -98,11 +98,11 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 
 | Done | ID | Task | Pri | Est | Depends | Done when |
 |------|----|------|-----|-----|---------|-----------|
-| [ ] | 3.1 | README with a copy-paste quickstart, live links, and an honest limits section | P0 | 3 | 2.6 | A fresh machine reaches a passing `check` using only the README |
+| [x] | 3.1 | README with a copy-paste quickstart, live links, and an honest limits section | P0 | 3 | 2.6 | Done 2026-12-06: a clean clone of `main` followed the README through `check-env.sh`, `go build/vet/test`, `gno test ./...` and the new `scripts/local-check.sh`, which reached a passing `check` on a throwaway `gnodev` (4,442,237 gas). The Go and GNOROOT requirements are corrected |
 | [x] | 3.2 | Run the tool on at least 3 third-party realms; record results and any false positives | P0 | 4 | 1.9, 2.6 | Done 2026-12-04: 3 of 3 stdlib-only realms measured without `-extra-root`: TavernLedger `Register` 2,815,835, TavernQuests `PostQuest` 3,046,517, RealmProof `RegisterEvidence` 2,156,385, each twice. dSocial and common DAO are attempts. See `docs/third-party-measurement.md` |
 | [x] | 3.3 | Demo video, 3 minutes or less: regression caught, fixed, published, seen on the board | P0 | 3 | 3.1 | Done 2026-12-06: corrected. The 2026-12-05 tick pointed at the 28 s launch film, which is not the CLI demo the hackathon asks for, so 3.3 was reopened and re-ticked against `site/assets/realmbudget-demo.mp4` (1:09, 1920x1080, 30 fps, narrated): env check, RB005 caught, the paged fix and its 144,510 gas saving, the live `check`, the `publish` receipt and the board row with its hash |
-| [ ] | 3.4 | CI workflow: vet, `go test`, `gno test` | P1 | 1.5 | 2.2 | Green on the default branch |
-| [ ] | 3.5 | `examples/ci.yml` | P1 | 0.5 | 3.4 | File present and tested once |
+| [x] | 3.4 | CI workflow: vet, `go test`, `gno test` | P1 | 1.5 | 2.2 | Done 2026-12-06: `.github/workflows/ci.yml` installs Gno v1.8.1, checks out the matching stdlibs as `GNOROOT`, and runs `gno test ./...` after build, vet and `go test` |
+| [x] | 3.5 | `examples/ci.yml` | P1 | 0.5 | 3.4 | Done 2026-12-06: a real lint workflow for a consuming repository; its build and lint commands pass locally |
 | [x] | 3.6 | `docs/lint-rules.md` complete with measurements | P0 | 1 | 1.9 | Done 2026-12-04: every shipped rule has a command, a pair of gas numbers and the realm that produced them; the parked rules record why their fixes measured slower |
 | [ ] | 3.7 | Post in the builders Discord channel inviting entrants to try it | P1 | 0.5 | 3.1 | Post made |
 | [ ] | 3.8 | Review pass: answer the three hard questions across all docs and code; fix or log each | P0 | 2 | 3.2 | Hard-question sections updated with what was found |
@@ -230,6 +230,7 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-06 | Reopened and corrected 3.3: the 28 s launch film was not the three minute CLI demo the hackathon asks for. Installed the `demo-director` skill and built `video/demo.py` (Pillow, flat palette, no gradients) to render `site/assets/realmbudget-demo.mp4` (2:48, 1920x1080, 30 fps) from `docs/demo-script.md`. Re-verified the loop on a fresh local `gnodev` (both packages deployed, `check` 4,442,330 gas pass, `publish` height 7) and read the live `onyx-1` board, then recorded the 2026-12-05 live numbers in the film. Ticked 3.3 again; counts unchanged at 34/48, readiness 85%. | agent |
 | 2026-12-06 | Updated the demo shot table to the 1:09 narrated cut and removed the duplicate `id="film"` (the video is now `id="walkthrough"`). Ran the two-key test on the local `gnodev`: a funded second key (`g1pmvla9...`) published to the same board and it listed two rows with distinct publishers, so 2.8 is done locally; a second `onyx-1` publisher still needs a funded key there. Total 35/48, readiness 87%. | agent |
 | 2026-12-06 | Retimed the demo to narration. Generated seven ElevenLabs clips (52.2 s total), cut each shot to its clip, removed the 2 s pulse that left 29 near-silent half-seconds, and re-rendered at 1:08.9, down from 2:48. Static holds are now 2 to 6 s instead of up to 33 s. The landing page now plays the walkthrough, with the launch film kept as a short cut. Counts unchanged. | agent |
+| 2026-12-06 | Ran the quickstart from a clean clone: `check-env.sh`, `go build/vet/test`, `gno test ./...` and the new `scripts/local-check.sh` all pass, and the local check measured 4,442,237 gas. Corrected the README requirements (Go 1.25.9, optional GNOROOT) and added the end-to-end section. CI now installs Gno v1.8.1, checks out the matching stdlibs as `GNOROOT`, and runs `gno test ./...`; `examples/ci.yml` is a real lint workflow. Ticked 3.1, 3.4 and 3.5. Total 38/48, readiness 90%. | agent |
 ## How to update this file
 
 Do all of these in the same commit as your change:

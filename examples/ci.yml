@@ -1,6 +1,6 @@
-# Sample GitHub Actions workflow. Draft, not tested.
-# TODO(ROADMAP 3.5): install the toolchain, run realmbudget check, keep it green.
-
+# Example workflow for a repository that uses RealmBudget.
+# Copy it into .github/workflows/, keep the config path, and point the lint
+# step at the directory that holds your .gno sources.
 name: realmbudget
 
 on:
@@ -8,11 +8,14 @@ on:
   pull_request:
 
 jobs:
-  check:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # TODO: install Go and the Gno toolchain
-      # TODO: run ./scripts/check-env.sh
-      # TODO: run realmbudget check
-      - run: echo "realmbudget workflow is a draft"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build the CLI
+        run: go build -o "$RUNNER_TEMP/realmbudget" ./cmd/realmbudget
+      - name: Lint the realm source
+        run: "$RUNNER_TEMP/realmbudget" lint --config examples/realmbudget.toml examples/sample-realm-good
