@@ -3,15 +3,12 @@
 # MaxFunctions is set from gas evidence instead of a guess (ROADMAP 2.7).
 #
 # Starts a throwaway gnodev, deploys both packages, then runs `check` against
-# Publish at 1, 8 and 16 functions, the sizes the current cap allows. Nothing
-# touches a public network.
+# Publish at 1, 8, 16, 32, 48 and 64 functions, so the gas limit comes from the
+# curve. Nothing touches a public network.
 #
-# The tail of the curve that set the cap was measured on 2026-12-06 before the
-# cap was lowered, when 32, 48 and 64 functions were still accepted: 27,994,158,
-# 40,344,645 and 52,696,422 gas, against 15,644,829 for 16. Those numbers are in
-# docs/assumptions.md A25. With MaxFunctions at 16 a larger entry is refused
-# before it does any work, so it no longer measures. See ROADMAP 2.10: the
-# refusal comes back as a string, so `check` currently counts it as a pass.
+# A full entry is 52,696,422 gas, which is why publish sends -gas-wanted
+# 64000000 (D18). At 20,000,000 the last three sizes are recorded as `over` and
+# check exits 1; those are the numbers A25 keeps.
 #
 #   ./scripts/measure-cap.sh
 #   REALMBUDGET_PORT=26792 ./scripts/measure-cap.sh
@@ -120,7 +117,7 @@ EOF
 }
 
 echo
-for n in 1 8 16; do
+for n in 1 8 16 32 48 64; do
 	cfg=$(config "Publish$n" "$n")
 	set +e
 	(cd "$root" && go run ./cmd/realmbudget check --config "$cfg" \

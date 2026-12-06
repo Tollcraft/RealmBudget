@@ -61,6 +61,14 @@ func TestParseFixtures(t *testing.T) {
 			status:  StatusFailed,
 			errText: "never read",
 		},
+		{
+			// A realm refusal is a normal return value, so the receipt has an OK
+			// line and a gas figure. It is still a failed call (2.10).
+			file:    "publish-refused.txt",
+			gas:     2821647,
+			status:  StatusFailed,
+			errText: "error: invalid summary",
+		},
 	}
 
 	for _, tc := range cases {

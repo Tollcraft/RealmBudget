@@ -266,6 +266,11 @@ func (s *GNOKEYSource) maketxArgs(c Call, simulate bool) []string {
 // ParseOutput reads GAS USED, STORAGE DELTA and STORAGE FEE from gnokey
 // output. A receipt with no OK line is a failed call. The `Enter password.`
 // prompt is ignored, and so is the fixture header.
+//
+// A realm can also refuse input by returning a string that starts with
+// "error:", which still produces an OK line and a successful transaction.
+// `Publish` reports invalid entries that way, so the returned value is read
+// too and such a call is failed (2.10).
 func ParseOutput(stdout string) (Result, error) {
 	var result Result
 	var (
@@ -299,6 +304,9 @@ func ParseOutput(stdout string) (Result, error) {
 			result.StorageFee = fee
 		case trimmed == "OK!":
 			ok = true
+		case strings.HasPrefix(trimmed, "(\"error:") && strings.HasSuffix(trimmed, " string)") && !hasError:
+			hasError = true
+			errText = strings.TrimSuffix(strings.TrimPrefix(trimmed, "(\""), "\" string)")
 		case strings.HasPrefix(trimmed, "Data:") && !hasError:
 			hasError = true
 			errText = strings.TrimSpace(strings.TrimPrefix(trimmed, "Data:"))

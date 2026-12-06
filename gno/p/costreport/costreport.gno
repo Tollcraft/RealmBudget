@@ -14,11 +14,13 @@ import (
 // MaxFunctions bounds every stored entry. All loops over an entry are limited
 // by this value.
 //
-// It is 16 because Publish itself is what costs gas: measured with RealmBudget
-// on 2026-12-06 (ROADMAP 2.7), an entry with 16 functions cost 15,644,829 gas
-// and one with 32 cost 27,994,158, past the 20,000,000 a publish transaction
-// carries. Each extra function adds about 768,500 gas.
-const MaxFunctions = 16
+// It stays at 64 because the chain can pay for it: measured with RealmBudget on
+// 2026-12-06 (ROADMAP 2.7), a full entry costs about 52,700,000 gas, 1.8% of
+// the 3,000,000,000 a block allows on onyx-1, and a real 64 function publish
+// landed on a local gnodev with -gas-wanted 64000000. A cap of 16 was tried and
+// rejected (D18) because it made the tool refuse entries the deployed realm
+// already accepts.
+const MaxFunctions = 64
 
 // MaxRealmPath is the realm path limit in bytes.
 const MaxRealmPath = 200

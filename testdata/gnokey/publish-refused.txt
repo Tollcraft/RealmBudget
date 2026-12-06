@@ -1,0 +1,13 @@
+# Recorded with gnokey v1.8.1 on 2026-12-06 from gnodev: Publish with a short report hash.
+# The call is refused with a returned error string and the transaction still succeeds (2.10).
+("error: invalid summary" string)
+
+
+OK!
+GAS WANTED: 1000000000
+GAS USED:   2821647
+HEIGHT:     0
+EVENTS:     []
+INFO:       estimated gas usage: 2821647 (suggested, with 5% margin: 2962730), gas fee: 2963ugnot, current gas price: 1ugnot/1000gas
+
+TX HASH:    

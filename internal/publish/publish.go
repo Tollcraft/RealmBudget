@@ -23,16 +23,17 @@ var ErrNotImplemented = errors.New("publish: not implemented yet (ROADMAP 2.6)")
 // Limits mirrored from costreport.Validate (ARCHITECTURE section 6).
 const (
 	MaxRealmPath = 200
-	// MaxFunctions matches the cap in costreport: 16 functions is the largest
-	// entry the board's own Publish can store inside the transaction's gas
-	// (ROADMAP 2.7, measured at 15,644,829 gas).
-	MaxFunctions  = 16
+	// MaxFunctions matches the cap in costreport, which stays at 64 because a
+	// full entry is 1.8% of a block (D18).
+	MaxFunctions  = 64
 	MaxFuncName   = 64
 	DefaultGasFee = "1000000ugnot"
-	// DefaultGasWanted leaves headroom over a full entry. The previous
-	// 5,000,000 would have failed at two functions, since Publish costs
-	// 4,278,425 for one and about 768,500 for each one after it.
-	DefaultGasWanted = 20000000
+	// DefaultGasWanted covers a full 64 function entry, measured at 52,696,422
+	// gas: 21% headroom. It is a ceiling, not a cost, so a small entry is still
+	// charged for what it uses. The old 5,000,000 would have failed at two
+	// functions, since Publish costs 4,278,425 for one and about 768,500 for
+	// each one after it.
+	DefaultGasWanted = 64000000
 )
 
 var funcName = regexp.MustCompile(`^[A-Za-z0-9_]{1,64}$`)
