@@ -28,6 +28,8 @@ Working today:
 
 - `internal/config`: strict TOML loading with typed field errors, duplicate
   detection, setup ordering and realm limits.
+- `init`: writes a starter `realmbudget.toml` that loads and validates
+  unchanged, and refuses to overwrite a file that already exists.
 - `internal/exec`: a real OS runner with timeouts, separate stdout, stderr and
   exit code, stdin, environment, and a fake runner for tests.
 - `internal/measure`: `gnokey maketx call -simulate only` measurement, receipt
@@ -47,7 +49,7 @@ Working today:
 
 Not working yet:
 
-- `init` and `measure` are listed by the CLI but not wired.
+- `measure` is listed by the CLI but not wired.
 - The scaling probe is a stub.
 - `scripts/demo.sh` still exits with "not implemented".
 Live on `onyx-1` since 2026-12-05, deployed from the owner's machine:
@@ -106,9 +108,11 @@ A local chain and gnoweb:
 gnodev .                                  # local chain, gnoweb on :8888
 ```
 
-`init` and `measure` are not wired yet, so today `check` is the measurement
-entry point; it uses the same `internal/measure` source, covered by the package
-tests and the live test.
+`realmbudget init` writes a starter `realmbudget.toml` in a project that has
+none; edit its placeholder realm path, node and first call, then run `check`.
+`measure` is not wired yet, so today `check` is the measurement entry point; it
+uses the same `internal/measure` source, covered by the package tests and the
+live test.
 
 The opt-in live check used while building the tool:
 

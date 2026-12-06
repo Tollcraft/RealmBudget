@@ -17,7 +17,7 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 | 2 On chain | Dec 8 to 12 | 9 / 9 | 35 | Done |
 | 3 Polish and docs | Dec 12 to 15 | 6 / 6 | 15 | Done |
 | 4 Submission | Dec 15 to 17 | 3 / 5 | 5 | In progress |
-| **Total** | | **42 / 48** | **124** | **87%** |
+| **Total** | | **43 / 48** | **124** | **89%** |
 
 Readiness % = P0 tasks done divided by the P0 tasks in phases 0 to 4 (47), rounded down. Recompute on every update: 40 / 47 = 85%. The old /40 denominator predates the 4.1a split and the 0.5b and 0.7b rows.
 
@@ -75,7 +75,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [x] | 1.9 | Rules RB001 to RB005, each with pass and fail fixtures and a measured gas difference in `docs/lint-rules.md` | P0 | 8 | 1.8, 1.4 | Done 2026-12-04 with the G2 cut to three rules: RB001, RB004 and RB005 ship with pass and fail fixtures and positive measurements. RB002 and RB003 are deleted per D8 because their fixes measured slower. `realmbudget lint` runs the three rules over the config dir or an argument and exits 0, 1 for findings above `fail_on`, or 2 for config or source errors |
 | [ ] | 1.10 | Rule RB006 | P2 | 1.5 | 1.9 | Same standard as 1.9 |
 | [x] | 1.11 | `examples/sample-realm-bad` and `sample-realm-good` with a working `realmbudget.toml` | P0 | 3.5 | 1.4 | Done 2026-12-04: `internal/samplevm` loads each realm into the Gno VM, calls `Render` with a gas meter and returns the output and gas; `TestSampleConfigsEndToEnd` runs those measurements through `runCheck` with the sample configs. The bad config with `max_gas = 1` exits 1 with `status=over` and RB005; the good config with 5,000,000 exits 0 with `status=pass` and no finding. The configs use the matching module paths. gnodev still cannot call the realms, which D13 records |
-| [ ] | 1.12 | `init` command | P1 | 1 | 1.3 | Generates a config that validates |
+| [x] | 1.12 | `init` command | P1 | 1 | 1.3 | Done 2026-12-06: `realmbudget init` writes a starter `realmbudget.toml` to `--config` (default `realmbudget.toml`) and exits 0, or exits 2 without touching an existing file. The starter is `config.Starter`; `TestRunInitWritesValidConfig` loads the written file through `config.Load` and requires it to validate, and `TestRunInitRefusesToOverwrite` checks the refusal leaves the file byte-identical |
 | [ ] | 1.13 | `--format json` on every command | P1 | 1 | 1.6 | Output validates against the schema |
 
 ### Phase 2: On chain (Dec 8 to 12)
@@ -234,6 +234,7 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-06 | Tagged `v0.1.0`. `version` now reads the module version from the build info, so `go install ...@v0.1.0` prints `realmbudget v0.1.0` while a local build prints `0.1.0-dev`; the install section is in the README. Ticked 3.9. Total 39/48, readiness 92%. | agent |
 | 2026-12-06 | Review pass for 3.8. The three hard questions were re-checked against a clean clone, the tagged install and CI. Fixed: the quickstart and CI could pass without running the product, `version` disagreed with the reports, and the requirements were wrong on Go 1.25.9 and `GNOROOT`. Logged as still open: the scripts are bash-only and untested on Windows, and `local-check.sh` uses a fixed default port. Added D16 and updated the hard-question sections in four docs. Ticked 3.8. Total 40/48, readiness 95%. | agent |
 | 2026-12-06 | Re-verified both onyx-1 deployments at height 1,670,319: the package and realm pages returned 200, `vm/qrender` listed the one row with sha256:0943cbd3..., and gnoweb now shows it, closing A24. No reset, so no redeploy, and no fresh publish because the owner key is not on this machine. Ran 4.2: public repo, Apache-2.0, no key or env file tracked, and no key or token pattern in HEAD or history. Also corrected the readiness denominator: the old /40 predates the 4.1a split and the 0.5b and 0.7b rows, so 40 of 47 is 85%. Ticked 4.1 and 4.2. Total 42/48. | agent |
+| 2026-12-06 | Task 1.12: wired `realmbudget init`. It writes `config.Starter` to `--config` (default `realmbudget.toml`) and rejects an existing file with exit 2 rather than overwriting real numbers. The starter is a complete file, not empty values, so it passes `config.Load` unchanged; the focused tests run the command and load its output, and check that a refused write leaves the file byte-identical. README status and quickstart updated. Total 43/48, readiness unchanged at 40/47 (1.12 is P1). | agent |
 | 2026-12-06 | Checked every submission link: the landing page, both films, both onyx-1 pages, the repo and the v0.1.0 release all return 200; the landing page serves the 1:09 walkthrough (3,187,318 bytes). DoraHacks returns 405 to curl with a browser user agent, which is bot protection, so it was not treated as a dead link. Updated `docs/submission-pack.md` to the 2026-12-06 state and the remaining owner steps. 4.3 waits on the owner's DoraHacks session; 4.4 stays open until 2026-12-17. | agent |
 ## How to update this file
 

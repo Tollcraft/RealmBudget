@@ -7,6 +7,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -124,8 +125,10 @@ func run(args []string) int {
 			target = args[0]
 		}
 		return runLintCommand(*configPath, target, *format, os.Stdout, os.Stderr)
-	case "init", "measure":
-		// TODO(ROADMAP 1.1): dispatch to internal packages once they exist.
+	case "init":
+		return runInitCommand(*configPath, os.Stdout, os.Stderr)
+	case "measure":
+		// TODO(ROADMAP 1.1): dispatch once the command is wired.
 		fmt.Fprintf(os.Stderr, "realmbudget: %s is not implemented yet (see ROADMAP.md)\n", command)
 		return exitConfig
 	case "":
@@ -135,6 +138,27 @@ func run(args []string) int {
 		fmt.Fprintf(os.Stderr, "realmbudget: unknown command %q\n\n%s", command, usage)
 		return exitConfig
 	}
+}
+
+// runInitCommand writes the starter config to path. It never overwrites an
+// existing file: a config that already exists usually holds real numbers, and
+// clobbering it would be silent data loss. An existing file exits 2.
+func runInitCommand(path string, stdout, stderr io.Writer) int {
+	if _, err := os.Stat(path); err == nil {
+		fmt.Fprintf(stderr, "realmbudget: init: %s already exists; move it aside or pass --config\n", path)
+		return exitConfig
+	} else if !errors.Is(err, os.ErrNotExist) {
+		fmt.Fprintf(stderr, "realmbudget: init: %v\n", err)
+		return exitEnv
+	}
+	if err := os.WriteFile(path, []byte(config.Starter), 0o644); err != nil {
+		fmt.Fprintf(stderr, "realmbudget: init: %v\n", err)
+		return exitEnv
+	}
+	if _, err := fmt.Fprintf(stdout, "wrote %s\n", path); err != nil {
+		return exitEnv
+	}
+	return exitPass
 }
 
 // shippedRules is the single list of rules that ship. G2 cut it to three;

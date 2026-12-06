@@ -421,6 +421,52 @@ func captureRun(t *testing.T, args ...string) (int, string, string) {
 	return code, string(stdout), string(stderr)
 }
 
+func TestRunInitWritesValidConfig(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "realmbudget.toml")
+
+	code, stdout, stderr := captureRun(t, "init", "--config", path)
+	if code != exitPass {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitPass, stderr)
+	}
+	if !strings.Contains(stdout, path) {
+		t.Errorf("stdout = %q, want it to name %s", stdout, path)
+	}
+	// The whole point of init is a file that loads without edits.
+	cfg, err := config.Load(path)
+	if err != nil {
+		t.Fatalf("the written file does not validate: %v", err)
+	}
+	if cfg.Realm.Path == "" || len(cfg.Calls) == 0 {
+		t.Errorf("the written file has no realm path or no calls: %+v", cfg)
+	}
+	if cfg.Lint.FailOn == "" {
+		t.Error("the written file has no lint policy")
+	}
+}
+
+func TestRunInitRefusesToOverwrite(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "realmbudget.toml")
+	const existing = "# keep me\n"
+	if err := os.WriteFile(path, []byte(existing), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	code, _, stderr := captureRun(t, "init", "--config", path)
+	if code != exitConfig {
+		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitConfig, stderr)
+	}
+	if !strings.Contains(stderr, "already exists") {
+		t.Errorf("stderr = %q, want it to say the file exists", stderr)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != existing {
+		t.Errorf("init changed an existing file: %q", data)
+	}
+}
+
 func TestRunVersion(t *testing.T) {
 	code, stdout, stderr := captureRun(t, "version")
 	if code != exitPass {

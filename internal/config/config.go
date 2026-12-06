@@ -26,6 +26,38 @@ const (
 
 var funcName = regexp.MustCompile(`^[A-Za-z0-9_]{1,64}$`)
 
+// Starter is the file `realmbudget init` writes. It is a real budget file, not
+// a skeleton with empty values: Decode accepts it unchanged, so the first
+// `check` fails on the realm's numbers rather than on the config. The
+// placeholders are commented as such so a reader replaces them before use.
+const Starter = `# realmbudget.toml: the realm under test, its calls and a gas budget per call.
+# The check command measures every call and exits 1 when one is over budget.
+# Replace the placeholder values below with your realm's.
+
+[realm]
+path = "gno.land/r/yourname/yourrealm"   # realm path, as deployed
+dir = "."                                # .gno source directory for lint
+
+[node]
+source = "gnodev"                        # "gnodev" or "testnet"
+remote = "http://127.0.0.1:26657"
+chain_id = "dev"
+key = "mykey"                            # a gnokey key name, never a secret
+
+[[call]]
+name = "Render"                          # scenario name, unique in this file
+func = "Render"                          # realm function to call
+args = ["home"]
+max_gas = 2000000                        # omit for unbudgeted
+
+[lint]
+fail_on = "error"                        # "error", "warn" or "never"
+
+# Required for the publish command:
+# [board]
+# path = "gno.land/r/yourname/budgetboard"
+`
+
 // Config mirrors one realmbudget.toml file.
 type Config struct {
 	Realm Realm  `toml:"realm"`
