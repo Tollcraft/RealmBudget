@@ -11,6 +11,13 @@ on a frozen screen. It replays the 2026-12-05 `onyx-1` session, so the live
 numbers below are the ones on screen; the terminal chrome marks the chain and
 the date.
 
+## Pacing
+
+The cut is timed to the narration: each shot lasts its clip plus a 1.5 s tail.
+The longest static hold is 6 s on the board, and every other hold is 2 to
+4.5 s. The earlier 2:48 cut held up to 33 s on a frozen screen, which is why
+it was re-cut.
+
 The commands below were run on 2026-12-05. The lint, check and publish steps
 ran end to end on a local `gnodev`, and the deploy ran on `onyx-1`; the live
 publish is the step to prove while recording. Live gas will differ from the
