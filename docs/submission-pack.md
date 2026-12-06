@@ -15,7 +15,7 @@ close 2026-12-18 01:00 UTC.
 | README | yes, honest status, quickstart, checklist |
 | Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard` |
 | Live testnet deployment | yes, the realm is live at https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard; the board has 0 entries |
-| Demo video | `site/assets/realmbudget-launch.mp4` (28 s, 1440x1440, 60 fps) embedded in `site/index.html`; script in `docs/demo-script.md` |
+| Demo video | `site/assets/realmbudget-demo.mp4` (2:48, 1920x1080, 30 fps), the CLI walkthrough from `docs/demo-script.md`; https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4 |
 | Short description | in the README checklist |
 | X post | drafts below, ready to post with the live board link |
 
@@ -93,7 +93,7 @@ simulated at 4,442,361 gas and published at height 1643233, hash
 
 Repo: https://github.com/Tollcraft/RealmBudget
 Board: https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
-Video: <video URL>
+Video: https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4
 
 Known limits: the board is a latest-value board, not a history or a ranking;
 the tool cannot measure non-crossing functions; simulated gas differs with the
@@ -103,7 +103,7 @@ derived from the coldest keys.
 
 Repository: `https://github.com/Tollcraft/RealmBudget`
 
-Demo video: `<video URL>`
+Demo video: https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4
 
 Live deployment: `https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard`, package
 `gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport`, realm
@@ -150,7 +150,7 @@ forbid implying an official connection, and the repo already says so.
 | Requirement | Where it is | State |
 |-------------|-------------|-------|
 | Public repository link | GitHub, `Tollcraft/RealmBudget` | done |
-| Demo video | `site/assets/realmbudget-launch.mp4` | recorded (28 s, 60 fps, 1440x1440) |
+| Demo video | `site/assets/realmbudget-demo.mp4` | recorded (2:48, 30 fps, 1920x1080) |
 | Live testnet deployment with link | README, board link | done 2026-12-05 |
 | Live publish | `publish` on `onyx-1` | done 2026-12-05, one entry on the board |
 | Genuine Gno component | `gno/p/costreport`, `gno/r/budgetboard` | code done, both live on `onyx-1` |

@@ -215,32 +215,29 @@ docs/                  assumptions, spike results, lint rules
 | README | this file |
 | Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard`, both live on `onyx-1` |
 | Live testnet deployment with link | https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard |
-| Demo video | `site/assets/realmbudget-launch.mp4` (28 s, 1440x1440, 60 fps, original score), embedded in `site/index.html`; script in `docs/demo-script.md` |
+| Demo video | `site/assets/realmbudget-demo.mp4` (2:48, 1920x1080, 30 fps), the CLI walkthrough from `docs/demo-script.md`; served at https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4. A separate 28 s launch film is embedded in `site/index.html` |
 | Short description | "A cost-regression tool for Gno realms: budget gas per call, catch regressions, publish the numbers to an on-chain board." |
 | Submission text | BUIDL form answers and X post drafts in `docs/submission-pack.md` |
 | Name without the "Gno" prefix | yes |
 
-The deployment and the first live publish are done and linked above. The
-remaining steps are: record the demo video with `docs/demo-script.md`, post
-the X draft, and submit the BUIDL form with `docs/submission-pack.md`. Until
-the video is uploaded and the form is submitted, this README does not claim
-the checklist is complete.
+The deployment, the first live publish and the demo video are done and linked
+above. The remaining steps are: upload the video to YouTube or Loom if the
+form requires a player link, post the X draft, and submit the BUIDL form with
+`docs/submission-pack.md`. Until the form is submitted, this README does not
+claim the checklist is complete.
 
 ## Demo plan
 
 `docs/demo-script.md` has the shot list and the exact commands for the
-three minute CLI walkthrough. A launch film has already been recorded and
-shipped with the landing page: `site/assets/realmbudget-launch.mp4`
-(28 seconds, 1440x1440, 60 fps, original 120 BPM score, built with the
-`product-launch-motion` skill). It runs through the same story as the shot
-list: wordmark, the three realms and their gas, the check that fails, the
-budget drag and the lint fix, the board row, and the outro. The landing page
-that hosts it is `site/index.html`, published by `.github/workflows/pages.yml`. The story is
-a `Render` that pages nothing, caught by RB005, the bounded-range fix with its
-measured saving, then a real measurement of the deployed board's own
-`Publish`, the publish, and the entry with its hash. The lint, measurement
-and publish steps have all run locally, and the deploy and the live publish
-are both done on `onyx-1`; the video can be recorded now.
+three minute CLI walkthrough. That walkthrough is shipped as
+`site/assets/realmbudget-demo.mp4` (2:48, 1920x1080, 30 fps): the env check,
+the RB005 finding, the paged fix and its measured saving, the `check` on the
+deployed board, the `publish` receipt, and the board row with its hash. It
+replays the 2026-12-05 `onyx-1` session and shows those numbers. The landing
+page carries a separate 28 second launch film,
+`site/assets/realmbudget-launch.mp4`, built with the `product-launch-motion`
+skill, for the visual story. The page is `site/index.html`, published by
+`.github/workflows/pages.yml`.
 
 ## Docs
 
