@@ -14,12 +14,12 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 |-------|--------|-----------------|----------|--------|
 | 0 Spike and setup | Dec 3 to 5 | 9 / 14 | 16.5 | In progress |
 | 1 CLI core | Dec 5 to 9 | 13 / 13 | 52.5 | Done |
-| 2 On chain | Dec 8 to 12 | 8 / 9 | 35 | In progress |
+| 2 On chain | Dec 8 to 12 | 9 / 9 | 35 | Done |
 | 3 Polish and docs | Dec 12 to 15 | 3 / 6 | 15 | In progress |
 | 4 Submission | Dec 15 to 17 | 1 / 5 | 5 | In progress |
-| **Total** | | **34 / 48** | **124** | **72%** |
+| **Total** | | **35 / 48** | **124** | **73%** |
 
-Readiness % = P0 tasks done divided by 40, rounded down. Recompute on every update: 34 / 40 = 85%.
+Readiness % = P0 tasks done divided by 40, rounded down. Recompute on every update: 35 / 40 = 87%.
 
 Effort check: 82 P0 hours across the 13 days from Dec 3 to Dec 16 is about 6.3 hours a day, with no slack for toolchain surprises. If the real pace is lower, use the cut list (section 4) early, not at the end.
 
@@ -91,7 +91,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [x] | 2.6a | `internal/publish` and the `publish` command; Build, FromReport, Execute, ParseResult, and the CLI wiring, with tests | P0 | 2.5 | 2.5a, 1.6 | Plan builds the exact gnokey invocation, validations mirror the realm, and unit tests pass |
 | [x] | 2.6b | End-to-end publish to onyx-1 with the funded key | P0 | 0.5 | 2.5b, 2.6a | Done 2026-12-05: `check` measured the live board's `Publish` at 4,442,361 gas (pass, 20,000,000 budget); `publish` used 4,363,399 gas at height 1643233 and the board lists one entry with sha256:0943cbd3... |
 | [ ] | 2.7 | Measure `Publish` with RealmBudget itself and set the function cap from evidence | P1 | 1.5 | 2.6 | Cap and measurement recorded |
-| [ ] | 2.8 | Two-key test: confirm `Publisher` is the caller address | P0 | 1 | 2.6 | Two keys give two distinct entries |
+| [x] | 2.8 | Two-key test: confirm `Publisher` is the caller address | P0 | 1 | 2.6 | Done 2026-12-06 on a local `gnodev`: a second key (`g1pmvla9...`) funded with 5,000,000ugnot published to the same board, which then listed 2 entries with distinct publishers and hashes; the gas differed (4,442,330 vs 4,455,602) because the signer differs. `onyx-1` still has one publisher; a second one needs a funded key there |
 | [ ] | 2.9 | Scaling probe (FR-10) | P2 | 5 | 1.4 | O(n) sample flagged, O(log n) not |
 
 ### Phase 3: Polish and docs (Dec 12 to 15)
@@ -228,6 +228,7 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-05 | Shipped the landing page (`site/index.html`) and the launch film (`site/assets/realmbudget-launch.mp4`, 28 s, 1440x1440, 60 fps) built with the `product-launch-motion` skill; film uses the landing page's design tokens and an original 120 BPM score. Added `.github/workflows/pages.yml` to publish `site/` on GitHub Pages. Ticked 3.3 and added 3.10. Total 34/48 (72%), phase 3 3/6, readiness 85%. | agent |
 | 2026-12-05 | Enabled GitHub Pages (build_type workflow) for Tollcraft/RealmBudget; workflow run succeeded; live site serves the landing page, poster and 28 s film at https://tollcraft.github.io/RealmBudget/. | agent |
 | 2026-12-06 | Reopened and corrected 3.3: the 28 s launch film was not the three minute CLI demo the hackathon asks for. Installed the `demo-director` skill and built `video/demo.py` (Pillow, flat palette, no gradients) to render `site/assets/realmbudget-demo.mp4` (2:48, 1920x1080, 30 fps) from `docs/demo-script.md`. Re-verified the loop on a fresh local `gnodev` (both packages deployed, `check` 4,442,330 gas pass, `publish` height 7) and read the live `onyx-1` board, then recorded the 2026-12-05 live numbers in the film. Ticked 3.3 again; counts unchanged at 34/48, readiness 85%. | agent |
+| 2026-12-06 | Updated the demo shot table to the 1:09 narrated cut and removed the duplicate `id="film"` (the video is now `id="walkthrough"`). Ran the two-key test on the local `gnodev`: a funded second key (`g1pmvla9...`) published to the same board and it listed two rows with distinct publishers, so 2.8 is done locally; a second `onyx-1` publisher still needs a funded key there. Total 35/48, readiness 87%. | agent |
 | 2026-12-06 | Retimed the demo to narration. Generated seven ElevenLabs clips (52.2 s total), cut each shot to its clip, removed the 2 s pulse that left 29 near-silent half-seconds, and re-rendered at 1:08.9, down from 2:48. Static holds are now 2 to 6 s instead of up to 33 s. The landing page now plays the walkthrough, with the launch film kept as a short cut. Counts unchanged. | agent |
 ## How to update this file
 

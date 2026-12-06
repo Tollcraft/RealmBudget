@@ -1,8 +1,8 @@
 # Demo script
 
-Target: three minutes or less (ROADMAP 3.3). The video shows a cost
-regression caught and fixed, a real measurement against the deployed board,
-a publish, and the entry on the live board.
+Runtime: 1:09 (the hackathon allows up to three minutes). The video shows a
+cost regression caught and fixed, a real measurement against the deployed
+board, a publish, and the entry on the live board.
 
 The shipped film is `site/assets/realmbudget-demo.mp4` (1:09, 1920x1080,
 30 fps, narrated), rendered frame by frame with `video/demo.py` from this shot
@@ -30,8 +30,8 @@ a figure.
    the realm landed at height 1643001 with 10,012,313 gas and the package was
    already live. The board is at
    https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
-   and has 0 entries. On a re-run both paths are reported as already live and
-   skipped:
+   and holds one entry from the deployer. On a re-run both paths are reported
+   as already live and skipped:
 
    ```sh
    ./scripts/deploy.sh --chain-id onyx-1 \
@@ -66,7 +66,7 @@ a figure.
    name = "Publish"
    func = "Publish"
    args = ["gno.land/r/demo/counter", "0.1.0", "onyx-1", "Increment:1678077:1700000:pass", "0", "0", "sha256:$(printf 'a%.0s' {1..64})"]
-   max_gas = 6000000
+   max_gas = 20000000
 
    [lint]
    fail_on = "never"
@@ -85,13 +85,13 @@ a figure.
 
 | Shot | Time | On screen | Say |
 |------|------|-----------|-----|
-| 1 | 0:00 to 0:15 | Title card: RealmBudget, repo URL, board URL | "A change that looks harmless can raise what every caller pays. This tool catches that before it ships." |
-| 2 | 0:15 to 0:55 | `cd` the repo, then `./scripts/check-env.sh`, then run the bad lint | "It measures gas per call, compares it with a budget, and lints for costly patterns. Here is a Render that pages nothing." |
-| 3 | 0:55 to 1:15 | The `diff -u` between the bad and good samples, then the good lint | "The fix bounds the page at ten items. The same change saved 144,510 gas over 200 items, and that measurement is in the repo." |
-| 4 | 1:15 to 1:50 | `check --format json` on the live config, passphrase typed by hand | "Now the deployed board measures its own Publish against a 6,000,000 gas budget. It passes, and the report is hashed." |
-| 5 | 1:50 to 2:20 | `publish` on the same terminal | "Publishing sends the per-function numbers and the hash, not the full report. The chain stores one row per realm and publisher." |
-| 6 | 2:20 to 2:50 | Browser at the live board URL, the new row and its hash | "Here is the entry, from this publisher and this realm. Anyone can check the hash without paying for the full report." |
-| 7 | 2:50 to 3:00 | Repo URL and board URL | "Code and board links are in the description." |
+| 1 | 0:00 to 0:09 | Title card: wordmark, tagline, the three tiers, repo and board URLs | "A change that looks harmless can raise what every caller pays. RealmBudget catches it before it ships." |
+| 2 | 0:09 to 0:22 | `cd`, `./scripts/check-env.sh`, then the bad lint with RB005 and `exit 1` | "First, the environment. Then a Render that pages nothing. RealmBudget measures gas per call, holds each function to a budget, and lints for the patterns that quietly cost more." |
+| 3 | 0:22 to 0:34 | The `diff -u`, the bounded loop, then the clean lint `exit 0` | "The fix bounds the page at ten items. The same change saved one hundred forty-four thousand five hundred ten gas over two hundred items, and that measurement is in the repo." |
+| 4 | 0:34 to 0:44 | `check --format json` against `onyx-1`, the full report hash, `pass` | "Now the deployed board measures its own Publish on the Onyx testnet. It passes a twenty million gas budget, and the report is hashed." |
+| 5 | 0:44 to 0:53 | `publish`, the `ok`, gas used, height, storage and tx hash, then the published hash | "Publishing sends the per-function numbers and the hash, not the full report. The chain keeps one row per realm and publisher." |
+| 6 | 0:53 to 1:03 | Browser at the live board URL, the row, and the detail strip with the full hash | "Here is the entry, from this publisher and this realm. Anyone can re-hash the report and check it without paying for the full report." |
+| 7 | 1:03 to 1:09 | Wordmark, repo URL and board URL | "Code and board links are in the description." |
 
 Commands for shots 2 to 5:
 
