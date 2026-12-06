@@ -15,11 +15,11 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 | 0 Spike and setup | Dec 3 to 5 | 9 / 14 | 16.5 | In progress |
 | 1 CLI core | Dec 5 to 9 | 13 / 13 | 52.5 | Done |
 | 2 On chain | Dec 8 to 12 | 9 / 9 | 35 | Done |
-| 3 Polish and docs | Dec 12 to 15 | 4 / 6 | 15 | In progress |
+| 3 Polish and docs | Dec 12 to 15 | 5 / 6 | 15 | In progress |
 | 4 Submission | Dec 15 to 17 | 1 / 5 | 5 | In progress |
-| **Total** | | **38 / 48** | **124** | **79%** |
+| **Total** | | **39 / 48** | **124** | **81%** |
 
-Readiness % = P0 tasks done divided by 40, rounded down. Recompute on every update: 36 / 40 = 90%.
+Readiness % = P0 tasks done divided by 40, rounded down. Recompute on every update: 37 / 40 = 92%.
 
 Effort check: 82 P0 hours across the 13 days from Dec 3 to Dec 16 is about 6.3 hours a day, with no slack for toolchain surprises. If the real pace is lower, use the cut list (section 4) early, not at the end.
 
@@ -231,6 +231,7 @@ Review this table at every gate and add rows when a new concern appears.
 | 2026-12-06 | Updated the demo shot table to the 1:09 narrated cut and removed the duplicate `id="film"` (the video is now `id="walkthrough"`). Ran the two-key test on the local `gnodev`: a funded second key (`g1pmvla9...`) published to the same board and it listed two rows with distinct publishers, so 2.8 is done locally; a second `onyx-1` publisher still needs a funded key there. Total 35/48, readiness 87%. | agent |
 | 2026-12-06 | Retimed the demo to narration. Generated seven ElevenLabs clips (52.2 s total), cut each shot to its clip, removed the 2 s pulse that left 29 near-silent half-seconds, and re-rendered at 1:08.9, down from 2:48. Static holds are now 2 to 6 s instead of up to 33 s. The landing page now plays the walkthrough, with the launch film kept as a short cut. Counts unchanged. | agent |
 | 2026-12-06 | Ran the quickstart from a clean clone: `check-env.sh`, `go build/vet/test`, `gno test ./...` and the new `scripts/local-check.sh` all pass, and the local check measured 4,442,237 gas. Corrected the README requirements (Go 1.25.9, optional GNOROOT) and added the end-to-end section. CI now installs Gno v1.8.1, checks out the matching stdlibs as `GNOROOT`, and runs `gno test ./...`; `examples/ci.yml` is a real lint workflow. Ticked 3.1, 3.4 and 3.5. Total 38/48, readiness 90%. | agent |
+| 2026-12-06 | Tagged `v0.1.0`. `version` now reads the module version from the build info, so `go install ...@v0.1.0` prints `realmbudget v0.1.0` while a local build prints `0.1.0-dev`; the install section is in the README. Ticked 3.9. Total 39/48, readiness 92%. | agent |
 ## How to update this file
 
 Do all of these in the same commit as your change:

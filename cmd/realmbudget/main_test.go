@@ -426,8 +426,8 @@ func TestRunVersion(t *testing.T) {
 	if code != exitPass {
 		t.Fatalf("exit = %d, want %d; stderr=%s", code, exitPass, stderr)
 	}
-	if !strings.Contains(stdout, "realmbudget devel") {
-		t.Errorf("stdout = %q, want the version", stdout)
+	if !strings.HasPrefix(stdout, "realmbudget ") || !strings.Contains(stdout, "go go") {
+		t.Errorf("stdout = %q, want the version and the Go toolchain", stdout)
 	}
 }
 

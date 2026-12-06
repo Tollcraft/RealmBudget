@@ -63,6 +63,15 @@ A render query over RPC lists one row (source `testnet`, one function,
 `sha256:0943cbd3...`); the gnoweb page still showed 0 entries when fetched
 right after the publish (A24).
 
+## Install
+
+```sh
+go install github.com/Tollcraft/RealmBudget/cmd/realmbudget@v0.1.0
+realmbudget version
+```
+
+Go 1.25.9 or newer. The binary never handles keys; `gnokey` signs.
+
 ## Quick start
 
 Requirements: Go 1.25.9 (the `go` directive in `go.mod`), Gno v1.8.1

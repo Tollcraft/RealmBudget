@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -24,6 +26,17 @@ import (
 	"github.com/Tollcraft/RealmBudget/internal/report"
 )
 
+// versionString is the module version for a `go install`ed release, and the
+// fixed tool version plus -dev for a local build.
+func versionString() string {
+	if bi, ok := debug.ReadBuildInfo(); ok {
+		if v := bi.Main.Version; v != "" && v != "(devel)" {
+			return v
+		}
+	}
+	return toolVersion + "-dev"
+}
+
 // Exit codes are fixed by ARCHITECTURE_ESSENTIALS.md section 4.
 const (
 	exitPass      = 0
@@ -32,7 +45,8 @@ const (
 	exitEnv       = 3
 )
 
-// toolVersion is reported in every report. Release builds replace it at 3.9.
+// toolVersion is reported in every report. The CLI adds -dev to it unless
+// debug.ReadBuildInfo reports a tagged module version.
 const toolVersion = "0.1.0"
 
 const usage = `realmbudget: cost regression toolkit for Gno realms
@@ -91,8 +105,7 @@ func run(args []string) int {
 
 	switch command {
 	case "version":
-		// TODO(ROADMAP 3.9): stamp the version and print toolchain versions.
-		fmt.Fprintln(os.Stdout, "realmbudget devel")
+		fmt.Fprintf(os.Stdout, "realmbudget %s\ngo %s\n", versionString(), runtime.Version())
 		return exitPass
 	case "check":
 		return runCheckCommand(context.Background(), *configPath, *format, *timeout,
