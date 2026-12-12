@@ -92,6 +92,120 @@ the BUIDL. Check the address on the BUIDL page and ask in the
    the video and the board link. Then send the submission URL so I can log
    it and tick ROADMAP 4.3.
 
+## Submit now, 2026-12-12
+
+Nothing on DoraHacks yet means no score, no GNOT batch and no prize. The GNOT
+payments only go to builds that were submitted and screened, so submit before
+anything else. Submitting now is safe: a later submission replaces this one and
+only the newest is judged.
+
+Order and times:
+
+1. Join the hackathon on DoraHacks, then submit a BUIDL with the text below.
+   Do this today, so the build can be screened by 2026-12-16 01:00 UTC.
+2. Buy 40 to 50 GNOT on MEXC or KuCoin and withdraw to
+   `g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2`. Do not wait for the second batch.
+3. Deploy on mainnet with the same key:
+   `./scripts/mainnet-preflight.sh --key mykey --deploy`
+4. Publish once with `source = "mainnet"`.
+5. Edit the BUIDL Details and add the two lines at the top, then save before
+   2026-12-18 01:00 UTC.
+
+### Copy and paste into the form
+
+Name:
+
+```
+RealmBudget
+```
+
+One line description:
+
+```
+A cost-regression tool for Gno realms: budget gas per call, catch regressions, publish the numbers to an on-chain board.
+```
+
+Full description:
+
+```markdown
+Mainnet deployment link: PENDING, filled after the deploy.
+Mainnet realm or package path: PENDING, filled after the deploy.
+
+RealmBudget is a cost-regression toolkit for Gno realms. A realm's gas cost
+depends on its stored state and its arguments, so a change that looks harmless
+can charge every caller more. RealmBudget makes that cost visible before it
+ships.
+
+You write a scenario file: the realm path, a node, a key, and one call per
+entry with optional arguments, attached coins, setup calls and a gas budget.
+`realmbudget measure` runs each call with `gnokey maketx call -simulate only`,
+parses GAS USED, STORAGE DELTA and STORAGE FEE, and prints the report as text,
+JSON or Markdown. `realmbudget check` does the same and also fails the run when
+a call crosses its budget or a lint rule fires, which is what a CI job wants.
+`--output` writes the report JSON that `publish` reads.
+
+Three lint rules ship, and each one ships only because its fix was measured to
+save gas: RB001 saves 661,086 gas per call, RB004 saves 1,908,891 and RB005
+saves 144,510. Two more rules were deleted because their fixes measured slower.
+
+`realmbudget publish` sends the per-function numbers and the SHA-256 of the full
+report to the budgetboard realm. One entry per realm and publisher, no history,
+no admin. The full report stays in the repository; the hash ties the on-chain
+numbers to it without paying chain storage for the whole file.
+
+The package and realm are live on the Onyx testnet, in the deployer's
+namespace, deployed by `scripts/deploy.sh`, which stages copies, rewrites module
+paths and skips what is already live. There is one command for mainnet:
+`./scripts/mainnet-preflight.sh --key mykey --deploy` checks the GNOT balance,
+the running chain release and whether each path is absent, parked or live before
+it spends anything.
+
+Every Gno fact in the repository was checked by running it and is recorded in
+docs/assumptions.md. The decision log is in ARCHITECTURE.md. The roadmap records
+the evidence for each task, including the measurements of three other builders'
+realms: TavernLedger 2,815,835 gas, TavernQuests 3,046,517 and RealmProof
+2,093,605, reproducible with `./scripts/third-party-bench.sh`.
+
+Known limits: the board is a latest-value board, not a history or a ranking;
+simulated gas differs with the signing key, so the live test compares same-key
+runs; the tool can only measure crossing calls.
+
+Repo: https://github.com/Tollcraft/RealmBudget
+Testnet board: https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
+Judge guide: https://github.com/Tollcraft/RealmBudget/blob/main/docs/judge-guide.md
+Demo video: https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4
+```
+
+Repository:
+
+```
+https://github.com/Tollcraft/RealmBudget
+```
+
+Demo video:
+
+```
+https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4
+```
+
+Live testnet deployment:
+
+```
+https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
+```
+
+Tags: `Gno`, `Go`, `Smart Contracts`, `Developer Tools`, `Testing`, `Gas`
+
+### The two lines for Details, after the deploy
+
+```
+Mainnet deployment link: https://gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
+Mainnet realm or package path: gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
+```
+
+Put them at the top of Details, above the full description. Save before
+2026-12-18 01:00 UTC.
+
 ## BUIDL form answers
 
 Name: `RealmBudget`
