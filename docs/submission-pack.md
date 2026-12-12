@@ -40,14 +40,38 @@ loop was proven on a local `gnodev`: `check` measured the board's own
 the entry with its hash. The live publish is the same commands with `onyx-1`
 in the config.
 
+## Organizer update, 2026-12-11
+
+- All builds must be deployed on mainnet to be judged. The deadline did not
+  move: 2026-12-18 01:00 UTC.
+- A first GNOT batch went to the testnet deployer address, one payment per
+  address. A second and final batch goes out by 2026-12-16 13:00 UTC to builds
+  that pass GPAS and initial screening by 2026-12-16 01:00 UTC. After that,
+  builds fund mainnet themselves.
+- The Details field needs these two lines at the top:
+
+  ```
+  Mainnet deployment link: https://gno.land/r/<deployer>/budgetboard
+  Mainnet realm or package path: gno.land/r/<deployer>/budgetboard
+  ```
+- A build that was not sent GNOT can be submitted again as a new build, and
+  only the newest is judged.
+
+The testnet deployer address is `g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2`. On
+2026-12-12 its mainnet balance was still 0, so either the first batch did not
+include this build, or the payment went to a different address than the one in
+the BUIDL. Check the address on the BUIDL page and ask in the
+#gnome-tavern-hackathon channel.
+
 ## What the owner does
 
 0. **Deploy on mainnet `gnoland-1`.** This blocks the submission: the rules ask
    for a mainnet deployment, with its link at the top of the Details field, and
    the key holds 0 GNOT on mainnet today. Follow `docs/mainnet-runbook.md`;
-   about 2 GNOT covers the two deploys and a publish. Then publish once with
-   `source = "mainnet"` so the board shows a mainnet row, and put the
-   `gno.land` realm link first in Details, above the description.
+   about 2 GNOT covers the two deploys and a publish. Deploy with the same key
+   that deployed on testnet. Then publish once with `source = "mainnet"` so the
+   board shows a mainnet row, and put the two Mainnet lines at the top of
+   Details, in the form above.
 
 1. **Publish on the testnet.** Done on 2026-12-05: `check` measured the
    board's own `Publish` at 4,442,361 gas (pass, 20,000,000 budget) and

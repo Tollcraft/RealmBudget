@@ -148,10 +148,20 @@ attempt if a transaction fails.
    A row labelled `mainnet` should appear on the board. That row is the proof
    the tool works against mainnet, and it is the row a judge sees first.
 
-5. Put the mainnet realm link at the top of the Details field, above the
-   description. The rules say the mainnet link goes at the top of Details, and
-   a link in the body is easy to miss. Then add the mainnet line to `README.md`
+5. Add these two lines at the top of the Details field, in this exact form
+   (organizer update, 2026-12-11):
+
+   ```
+   Mainnet deployment link: https://gno.land/r/<deployer>/budgetboard
+   Mainnet realm or package path: gno.land/r/<deployer>/budgetboard
+   ```
+
+   Save before 2026-12-18 01:00 UTC. Then add the same link to `README.md`
    under `## Live`, and replace the pending row in the checklist.
+
+   Deploy with the same key that deployed on testnet. The organizer payment went
+   to the testnet deployer address, one payment per address, and judges read the
+   mainnet deployment as the final version.
 
 ## What can go wrong
 
