@@ -196,6 +196,41 @@ https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budget
 
 Tags: `Gno`, `Go`, `Smart Contracts`, `Developer Tools`, `Testing`, `Gas`
 
+### Set Tags, the optional fields on the form
+
+Key innovation domains:
+
+```
+Developer Tools
+Infrastructure
+Security
+```
+
+`Developer Tools` is the main one. `Security` fits because the tool blocks a
+gas regression and a secret-adjacent mistake before they ship. Pick only tags
+the list offers and skip the rest; a wrong domain reads worse than a short list.
+
+Infrastructure, L1s:
+
+```
+Gno.land
+```
+
+If the list has no Gno.land entry, use the free text field to add `Gno.land`
+with the chain id `gnoland-1`. Gno.land is its own L1 since 2026-09-12. It is not
+an L2, and it is not a Cosmos SDK appchain: mainnet is a fresh chain built on
+the project's own Tendermint2 node, so leave those fields empty.
+
+Do not pick Cosmos or AtomOne for this build. The tool deploys to `gnoland-1`
+only, and the board lives there.
+
+L2s: leave empty.
+
+Appchains: leave empty, see above.
+
+Other open source ecosystems: leave empty. The build is not an oracle network,
+a DAO tool or an API market.
+
 ### The two lines for Details, after the deploy
 
 ```
