@@ -874,7 +874,7 @@
 
         .step {
             display: grid;
-            grid-template-columns: 52px 1fr;
+            grid-template-columns: 52px minmax(0, 1fr);
             gap: 18px;
             border: 1px solid var(--hair);
             border-radius: var(--radius-md);
@@ -910,6 +910,7 @@
 
         .step__cmd {
             margin-top: 14px;
+            min-width: 0;
             font-family: var(--font-mono);
             font-size: .74rem;
             color: var(--muted);
