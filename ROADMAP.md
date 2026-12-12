@@ -15,11 +15,11 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 | 0 Spike and setup | Dec 3 to 5 | 9 / 14 | 16.5 | In progress |
 | 1 CLI core | Dec 5 to 9 | 15 / 15 | 56.5 | Done |
 | 2 On chain | Dec 8 to 12 | 10 / 10 | 36 | Done |
-| 3 Polish and docs | Dec 12 to 15 | 8 / 8 | 18 | Done |
+| 3 Polish and docs | Dec 12 to 15 | 9 / 9 | 19.5 | Done |
 | 4 Submission | Dec 15 to 17 | 4 / 9 | 9 | In progress |
-| **Total** | | **46 / 56** | **132** | **82%** |
+| **Total** | | **47 / 57** | **133.5** | **82%** |
 
-Readiness % = P0 tasks done divided by the P0 tasks in phases 0 to 4 (56), rounded down. Recompute on every update: 46 / 56 = 82%. The denominator moved on 2026-12-12 when the mainnet work (4.5 to 4.7) and the measure and demo rows (1.14, 1.15, 3.11) were added. The mainnet rows are open, which is why the percentage fell while the product improved.
+Readiness % = P0 tasks done divided by the P0 tasks in phases 0 to 4 (57), rounded down. Recompute on every update: 47 / 57 = 82%. The denominator moved on 2026-12-12 when the mainnet work (4.5 to 4.7) and the measure and demo rows (1.14, 1.15, 3.11) were added. The mainnet rows are open, which is why the percentage fell while the product improved.
 
 Effort check: 82 P0 hours across the 13 days from Dec 3 to Dec 16 is about 6.3 hours a day, with no slack for toolchain surprises. If the real pace is lower, use the cut list (section 4) early, not at the end.
 
@@ -113,6 +113,7 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [x] | 3.10 | Landing page showcasing RealmBudget, published on GitHub Pages | P1 | 4 | 3.3 | Done 2026-12-05: single-file `site/index.html` reusing Tollcraft's design system (void bg, cyan/magenta/amber tiers, Unbounded/Instrument Sans/JetBrains Mono, terminal panels, ghost numerals, marquee, FAQ), local woff2 fonts, film section with poster and video; `.github/workflows/pages.yml` publishes `site/` |
 | [x] | 3.11 | `scripts/demo.sh`: the run behind the video, from the env check to a local deploy and a passing check | P0 | 1.5 | 3.1 | Done 2026-12-12: four stages (toolchain, build and test, the RB005 finding on the bad sample with its exit code, then `local-check.sh`). Ran end to end in one go: package deploy 9,026,529 gas, realm deploy 11,696,421 gas, `check` pass at 4,442,330 gas, exit 0 |
 | [x] | 3.12 | Example configs and `scripts/third-party-bench.sh` for the three measured third-party realms | P0 | 1.5 | 3.2, 1.14 | Done 2026-12-12: `examples/third-party/` holds one config per realm with a budget from the recorded gas, and the script clones the source, starts a throwaway `gnodev`, measures, writes the report and a publish config. All three ran clean: TavernLedger 2,815,835 gas, TavernQuests 3,046,517, RealmProof 2,093,605 (down from 2,156,385 because its source changed). `TestThirdPartyConfigsLoad` keeps the three files valid |
+| [x] | 3.13 | Judge guide and a landing page that matches the tool | P0 | 1.5 | 3.10, 3.12 | Done 2026-12-12: `docs/judge-guide.md` gives the links, a two-minute path without an install, the evidence table with dates and the honest limits. `site/index.html` now says `init` and `measure` are wired, shows the 2026-12-12 deploy and `measure` numbers, corrects RealmProof to 2,093,605, answers the mainnet question truthfully, and carries one marked slot for the mainnet button |
 
 ### Phase 4: Submission (Dec 15 to 17)
 
@@ -265,3 +266,4 @@ Do all of these in the same commit as your change:
 | 2026-12-12 | Audited the entry against the hackathon rules as a judge would. Mainnet `gnoland-1` is live at `https://rpc.gno.land:443`, the gas price is 1000 gas per 1ugnot, the storage deposit is 100ugnot per byte, and the owner key holds 0 GNOT there (A27). The `onyx-1` board was read back over RPC and has one row. The audit found the missing mainnet deployment is the only disqualifier. | agent |
 | 2026-12-12 | Added `examples/third-party/` and `scripts/third-party-bench.sh` (3.12). Reproduced all three third-party measurements today; TavernLedger and TavernQuests matched the 2026-12-04 numbers exactly, RealmProof came in 62,780 gas lower because its source changed, and its config budget follows the new number. Total 45/55, readiness 81%. | agent |
 | 2026-12-12 | Added `scripts/mainnet-preflight.sh` (4.8) so the deploy is one command. It reads the chain id, the release from `UPGRADES.md`, the balance and the parked list, and refuses to deploy when a check fails. Verified against mainnet: 0 GNOT fails, `--min-gnot 0` passes, chain reports `gnoland-1` at v1.8.1, and 117 packages are parked right now. Total 46/56, readiness 82%. | agent |
+| 2026-12-12 | Wrote `docs/judge-guide.md` and refreshed `site/index.html` (3.13). The page claimed `init` and `measure` were not wired and that mainnet was unsupported; both were false after 2026-12-12. Total 47/57, readiness 82%. | agent |

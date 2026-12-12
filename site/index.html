@@ -1465,7 +1465,7 @@
                 <div>
                     <a class="hero__kicker" href="#board">
                         <span class="pulse" aria-hidden="true"></span>
-                        live on onyx-1 <span aria-hidden="true">/</span> testnet <span aria-hidden="true">/</span> one entry on the board
+                        live on onyx-1 <span aria-hidden="true">/</span> testnet <span aria-hidden="true">/</span> mainnet preflight ready
                     </a>
 
                     <h1 class="hero__title">
@@ -1485,6 +1485,8 @@
                             Open the live board
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
                         </a>
+                        <!-- MAINNET (ROADMAP 4.5): when gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
+                             answers, add a primary button to that link above "Open the live board". -->
                         <a class="btn btn--ghost" href="https://github.com/Tollcraft/RealmBudget#quick-start">
                             Read the quickstart
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
@@ -1727,7 +1729,7 @@
 
                 <div class="evidence">
                     <div class="panel rise">
-                        <div class="panel__head"><span>measured</span><b>recorded 2026-12-04 / 05</b></div>
+                        <div class="panel__head"><span>measured</span><b>recorded 2026-12-04 / 05 / 12</b></div>
                         <table class="table">
                             <thead>
                             <tr>
@@ -1754,7 +1756,26 @@
                             <tr>
                                 <td class="what">RealmProof <code>RegisterEvidence</code></td>
                                 <td class="where">local</td>
-                                <td class="num">2,156,385</td>
+                                <td class="num">2,093,605</td>
+                                <td><span class="status pass">pass</span></td>
+                            </tr>
+                            <tr class="grp"><td colspan="4">local gnodev, 2026-12-12, scripts/demo.sh</td></tr>
+                            <tr>
+                                <td class="what">package <code>costreport</code>, deploy</td>
+                                <td class="where">local</td>
+                                <td class="num">9,026,529</td>
+                                <td><span class="status pass">pass</span></td>
+                            </tr>
+                            <tr>
+                                <td class="what">realm <code>budgetboard</code>, deploy</td>
+                                <td class="where">local</td>
+                                <td class="num">11,696,421</td>
+                                <td><span class="status pass">pass</span></td>
+                            </tr>
+                            <tr>
+                                <td class="what">board <code>Publish</code>, read by <code>measure</code></td>
+                                <td class="where">local</td>
+                                <td class="num">4,442,330</td>
                                 <td><span class="status pass">pass</span></td>
                             </tr>
                             <tr class="grp"><td colspan="4">the live board on onyx-1</td></tr>
@@ -1796,10 +1817,10 @@
                         <div class="panel rise">
                             <div class="panel__head"><span>working today</span><b>honest status</b></div>
                             <ul class="statuslist">
-                                <li class="yes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9 17.5 20 6.5"/></svg><span><code>check</code>, <code>lint</code> and <code>publish</code> wired end to end</span></li>
+                                <li class="yes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9 17.5 20 6.5"/></svg><span><code>init</code>, <code>lint</code>, <code>measure</code>, <code>check</code> and <code>publish</code> wired end to end</span></li>
                                 <li class="yes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9 17.5 20 6.5"/></svg><span>package and realm live on <code>onyx-1</code>, one entry published</span></li>
                                 <li class="yes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9 17.5 20 6.5"/></svg><span>opt-in live test starts its own node in about 3s</span></li>
-                                <li class="no"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg><span><code>init</code> and <code>measure</code> are listed but not wired</span></li>
+                                <li class="no"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg><span>mainnet deployment waits on GNOT; the runbook and the one-command preflight are ready</span></li>
                                 <li class="no"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg><span>scaling probe is a stub</span></li>
                             </ul>
                         </div>
@@ -1939,10 +1960,14 @@
                             <span class="sign" aria-hidden="true"></span>
                         </button>
                         <div class="faq__a"><p>
-                            No, and it should not be pointed there. Measurements run against a
-                            local <code>gnodev</code> or the <code>onyx-1</code> testnet, and the
-                            board lives on <code>onyx-1</code>. Gas on mainnet will not match
-                            these numbers.
+                            Yes. Since 2026-12-12 <code>node.source</code> accepts
+                            <code>mainnet</code>, next to <code>gnodev</code> and
+                            <code>testnet</code>, so a report and a board row can name the
+                            chain they came from. <code>scripts/mainnet-preflight.sh</code>
+                            checks the balance, the running release and whether the packages
+                            are absent, parked or live. The mainnet deployment itself waits on
+                            GNOT, and every report records the source it used, because gas
+                            from two networks is never compared.
                         </p></div>
                     </div>
 

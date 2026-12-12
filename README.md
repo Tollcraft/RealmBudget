@@ -7,6 +7,9 @@ source, and publishes a per-function summary to an on-chain board.
 Built for the [Gnome Tavern hackathon](https://dorahacks.io/hackathon/gnome-tavern/detail)
 on Gno.land. The project name has no official connection to Gno.land.
 
+Judging this entry? `docs/judge-guide.md` is the two-minute path: the links, the
+numbers, and what is real today.
+
 ## What it does
 
 A Gno realm's gas depends on its stored state and its arguments, so a change
@@ -341,6 +344,10 @@ is `site/index.html`, published by `.github/workflows/pages.yml`.
 - `docs/demo-script.md`: the three minute demo shot list with its commands.
 - `docs/submission-pack.md`: BUIDL form answers, X post drafts and the
   submission checklist.
+- `docs/judge-guide.md`: the two-minute path for a reviewer, the evidence table
+  and the honest limits.
+- `docs/mainnet-runbook.md`: chain facts, cost, funding routes and the deploy,
+  publish and checklist steps for `gnoland-1`.
 
 ## Credits
 
