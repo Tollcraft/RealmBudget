@@ -241,6 +241,49 @@ Mainnet realm or package path: gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztx
 Put them at the top of Details, above the full description. Save before
 2026-12-18 01:00 UTC.
 
+### Organizer questions (only the organizers see these)
+
+Testnet deployment link:
+
+```
+https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
+```
+
+Realm or package path:
+
+```
+gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
+```
+
+New project, or started before Gnome Tavern:
+
+```
+New. The first commit is 2026-12-03, inside the program. Everything in the repo
+was built during Gnome Tavern: the Go CLI with measure, check and publish, the
+costreport package and the budgetboard realm, the cost report format, three
+lint rules with measured savings, the deploy and preflight scripts, the test
+suites, and the docs. 71 commits, all by the two-person team.
+```
+
+Wallet address for the prize payout:
+
+```
+g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2
+```
+
+This is the same key that deployed the testnet realm, so a mainnet deploy from
+it keeps one address for the build and the payout.
+
+How did you hear about Gnome Tavern: the human answers this one.
+
+Country of residence: the human answers this one.
+
+Contact for prize verification: the human answers this one, with an email or a
+Telegram handle that is checked weekly.
+
+KYC: answer Yes. One team member must be able to complete identity verification
+before a payout, and saying so now avoids a delay after judging.
+
 ## BUIDL form answers
 
 Name: `RealmBudget`
