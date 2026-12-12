@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="RealmBudget mark">
+  <title>RealmBudget</title>
+  <circle cx="128" cy="128" r="106" fill="none" stroke="#22d3ee" stroke-width="15"/>
+  <rect x="78" y="128" width="30" height="50" rx="9" fill="#e879f9"/>
+  <rect x="113" y="100" width="30" height="78" rx="9" fill="#fbbf24"/>
+  <rect x="148" y="70" width="30" height="108" rx="9" fill="#22d3ee"/>
+</svg>

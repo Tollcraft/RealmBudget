@@ -9,7 +9,9 @@
     <meta property="og:description" content="Every realm call has a price. Measure it, budget it, publish it.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="RealmBudget">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2307050d'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%2322d3ee' stroke-width='3'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="assets/realmbudget-mark.svg">
+    <link rel="icon" type="image/png" sizes="256x256" href="assets/realmbudget-mark-256.png">
+    <link rel="apple-touch-icon" href="assets/realmbudget-logo-512.png">
 
     <style>
         @font-face { font-family: "Unbounded"; src: url("assets/fonts/unbounded-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
@@ -192,10 +194,20 @@
             letter-spacing: .01em;
             text-decoration: none;
             display: flex;
-            align-items: baseline;
-            gap: 8px;
+            align-items: center;
+            gap: 10px;
             white-space: nowrap;
         }
+
+        .nav__mark {
+            width: 28px;
+            height: 28px;
+            display: block;
+            flex: 0 0 auto;
+            filter: drop-shadow(0 0 6px rgba(34, 211, 238, .35));
+        }
+
+        :root[data-theme="light"] .nav__mark { filter: none; }
 
         .nav__brand .sep { color: var(--faint); font-family: var(--font-mono); font-weight: 400; font-size: .8rem; }
         .nav__brand .slug { color: var(--violet); }
@@ -1418,6 +1430,8 @@
             .strip__cell { border-left: none; border-top: 1px solid var(--hair); }
             .strip__cell:first-child { border-top: none; }
             .nav__links { display: none; }
+            .nav__mark { width: 24px; height: 24px; }
+            .nav__brand { gap: 8px; font-size: .95rem; }
         }
 
         @media (max-width: 620px) {
@@ -1439,7 +1453,8 @@
     <header class="nav">
         <div class="wrap nav__inner">
             <a class="nav__brand" href="#top">
-                realmbudget <span class="sep">./</span><span class="slug">gno</span>
+                <img class="nav__mark" src="assets/realmbudget-mark.svg" alt="" width="28" height="28">
+                <span>realmbudget <span class="sep">./</span><span class="slug">gno</span></span>
             </a>
             <nav class="nav__links" aria-label="Sections">
                 <a href="#pipeline">pipeline</a>
