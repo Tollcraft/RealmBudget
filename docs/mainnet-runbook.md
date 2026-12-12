@@ -47,7 +47,9 @@ but parks the bytes until an approver sends `MsgEnablePackage`. The gpao oracle
 (`g1yaaa6r...`) normally approves within a few blocks, but it can refuse.
 
 So a success receipt is not a live realm. `scripts/deploy.sh` retries the render
-query for 45 seconds. If the page still says not found, wait a block and retry,
+query for 45 seconds, and `scripts/mainnet-preflight.sh --deploy` polls the realm
+for 90 seconds after the deploy. On 2026-12-12 `vm/qinertpaths` listed 117 parked
+packages. If the page still says not found, wait a block and retry,
 and check the parked paths with `vm/qinertpaths`. If it stays parked, ask on
 Discord before writing the link into the submission.
 
@@ -94,14 +96,19 @@ attempt if a transaction fails.
    The `Data` field is base64. A funded account decodes to a balance such as
    `"10000000ugnot"`. An empty string means zero.
 
-2. Deploy both paths. The script is idempotent and rewrites the module paths to
-   the deployer namespace. Expect the package to park for a few blocks before
-   the oracle enables it:
+2. Run the preflight and the deploy in one command. It checks the balance, the
+   chain version and the deploy paths, then deploys and waits for the oracle to
+   enable the package:
 
    ```sh
-   ./scripts/deploy.sh --chain-id gnoland-1 --remote https://rpc.gno.land:443 \
-     --key mykey --gas-wanted 20000000 --gas-fee 100000ugnot
+   ./scripts/mainnet-preflight.sh --key mykey --deploy
    ```
+
+   Run it without `--deploy` first to see the checks only. It exits 1 when a
+   check fails, so it cannot deploy an unfunded key by accident. The raw deploy
+   is still `scripts/deploy.sh --chain-id gnoland-1 --remote
+   https://rpc.gno.land:443 --key mykey --gas-wanted 20000000 --gas-fee
+   100000ugnot`, which the preflight prints when it passes.
 
    The script reads the deployer address from the key, deploys `costreport`
    first, then `budgetboard`, and finishes with a render query.

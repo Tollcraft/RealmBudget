@@ -190,6 +190,12 @@ files, rewrites `gno.land/p/realmbudget/` and `gno.land/r/realmbudget/` to
 still resolves the import. On success it prints the package path, the realm
 path and the board link, and checks the board with a render query.
 
+For mainnet, `scripts/mainnet-preflight.sh --key mykey --deploy` is the one
+command: it checks the GNOT balance, the chain version from `UPGRADES.md` and
+whether the deploy paths are absent, parked or live, then deploys and waits for
+the approvals oracle to enable the package. Run it without `--deploy` to see the
+checks only.
+
 Running it again is safe: a path that is already live is reported and skipped
 ("package already exists"), so a run that stopped halfway can be finished.
 Public packages are immutable on chain, so a changed package needs a new path;
