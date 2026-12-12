@@ -1,0 +1,33 @@
+# TavernQuests by miftaqun, measured from source on a local gnodev.
+#
+# This realm is not deployed on onyx-1 or mainnet today, so the row this config
+# publishes records a gnodev measurement of the realm's source.
+#
+# Reproduce it with: ./scripts/third-party-bench.sh tavernquests
+#
+# Measured 2026-12-04: PostQuest with a 1,000,000ugnot reward used 3,046,517
+# gas twice. The call escrows the reward in the realm, so the send is part of
+# the cost. The budget below is that number plus about 6 percent.
+
+[realm]
+path = "gno.land/r/nym-tavernquest777/tavernquests"
+dir = "/tmp/realmbudget-third-party/tavern-quest-board/tavernquests"
+
+[node]
+source = "gnodev"
+remote = "http://127.0.0.1:26783"
+chain_id = "dev"
+key = "benchkey"
+
+[[call]]
+name = "PostQuest"
+func = "PostQuest"
+args = ["Gas measurement", "Measure a realm call", "10"]
+send = "1000000ugnot"
+max_gas = 3250000
+
+[lint]
+fail_on = "never"
+
+[board]
+path = "gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard"

@@ -1,0 +1,36 @@
+# TavernLedger by xadro23, measured from source on a local gnodev.
+#
+# This realm is not deployed on onyx-1 or mainnet today, so the row this config
+# publishes records a gnodev measurement of the realm's source. That is the
+# point of the tool: show what a realm call will cost before it ships.
+#
+# Reproduce it with: ./scripts/third-party-bench.sh tavernledger
+#
+# Measured 2026-12-04: Register used 2,815,835 gas twice. The budget below is
+# that number plus about 6 percent, so a regression of more than 6 percent
+# fails the check.
+#
+# The board path is filled in by the bench script; replace it with the board
+# you publish to.
+
+[realm]
+path = "gno.land/r/tavernledger"
+dir = "/tmp/realmbudget-third-party/tavernledger"
+
+[node]
+source = "gnodev"
+remote = "http://127.0.0.1:26781"
+chain_id = "dev"
+key = "benchkey"
+
+[[call]]
+name = "Register"
+func = "Register"
+args = ["RealmBudget"]
+max_gas = 3000000
+
+[lint]
+fail_on = "never"
+
+[board]
+path = "gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard"

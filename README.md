@@ -66,6 +66,9 @@ Working today:
 - `measure` runs the configured calls and prints the report as text, JSON or
   Markdown. `--output` writes the same JSON that `publish` reads. It records,
   it does not gate; `check` is the gate.
+- `examples/third-party/` and `scripts/third-party-bench.sh`: three other
+  builders' realms measured from source on a throwaway `gnodev`, each with a
+  budget from the recorded gas and a printout of the publish command.
 - `scripts/demo.sh` runs the story behind the video with no public network: the
   env check, the test suite, a lint finding on the bad sample, then a local
   deploy and a passing `check`. It exits 0 on a clean machine.
@@ -148,6 +151,12 @@ finding. `measure` also writes the report that `publish` reads:
 realmbudget measure --config realmbudget.toml --format json --output report.json
 realmbudget publish --config realmbudget.toml --report report.json
 ```
+
+Three worked examples under `examples/third-party/` measure another builder's
+realm from source, with a budget taken from the recorded number:
+`./scripts/third-party-bench.sh tavernledger` clones, starts a throwaway
+`gnodev`, measures and writes the report plus a publish config. The same works
+for `tavernquests` and `realmproof`.
 
 `scripts/demo.sh` runs the whole local story in one command: the env check, the
 test suite, a lint finding on the bad sample, and the local deploy plus

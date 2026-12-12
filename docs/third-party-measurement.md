@@ -95,3 +95,22 @@ attempt.
 twice. The three numbers span 2.16M to 3.05M gas, against 1.68M for a
 count increment. The next step is roadmap 3.6, the lint rules, which reuse
 these measurements as evidence.
+
+## Reproduced 2026-12-12
+
+All three configs now live in `examples/third-party/` and run with
+`./scripts/third-party-bench.sh <name>`, which clones the source, starts a
+throwaway `gnodev`, measures and writes the report. Each ran clean today:
+
+| Realm | Call | Gas | Report hash |
+|-------|------|-----|-------------|
+| `gno.land/r/tavernledger` | `Register` | 2,815,835 (unchanged) | sha256:38a6557e... |
+| `gno.land/r/nym-tavernquest777/tavernquests` | `PostQuest` | 3,046,517 (unchanged) | sha256:92ba317d... |
+| `gno.land/r/dev/verification` | `RegisterEvidence` | 2,093,605, down from 2,156,385 | sha256:a2c1e8f0... |
+
+The RealmProof number moved because its source changed upstream; the budget in
+its config sits above the new number so a further regression still fails.
+
+None of the three is deployed on `onyx-1` or `gnoland-1` today, so a row
+published from these configs records a `gnodev` measurement of the source.
+The board stores the source name with every row for exactly this reason.

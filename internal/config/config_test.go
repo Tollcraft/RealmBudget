@@ -375,3 +375,20 @@ func = "List"
 		t.Errorf("Node.ChainID = %q, want %q", got, want)
 	}
 }
+
+// TestThirdPartyConfigsLoad keeps the three example configs valid, so a copy and
+// paste on deploy day cannot fail on a typo in the file.
+func TestThirdPartyConfigsLoad(t *testing.T) {
+	paths, err := filepath.Glob("../../examples/third-party/*.toml")
+	if err != nil {
+		t.Fatalf("glob: %v", err)
+	}
+	if len(paths) != 3 {
+		t.Fatalf("found %d third-party configs, want 3", len(paths))
+	}
+	for _, path := range paths {
+		if _, err := Load(path); err != nil {
+			t.Errorf("%s: %v", path, err)
+		}
+	}
+}

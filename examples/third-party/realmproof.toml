@@ -1,0 +1,35 @@
+# RealmProof by helijunior4545-glitch, measured from source on a local gnodev.
+#
+# This realm is not deployed on onyx-1 or mainnet today, so the row this config
+# publishes records a gnodev measurement of the realm's source.
+#
+# Reproduce it with: ./scripts/third-party-bench.sh realmproof
+#
+# Reproduced 2026-12-12 on the current source: RegisterEvidence used
+# 2,093,605 gas, so the source changed since the 2,156,385 gas recorded on
+# 2026-12-04. The budget below is that run plus about 10 percent. The argument
+# must be a lowercase hex hash; prose is rejected at about 906,832 gas, and
+# that rejection is recorded in docs/third-party-measurement.md as a rejected
+# input, not a measurement.
+
+[realm]
+path = "gno.land/r/dev/verification"
+dir = "/tmp/realmbudget-third-party/RealmProof/realms/verification"
+
+[node]
+source = "gnodev"
+remote = "http://127.0.0.1:26782"
+chain_id = "dev"
+key = "benchkey"
+
+[[call]]
+name = "RegisterEvidence"
+func = "RegisterEvidence"
+args = ["3f2a9c1d4be58cd2f30a7b6105e8c94d3a72b1f6c05e9d4a8b31c7f60d29e5ab"]
+max_gas = 2300000
+
+[lint]
+fail_on = "never"
+
+[board]
+path = "gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard"
