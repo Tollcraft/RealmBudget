@@ -13,9 +13,43 @@ can disqualify the entry if it is missing.
 | RPC | `https://rpc.gno.land:443` | same page, and `curl https://rpc.gno.land:443/status` answered |
 | Live since | 2026-09-12, a fresh chain, not a fork | GitHub release `chain/mainnet` |
 | Faucet | none | the docs say balances come from the independence-day allocation |
+| Transfers | open: GovDAO proposal #4, "Proposal to unlock the transfer of ugnot", is ACCEPTED and sets `bank:p:restricted_denoms` | read back from `gno.land/r/gov/dao:4` on 2026-12-12 |
+| Code submission | `code_submission_policy = "inert"`: `addpkg` parks the package until the gpao oracle approves it, usually in seconds | `misc/deployments/mainnet.gno.land/README.md` and `gnolang/gno#6113` |
 | Gas price | `1000` gas per `1ugnot` (0.001 ugnot per gas) | `abci_query` on `auth/gasprice` |
 | Storage deposit | `100ugnot` per byte by default | `https://docs.gno.land/resources/storage-deposit` |
 | Owner key balance | 0 GNOT | `abci_query` on `bank/balances/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2` returned an empty string |
+
+## How to get GNOT
+
+Transfers are open, so a normal exchange withdrawal to `g12z3824...` works.
+Withdrawal fees are large next to the 10 GNOT needed, so buy 40 to 50 GNOT
+(about 3 to 5 dollars at the sale floor of 0.0645 dollars) and keep the rest.
+
+| Route | Network to pick | Withdrawal state, checked 2026-12-12 |
+|-------|-----------------|--------------------------------------|
+| Kraken | `GNO.LAND` | fee about 23 GNOT, minimum about 25 GNOT |
+| KuCoin | `GNOT` | fee about 20 GNOT, minimum about 40 GNOT, active |
+| MEXC | `GNOLAND` | withdrawal disabled |
+| HTX | `GNOT` | withdrawal disabled |
+
+Send the minimum first, confirm it with the balance query in step 1, then move
+the rest. A wrong network loses the coins.
+
+If buying is not possible in time, ask in the Gno.land Discord
+(`discord.gg/S8nKUqwkPn`) or the hackathon channel for a small transfer. An
+Ecosystem Treasury grant through GovDAO needs a proposal and a vote, which is
+slower than the deadline.
+
+## Code submission on mainnet
+
+`gnoland-1` runs `code_submission_policy = "inert"`. `addpkg` returns success
+but parks the bytes until an approver sends `MsgEnablePackage`. The gpao oracle
+(`g1yaaa6r...`) normally approves within a few blocks, but it can refuse.
+
+So a success receipt is not a live realm. `scripts/deploy.sh` retries the render
+query for 45 seconds. If the page still says not found, wait a block and retry,
+and check the parked paths with `vm/qinertpaths`. If it stays parked, ask on
+Discord before writing the link into the submission.
 
 ## Cost estimate
 
@@ -61,7 +95,8 @@ attempt if a transaction fails.
    `"10000000ugnot"`. An empty string means zero.
 
 2. Deploy both paths. The script is idempotent and rewrites the module paths to
-   the deployer namespace:
+   the deployer namespace. Expect the package to park for a few blocks before
+   the oracle enables it:
 
    ```sh
    ./scripts/deploy.sh --chain-id gnoland-1 --remote https://rpc.gno.land:443 \
