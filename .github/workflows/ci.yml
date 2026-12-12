@@ -13,10 +13,16 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      # The installer asks the GitHub API for release metadata. Anonymous calls
+      # allow 60 per hour per IP and shared runner IPs exhaust that, which failed
+      # the job on 2026-12-12 with "GitHub API rate limit exhausted". The
+      # workflow token raises the limit to 5000 per hour.
       - name: Install Gno v1.8.1
         run: |
           curl -fsSL https://raw.githubusercontent.com/gnolang/gno/v1.8.1/misc/install.sh | GNO_VERSION=v1.8.1 bash
           echo "$HOME/.gno/bin" >> "$GITHUB_PATH"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Check out the matching Gno stdlibs
         run: git clone --depth 1 --branch v1.8.1 https://github.com/gnolang/gno "$RUNNER_TEMP/gno"
       - run: go build ./...
