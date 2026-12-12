@@ -18,6 +18,9 @@ coverage.txt
 node_modules/
 /video/out/
 
+# Nested checkouts of other projects (never part of this repo)
+stream-vault/
+
 # Skill install trees (tooling, not part of the project)
 .agents/
 .claude/

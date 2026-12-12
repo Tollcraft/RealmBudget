@@ -7,6 +7,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -57,7 +58,7 @@ Usage:
 Commands:
   init      Write a starter realmbudget.toml
   lint      Lint .gno source for cost problems (defaults to the configured dir)
-  measure   Run the configured calls and write a report
+  measure   Run the configured calls and print or write the report (no budget gate)
   check     Measure, compare against budgets and lint
   publish   Publish a report summary to the budgetboard realm
   version   Print the version and the detected toolchain versions
@@ -96,6 +97,7 @@ func run(args []string) int {
 	insecurePasswordStdin := fs.Bool("insecure-password-stdin", false,
 		"let gnokey read the passphrase from stdin (the program never reads it)")
 	reportPath := fs.String("report", "", "path to a check report JSON (required for publish)")
+	outputPath := fs.String("output", "", "measure: also write the report JSON to this path")
 	if err := fs.Parse(rest); err != nil {
 		return exitConfig
 	}
@@ -126,9 +128,8 @@ func run(args []string) int {
 	case "init":
 		return runInitCommand(*configPath, *format, os.Stdout, os.Stderr)
 	case "measure":
-		// TODO(ROADMAP 1.1): dispatch once the command is wired.
-		fmt.Fprintf(os.Stderr, "realmbudget: %s is not implemented yet (see ROADMAP.md)\n", command)
-		return exitConfig
+		return runMeasureCommand(context.Background(), *configPath, *format, *timeout,
+			*insecurePasswordStdin, *outputPath, os.Stdout, os.Stderr)
 	case "":
 		fmt.Fprint(os.Stderr, usage)
 		return exitConfig
@@ -300,10 +301,19 @@ func runCheckCommand(ctx context.Context, path, format string, timeout time.Dura
 	return runCheck(ctx, cfg, source, format, stdout, stderr)
 }
 
-// runCheck measures the configured scenario, compares every call with its
-// budget and prints the report. Exit 1 means a call is over its budget or
-// failed, 2 covers a comparison or format problem, and 3 is a node failure.
-func runCheck(ctx context.Context, cfg *config.Config, source scenarioSource, format string, stdout, stderr io.Writer) int {
+// buildError carries the exit code that matches the stage that failed, so
+// check and measure report the same cause with the same status.
+type buildError struct {
+	code int
+	err  error
+}
+
+func (e *buildError) Error() string { return e.err.Error() }
+
+// buildReport measures the configured scenario, compares every call with its
+// budget, lints the source and assembles the report. Both `check` and
+// `measure` print this one report, so their numbers cannot drift apart.
+func buildReport(ctx context.Context, cfg *config.Config, source scenarioSource) (report.Report, error) {
 	scenario := measure.Scenario{Calls: make([]measure.Call, 0, len(cfg.Calls))}
 	for _, call := range cfg.Calls {
 		scenario.Calls = append(scenario.Calls, measure.Call{
@@ -318,22 +328,19 @@ func runCheck(ctx context.Context, cfg *config.Config, source scenarioSource, fo
 
 	results, err := source.Run(ctx, scenario)
 	if err != nil {
-		fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
-		return exitEnv
+		return report.Report{}, &buildError{code: exitEnv, err: err}
 	}
 
 	calls, err := check.Compare(cfg, results)
 	if err != nil {
 		// A missing, extra or duplicate result is a measurement mismatch,
 		// not a bad config: the node and the tool disagree.
-		fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
-		return exitEnv
+		return report.Report{}, &buildError{code: exitEnv, err: err}
 	}
 
 	findings, err := (&lint.Engine{Rules: shippedRules()}).Run([]string{cfg.Realm.Dir})
 	if err != nil {
-		fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
-		return exitConfig
+		return report.Report{}, &buildError{code: exitConfig, err: err}
 	}
 	reportFindings := make([]report.Finding, 0, len(findings))
 	for _, finding := range findings {
@@ -346,7 +353,7 @@ func runCheck(ctx context.Context, cfg *config.Config, source scenarioSource, fo
 		})
 	}
 
-	r := report.Report{
+	return report.Report{
 		Schema:      report.CurrentSchema,
 		ToolVersion: toolVersion,
 		Source:      source.Name(),
@@ -356,44 +363,140 @@ func runCheck(ctx context.Context, cfg *config.Config, source scenarioSource, fo
 			Errors:   len(reportFindings),
 			Findings: reportFindings,
 		},
-	}
+	}, nil
+}
 
-	switch format {
-	case "text":
-		if err := writeText(stdout, r); err != nil {
-			fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
-			return exitEnv
-		}
-	case "json":
-		body, err := report.JSON(r)
-		if err != nil {
-			fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
-			return exitEnv
-		}
-		if _, err := stdout.Write(body); err != nil {
-			fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
-			return exitEnv
-		}
-	case "markdown":
-		body, err := report.Markdown(r)
-		if err != nil {
-			fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
-			return exitEnv
-		}
-		if _, err := stdout.Write(body); err != nil {
-			fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
-			return exitEnv
-		}
-	default:
+// reportErrorCode returns the exit code for a buildReport failure. A plain
+// error falls back to an environment failure.
+func reportErrorCode(err error) int {
+	var buildErr *buildError
+	if errors.As(err, &buildErr) {
+		return buildErr.code
+	}
+	return exitEnv
+}
+
+// runCheck measures the configured scenario, compares every call with its
+// budget and prints the report. Exit 1 means a call is over its budget or
+// failed, 2 covers a comparison or format problem, and 3 is a node failure.
+func runCheck(ctx context.Context, cfg *config.Config, source scenarioSource, format string, stdout, stderr io.Writer) int {
+	if !validFormat(format, true) {
 		fmt.Fprintf(stderr, "realmbudget: unknown format %q\n", format)
 		return exitConfig
 	}
 
-	lintFailed := len(reportFindings) > 0 && cfg.Lint.FailOn != "never"
-	if check.Failed(calls) || lintFailed {
+	r, err := buildReport(ctx, cfg, source)
+	if err != nil {
+		fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
+		return reportErrorCode(err)
+	}
+
+	if err := printReport(stdout, r, format); err != nil {
+		fmt.Fprintf(stderr, "realmbudget: check: %v\n", err)
+		return exitEnv
+	}
+
+	lintFailed := len(r.Lint.Findings) > 0 && cfg.Lint.FailOn != "never"
+	if check.Failed(r.Calls) || lintFailed {
 		return exitViolation
 	}
 	return exitPass
+}
+
+// runMeasureCommand loads the config and builds the real gnokey source.
+func runMeasureCommand(ctx context.Context, path, format string, timeout time.Duration, insecurePasswordStdin bool, outputPath string, stdout, stderr io.Writer) int {
+	cfg, err := config.Load(path)
+	if err != nil {
+		fmt.Fprintf(stderr, "realmbudget: %v\n", err)
+		return exitConfig
+	}
+	source := &measure.GNOKEYSource{
+		SourceName:            cfg.Node.Source,
+		PackagePath:           cfg.Realm.Path,
+		ChainID:               cfg.Node.ChainID,
+		Remote:                cfg.Node.Remote,
+		Key:                   cfg.Node.Key,
+		Runner:                exec.OSRunner{Timeout: timeout},
+		InsecurePasswordStdin: insecurePasswordStdin,
+		StdinFile:             os.Stdin,
+	}
+	return runMeasure(ctx, cfg, source, format, outputPath, stdout, stderr)
+}
+
+// runMeasure records one report and leaves the budget and lint gate to
+// `check`. A call the realm refused or the node could not run still exits 1,
+// because that is a missing number, not a passing one.
+func runMeasure(ctx context.Context, cfg *config.Config, source scenarioSource, format, outputPath string, stdout, stderr io.Writer) int {
+	if !validFormat(format, true) {
+		fmt.Fprintf(stderr, "realmbudget: unknown format %q\n", format)
+		return exitConfig
+	}
+
+	r, err := buildReport(ctx, cfg, source)
+	if err != nil {
+		fmt.Fprintf(stderr, "realmbudget: measure: %v\n", err)
+		return reportErrorCode(err)
+	}
+
+	if outputPath != "" {
+		body, err := report.JSON(r)
+		if err != nil {
+			fmt.Fprintf(stderr, "realmbudget: measure: %v\n", err)
+			return exitEnv
+		}
+		if err := os.WriteFile(outputPath, body, 0o644); err != nil {
+			fmt.Fprintf(stderr, "realmbudget: measure: write %s: %v\n", outputPath, err)
+			return exitEnv
+		}
+	}
+
+	if err := printReport(stdout, r, format); err != nil {
+		fmt.Fprintf(stderr, "realmbudget: measure: %v\n", err)
+		return exitEnv
+	}
+
+	for _, call := range r.Calls {
+		if call.Status == report.StatusFailed {
+			return exitViolation
+		}
+	}
+	return exitPass
+}
+
+// validFormat reports whether format is one this build can print. Markdown is
+// available to check and measure only.
+func validFormat(format string, markdown bool) bool {
+	switch format {
+	case "text", "json":
+		return true
+	case "markdown":
+		return markdown
+	}
+	return false
+}
+
+// printReport prints the report in the requested format. The caller validates
+// the format first, so the error here is a write failure.
+func printReport(w io.Writer, r report.Report, format string) error {
+	switch format {
+	case "text":
+		return writeText(w, r)
+	case "json":
+		body, err := report.JSON(r)
+		if err != nil {
+			return err
+		}
+		_, err = w.Write(body)
+		return err
+	case "markdown":
+		body, err := report.Markdown(r)
+		if err != nil {
+			return err
+		}
+		_, err = w.Write(body)
+		return err
+	}
+	return fmt.Errorf("unknown format %q", format)
 }
 
 // writeText prints one line per call in a stable order. The hash lets a

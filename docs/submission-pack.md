@@ -14,6 +14,7 @@ close 2026-12-18 01:00 UTC.
 | Public repository | yes, `https://github.com/Tollcraft/RealmBudget`, public, Apache 2.0 |
 | README | yes, honest status, quickstart, checklist |
 | Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard` |
+| Live mainnet deployment | no: chain `gnoland-1`, pair `gno.land/r/<deployer>/budgetboard` returns 404; runbook in `docs/mainnet-runbook.md` |
 | Live testnet deployment | yes, the realm is live at https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard; the board has 1 entry with `sha256:0943cbd3...` |
 | Demo video | `site/assets/realmbudget-demo.mp4` (1:09, 1920x1080, 30 fps, narrated), the CLI walkthrough from `docs/demo-script.md`; played on the landing page and at https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4 |
 | Short description | in the README checklist |
@@ -40,6 +41,13 @@ the entry with its hash. The live publish is the same commands with `onyx-1`
 in the config.
 
 ## What the owner does
+
+0. **Deploy on mainnet `gnoland-1`.** This blocks the submission: the rules ask
+   for a mainnet deployment, with its link at the top of the Details field, and
+   the key holds 0 GNOT on mainnet today. Follow `docs/mainnet-runbook.md`;
+   about 2 GNOT covers the two deploys and a publish. Then publish once with
+   `source = "mainnet"` so the board shows a mainnet row, and put the
+   `gno.land` realm link first in Details, above the description.
 
 1. **Publish on the testnet.** Done on 2026-12-05: `check` measured the
    board's own `Publish` at 4,442,361 gas (pass, 20,000,000 budget) and
@@ -162,6 +170,7 @@ forbid implying an official connection, and the repo already says so.
 |-------------|-------------|-------|
 | Public repository link | GitHub, `Tollcraft/RealmBudget` | done |
 | Demo video | `site/assets/realmbudget-demo.mp4` | recorded and public (1:09, 30 fps, 1920x1080, narrated); upload the player link if the form requires one |
+| Live mainnet deployment with link | not yet: the Details field gets the `gno.land` link first | open |
 | Live testnet deployment with link | README, board link | done 2026-12-05, re-verified 2026-12-06 |
 | Live publish | `publish` on `onyx-1` | done 2026-12-05, one entry on the board |
 | Genuine Gno component | `gno/p/costreport`, `gno/r/budgetboard` | code done, both live on `onyx-1` |

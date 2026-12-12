@@ -39,7 +39,7 @@ path = "gno.land/r/yourname/yourrealm"   # realm path, as deployed
 dir = "."                                # .gno source directory for lint
 
 [node]
-source = "gnodev"                        # "gnodev" or "testnet"
+source = "gnodev"                        # "gnodev", "testnet" or "mainnet"
 remote = "http://127.0.0.1:26657"
 chain_id = "dev"
 key = "mykey"                            # a gnokey key name, never a secret
@@ -234,9 +234,9 @@ func (c *Config) validateNode() error {
 	switch c.Node.Source {
 	case "":
 		return &ValidationError{Field: "node.source", Reason: "required"}
-	case "gnodev", "testnet":
+	case "gnodev", "testnet", "mainnet":
 	default:
-		return &ValidationError{Field: "node.source", Reason: `must be "gnodev" or "testnet"`}
+		return &ValidationError{Field: "node.source", Reason: `must be "gnodev", "testnet" or "mainnet"`}
 	}
 	if c.Node.Remote == "" {
 		return &ValidationError{Field: "node.remote", Reason: "required"}

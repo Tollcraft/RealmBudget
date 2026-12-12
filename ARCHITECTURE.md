@@ -110,7 +110,7 @@ path = "gno.land/r/<addr>/counter"   # path under test
 dir  = "./realm"                      # source directory for lint
 
 [node]
-source   = "gnodev"                   # or "testnet"
+source   = "gnodev"                   # or "testnet" or "mainnet"
 remote   = "127.0.0.1:26657"
 chain_id = "dev"
 key      = "mykey"                    # gnokey key name, never a secret
@@ -275,6 +275,7 @@ Evidence and sources: `docs/assumptions.md`. Resolve the remaining rows there wi
 
 | Date | Decision | By |
 |------|----------|----|
+| 2026-12-12 | D19: `measure` records, `check` gates. Both build the same report through one `buildReport`, so the numbers cannot drift, and `measure` exits 0 on a call over budget but 1 on a call with no number. The alternative was to delete the command, since `check --format json` already prints the report; it stays because `--output` gives `publish` its input and a recorder is what a CI job wants before it turns the gate on. |
 | 2026-12-03 | Initial decisions D1 to D9 proposed. D1 open pending spike. | draft |
 | 2026-12-03 | D1 refined: measure with `-simulate only`; state-changing setup only on local `gnodev`. Docs verification recorded in `docs/assumptions.md`. | agent |
 | 2026-12-03 | New dependency for roadmap task 1.3: TOML parsing uses `github.com/pelletier/go-toml/v2` v2.4.3, the library section 2 names. A short attempt with BurntSushi/toml was reverted on owner instruction; section 2 is unchanged and carries the version. | agent |

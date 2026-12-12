@@ -20,6 +20,14 @@ The published summary is per function, plus a hash of the full report. The full
 report stays in the author's repository; the hash lets anyone check the numbers
 without paying chain storage for them.
 
+## Live
+
+- Testnet `onyx-1`, deployed 2026-12-05: board https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard and package https://onyx.testnets.gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport
+- Mainnet `gnoland-1`: not deployed yet. The steps and the cost estimate are in `docs/mainnet-runbook.md`, and the link belongs at the top of the submission Details field.
+- Demo video, 1:09, narrated: https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4
+- Landing page: https://tollcraft.github.io/RealmBudget/
+- Code: https://github.com/Tollcraft/RealmBudget
+
 ## Status
 
 This is a work in progress, and the README says exactly where it stands.
@@ -55,14 +63,26 @@ Working today:
   80,000,000 gas limit instead of 5,000,000. Publishing a 64 call report
   through the command used 58,153,386 gas at height 7 and the board rendered
   all 64 rows.
+- `measure` runs the configured calls and prints the report as text, JSON or
+  Markdown. `--output` writes the same JSON that `publish` reads. It records,
+  it does not gate; `check` is the gate.
+- `scripts/demo.sh` runs the story behind the video with no public network: the
+  env check, the test suite, a lint finding on the bad sample, then a local
+  deploy and a passing `check`. It exits 0 on a clean machine.
 - `measure` records a call the realm refused as `failed` with the returned
   text, so `check` exits 1 instead of passing it.
 
+Measured on 2026-12-12 with `scripts/demo.sh` on a local `gnodev`: the package
+`costreport` deployed at 9,026,529 gas and the realm `budgetboard` at
+11,696,421 gas, `measure` read the board's own `Publish` at 4,442,330 gas under
+a 20,000,000 budget, and `check` passed with the same number.
+
 Not working yet:
 
-- `measure` is listed by the CLI but not wired.
-- The scaling probe is a stub.
-- `scripts/demo.sh` still exits with "not implemented".
+- The scaling probe (O(n) against O(log n) detection) is a stub. It is a P2
+  item and it does not affect the numbers above.
+- No mainnet deployment yet.
+
 Live on `onyx-1` since 2026-12-05, deployed from the owner's machine:
 
 - package: https://onyx.testnets.gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport
@@ -120,10 +140,18 @@ gnodev .                                  # local chain, gnoweb on :8888
 ```
 
 `realmbudget init` writes a starter `realmbudget.toml` in a project that has
-none; edit its placeholder realm path, node and first call, then run `check`.
-`measure` is not wired yet, so today `check` is the measurement entry point; it
-uses the same `internal/measure` source, covered by the package tests and the
-live test.
+none; edit its placeholder realm path, node and first call, then run `measure`
+to record the numbers or `check` to record them and fail on a budget or lint
+finding. `measure` also writes the report that `publish` reads:
+
+```sh
+realmbudget measure --config realmbudget.toml --format json --output report.json
+realmbudget publish --config realmbudget.toml --report report.json
+```
+
+`scripts/demo.sh` runs the whole local story in one command: the env check, the
+test suite, a lint finding on the bad sample, and the local deploy plus
+`measure` and `check` through `scripts/local-check.sh`.
 
 The opt-in live check used while building the tool:
 
@@ -237,15 +265,15 @@ Two findings matter for anyone comparing gas:
 ## Repository map
 
 ```
-cmd/realmbudget/       CLI entrypoint (check, lint and publish wired)
+cmd/realmbudget/       CLI entrypoint (init, lint, measure, check, publish)
 internal/config/       TOML config, validation
 internal/exec/         process runner, fake runner for tests
 internal/measure/      gnokey measurement, receipt parser, live test
 internal/report/       canonical report, hash and output formats
 internal/lint/         rule engine and three measured rules
 internal/publish/      board publishing to the chain
-gno/p/costreport/      on-chain wire format and validation [Unverified]
-gno/r/budgetboard/     on-chain board [Unverified]
+gno/p/costreport/      on-chain wire format and validation
+gno/r/budgetboard/     on-chain board
 testdata/              recorded tool output, live realm, sample configs
 examples/              sample scenarios and CI
 docs/                  assumptions, spike results, lint rules
@@ -259,16 +287,18 @@ docs/                  assumptions, spike results, lint rules
 | README | this file |
 | Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard`, both live on `onyx-1` |
 | Live testnet deployment with link | https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard |
+| Live mainnet deployment with link | not yet: `docs/mainnet-runbook.md`; the link goes at the top of the Details field |
 | Demo video | `site/assets/realmbudget-demo.mp4` (1:09, 1920x1080, 30 fps, narrated), the CLI walkthrough from `docs/demo-script.md`; played on the landing page and served at https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4. A 28 s launch film is kept as a short cut |
 | Short description | "A cost-regression tool for Gno realms: budget gas per call, catch regressions, publish the numbers to an on-chain board." |
 | Submission text | BUIDL form answers and X post drafts in `docs/submission-pack.md` |
 | Name without the "Gno" prefix | yes |
 
-The deployment, the first live publish and the demo video are done and linked
-above. The remaining steps are: upload the video to YouTube or Loom if the
-form requires a player link, post the X draft, and submit the BUIDL form with
-`docs/submission-pack.md`. Until the form is submitted, this README does not
-claim the checklist is complete.
+The testnet deployment, the first live publish and the demo video are done and
+linked above. The remaining steps are: the mainnet deployment in
+`docs/mainnet-runbook.md` with its link at the top of the Details field, the
+video uploaded to YouTube or Loom if the form needs a player link, the X draft
+posted, and the BUIDL form sent with `docs/submission-pack.md`. Until the form
+is submitted, this README does not claim the checklist is complete.
 
 ## Demo plan
 

@@ -1,0 +1,130 @@
+# Mainnet runbook
+
+The hackathon asks for two deployments: a testnet one and a mainnet one, with
+the mainnet link at the top of the build's Details field. The testnet deployment
+is live on `onyx-1`. This file is the mainnet path, and it is the one item that
+can disqualify the entry if it is missing.
+
+## Facts checked on 2026-12-12
+
+| Fact | Value | How it was checked |
+|------|-------|--------------------|
+| Chain ID | `gnoland-1` (mainnet) | `https://docs.gno.land/resources/gnoland-networks` |
+| RPC | `https://rpc.gno.land:443` | same page, and `curl https://rpc.gno.land:443/status` answered |
+| Live since | 2026-09-12, a fresh chain, not a fork | GitHub release `chain/mainnet` |
+| Faucet | none | the docs say balances come from the independence-day allocation |
+| Gas price | `1000` gas per `1ugnot` (0.001 ugnot per gas) | `abci_query` on `auth/gasprice` |
+| Storage deposit | `100ugnot` per byte by default | `https://docs.gno.land/resources/storage-deposit` |
+| Owner key balance | 0 GNOT | `abci_query` on `bank/balances/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2` returned an empty string |
+
+## Cost estimate
+
+Sizes are the measured deploy sizes from the `onyx-1` run, because the same
+bytes go on chain.
+
+| Item | Size or gas | Cost on mainnet |
+|------|-------------|-----------------|
+| `costreport` package deposit | 7,149 bytes | 714,900ugnot (0.71 GNOT) |
+| `budgetboard` realm deposit | 8,777 bytes | 877,700ugnot (0.88 GNOT) |
+| Both deploy transactions | 20,722,950 gas measured on 2026-12-12 | 0.02 GNOT at the floor price |
+| One publish row | 2,227 bytes, plus the gas | 0.22 GNOT deposit, plus the fee |
+| **To be live with one row** | | **about 2 GNOT** |
+
+Two fee defaults matter here. `scripts/deploy.sh` sends `--gas-fee 1000000ugnot`
+per transaction and `internal/publish` sends the same, so the defaults cost one
+GNOT per transaction on top of the deposit. At the mainnet gas price of 0.001
+ugnot per gas, a 20,000,000 gas deploy only needs 20,000ugnot. Pass a smaller
+fee:
+
+```sh
+./scripts/deploy.sh --chain-id gnoland-1 --remote https://rpc.gno.land:443 \
+  --key mykey --gas-wanted 20000000 --gas-fee 100000ugnot
+```
+
+That is five times the floor price, which is enough headroom without paying one
+GNOT per deploy.
+
+Buy or receive 10 GNOT. That covers the deploys, three publishes, and a second
+attempt if a transaction fails.
+
+## Steps
+
+1. Fund the key. There is no faucet, so the GNOT has to be bought on an
+   exchange and withdrawn to `g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2`, or
+   transferred from a wallet that already holds GNOT. Confirm it arrived:
+
+   ```sh
+   curl -s 'https://rpc.gno.land:443/abci_query?path=%22bank/balances/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2%22'
+   ```
+
+   The `Data` field is base64. A funded account decodes to a balance such as
+   `"10000000ugnot"`. An empty string means zero.
+
+2. Deploy both paths. The script is idempotent and rewrites the module paths to
+   the deployer namespace:
+
+   ```sh
+   ./scripts/deploy.sh --chain-id gnoland-1 --remote https://rpc.gno.land:443 \
+     --key mykey --gas-wanted 20000000 --gas-fee 100000ugnot
+   ```
+
+   The script reads the deployer address from the key, deploys `costreport`
+   first, then `budgetboard`, and finishes with a render query.
+
+3. Check the two pages open:
+
+   - `https://gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard`
+   - `https://gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport`
+
+   They were 404 before the deploy; a 200 with the board heading means the
+   realm is live. If `addpkg` fails on an unknown stdlib, the mainnet binaries
+   are newer than the local `gno` v1.8.1 build. Install the latest release
+   binaries and retry; the realm code itself has no version-specific features.
+
+4. Measure and publish the board's own `Publish` on mainnet. The config needs
+   `source = "mainnet"`, which the loader accepts since 2026-12-12:
+
+   ```toml
+   [realm]
+   path = "gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard"
+   dir = "gno/r/budgetboard"
+
+   [node]
+   source = "mainnet"
+   remote = "https://rpc.gno.land:443"
+   chain_id = "gnoland-1"
+   key = "mykey"
+   ```
+
+   Then:
+
+   ```sh
+   realmbudget measure --config mainnet.toml --format json --output report.json
+   realmbudget publish --config mainnet.toml --report report.json
+   ```
+
+   A row labelled `mainnet` should appear on the board. That row is the proof
+   the tool works against mainnet, and it is the row a judge sees first.
+
+5. Put the mainnet realm link at the top of the Details field, above the
+   description. The rules say the mainnet link goes at the top of Details, and
+   a link in the body is easy to miss. Then add the mainnet line to `README.md`
+   under `## Live`, and replace the pending row in the checklist.
+
+## What can go wrong
+
+- **No funds.** The only hard blocker. Nothing in the repository can fix it.
+- **Chain version drift.** Mainnet upgrades on a schedule. A deploy failure
+  with an unknown stdlib means the local toolchain is older than the chain.
+- **A failed transaction still costs its fee.** Gas is not refunded.
+- **The deposit is per package, not per transaction.** Redeploying under a new
+  path pays the deposit again. Deploy once, then publish.
+- **A second publish from the same key overwrites the row.** That is intended;
+  the board keeps the latest entry per realm and publisher.
+
+## After the deploy
+
+- Keep the links working until 2026-12-21 (ROADMAP 5.1). Mainnet does not
+  reset, so this is less urgent than on the testnet.
+- If a prize is won, the retention plan in ROADMAP 5.3 needs real users, not
+  team wallets. The mainnet board is the natural place to point them.

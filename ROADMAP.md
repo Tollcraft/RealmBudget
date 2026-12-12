@@ -13,13 +13,13 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 | Phase | Window | P0 done / total | P0 hours | Status |
 |-------|--------|-----------------|----------|--------|
 | 0 Spike and setup | Dec 3 to 5 | 9 / 14 | 16.5 | In progress |
-| 1 CLI core | Dec 5 to 9 | 13 / 13 | 52.5 | Done |
+| 1 CLI core | Dec 5 to 9 | 15 / 15 | 56.5 | Done |
 | 2 On chain | Dec 8 to 12 | 10 / 10 | 36 | Done |
-| 3 Polish and docs | Dec 12 to 15 | 6 / 6 | 15 | Done |
-| 4 Submission | Dec 15 to 17 | 3 / 5 | 5 | In progress |
-| **Total** | | **46 / 49** | **125** | **93%** |
+| 3 Polish and docs | Dec 12 to 15 | 7 / 7 | 16.5 | Done |
+| 4 Submission | Dec 15 to 17 | 3 / 8 | 7.5 | In progress |
+| **Total** | | **44 / 54** | **129** | **81%** |
 
-Readiness % = P0 tasks done divided by the P0 tasks in phases 0 to 4 (48), rounded down. Recompute on every update: 41 / 48 = 85%. The old /40 denominator predates the 4.1a split and the 0.5b and 0.7b rows.
+Readiness % = P0 tasks done divided by the P0 tasks in phases 0 to 4 (54), rounded down. Recompute on every update: 44 / 54 = 81%. The denominator moved on 2026-12-12 when the mainnet work (4.5 to 4.7) and the measure and demo rows (1.14, 1.15, 3.11) were added. The mainnet rows are open, which is why the percentage fell while the product improved.
 
 Effort check: 82 P0 hours across the 13 days from Dec 3 to Dec 16 is about 6.3 hours a day, with no slack for toolchain surprises. If the real pace is lower, use the cut list (section 4) early, not at the end.
 
@@ -77,6 +77,8 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [x] | 1.11 | `examples/sample-realm-bad` and `sample-realm-good` with a working `realmbudget.toml` | P0 | 3.5 | 1.4 | Done 2026-12-04: `internal/samplevm` loads each realm into the Gno VM, calls `Render` with a gas meter and returns the output and gas; `TestSampleConfigsEndToEnd` runs those measurements through `runCheck` with the sample configs. The bad config with `max_gas = 1` exits 1 with `status=over` and RB005; the good config with 5,000,000 exits 0 with `status=pass` and no finding. The configs use the matching module paths. gnodev still cannot call the realms, which D13 records |
 | [x] | 1.12 | `init` command | P1 | 1 | 1.3 | Done 2026-12-06: `realmbudget init` writes a starter `realmbudget.toml` to `--config` (default `realmbudget.toml`) and exits 0, or exits 2 without touching an existing file. The starter is `config.Starter`; `TestRunInitWritesValidConfig` loads the written file through `config.Load` and requires it to validate, and `TestRunInitRefusesToOverwrite` checks the refusal leaves the file byte-identical |
 | [x] | 1.13 | `--format json` on every command | P1 | 1 | 1.6 | Done 2026-12-06: `version` prints `{tool_version, go_version}`, `init` prints `{path}`, `lint` prints `{findings: [...]}` (an empty array, never null) and `publish` prints `{realm, board, report_hash}`; `check` already printed the report schema. Output is one compact JSON document plus a newline on stdout, errors stay on stderr, and an unknown format still exits 2. Tests parse each shape |
+| [x] | 1.14 | `measure` command: run the scenario, print text, JSON or Markdown, and `--output` the report JSON that `publish` reads | P0 | 2 | 1.7, 1.13 | Done 2026-12-12: `measure` shares `buildReport` with `check`, so the two cannot report different numbers. It does not gate on budgets, and it exits 1 when a call has no number (a refusal or a node error). Tests are in `cmd/realmbudget/measure_test.go`; on a real `gnodev` it read the board's own `Publish` at 4,442,330 gas, and `--output` wrote the same JSON it printed |
+| [x] | 1.15 | Accept `source = "mainnet"` in the config, so a `gnoland-1` publish is not labelled `testnet` on the board | P0 | 0.5 | 1.3 | Done 2026-12-12: the loader takes `gnodev`, `testnet` or `mainnet`; `TestLoadMainnetSource` covers `mainnet` with `chain_id = "gnoland-1"`, and the unknown-source case moved to `devnet`. The realm stores the source as a free string, so this needs no redeploy |
 
 ### Phase 2: On chain (Dec 8 to 12)
 
@@ -109,10 +111,11 @@ Priority: P0 required for readiness, P1 should, P2 stretch. Estimates in hours.
 | [x] | 3.8 | Review pass: answer the three hard questions across all docs and code; fix or log each | P0 | 2 | 3.2 | Done 2026-12-06: re-checked a clean clone, a tagged install and CI. Found and fixed three: the quickstart and CI passed without running `check` or `gno test`, `version` printed `devel`, and the README asked for Go 1.23.4 and a mandatory `GNOROOT`. Logged the two open edges (Windows scripts, fixed default port). Sections updated in ARCHITECTURE.md, ARCHITECTURE_ESSENTIALS.md, PRD.md and project_structure.md; D16 added |
 | [x] | 3.9 | Tag `v0.1.0` with install instructions | P0 | 1 | 3.8 | Done 2026-12-06: tagged `v0.1.0`, added the install section, and `go install ...@v0.1.0` printed `realmbudget v0.1.0` from a clean `GOBIN`/`GOPATH`. Local builds print `0.1.0-dev` |
 | [x] | 3.10 | Landing page showcasing RealmBudget, published on GitHub Pages | P1 | 4 | 3.3 | Done 2026-12-05: single-file `site/index.html` reusing Tollcraft's design system (void bg, cyan/magenta/amber tiers, Unbounded/Instrument Sans/JetBrains Mono, terminal panels, ghost numerals, marquee, FAQ), local woff2 fonts, film section with poster and video; `.github/workflows/pages.yml` publishes `site/` |
+| [x] | 3.11 | `scripts/demo.sh`: the run behind the video, from the env check to a local deploy and a passing check | P0 | 1.5 | 3.1 | Done 2026-12-12: four stages (toolchain, build and test, the RB005 finding on the bad sample with its exit code, then `local-check.sh`). Ran end to end in one go: package deploy 9,026,529 gas, realm deploy 11,696,421 gas, `check` pass at 4,442,330 gas, exit 0 |
 
 ### Phase 4: Submission (Dec 15 to 17)
 
-Hackathon requirements checklist: live testnet deployment with link; public repo; genuine Gno component; README; demo video; short description; no `Gno` prefix in the name.
+Hackathon requirements checklist: live testnet deployment with link; live mainnet deployment with the link at the top of Details; public repo; genuine Gno component; README; demo video; short description; no `Gno` prefix in the name.
 
 | Done | ID | Task | Pri | Est | Depends | Done when |
 |------|----|------|-----|-----|---------|-----------|
@@ -121,6 +124,9 @@ Hackathon requirements checklist: live testnet deployment with link; public repo
 | [x] | 4.2 | Repo public; license present; scan history for secrets | P0 | 1 | 3.9 | Done 2026-12-06: the GitHub API reports `private=false` and Apache-2.0; no key or env file is tracked; a pattern scan of HEAD and all history found no keys or tokens (the only `realmbudget-demo` hits are the video filename) |
 | [ ] | 4.3 | Submit on DoraHacks with description, deployment link, repo, video (**by Dec 16**) | P0 | 1.5 | 4.1, 4.2 | Submission visible and in the right status |
 | [ ] | 4.4 | Final check on Dec 17: every link opens, testnet alive | P0 | 0.5 | 4.3 | Checked and logged |
+| [ ] | 4.5 | Deploy `costreport` and `budgetboard` on mainnet `gnoland-1` | P0 | 1.5 | 2.5a | `https://gno.land/r/<deployer>/budgetboard` returns 200. Blocked: the owner key holds 0 GNOT on mainnet and there is no faucet; the estimate is about 2 GNOT, see `docs/mainnet-runbook.md` |
+| [ ] | 4.6 | Publish on mainnet with `source = "mainnet"`, so the board shows a mainnet row | P0 | 0.5 | 4.5, 1.14 | The board lists the row with its hash |
+| [ ] | 4.7 | Put the mainnet link at the top of the Details field and in the README `## Live` section | P0 | 0.5 | 4.5, 4.3 | The link is the first line of the submission |
 
 ### Phase 5: After submission (not counted in readiness)
 
@@ -142,7 +148,7 @@ Hackathon requirements checklist: live testnet deployment with link; public repo
 8. Lint rules from 5 down to 3 (keep the ones with the clearest measured difference)
 9. 3.2 from 3 third-party realms to 2
 
-Never cut: 0.5, 1.4, 1.7, 2.3, 2.5, 2.6, 3.1, 3.3, 4.x. These are the submission.
+Never cut: 0.5, 1.4, 1.7, 2.3, 2.5, 2.6, 3.1, 3.3, 4.x, and 4.5 to 4.7 in particular. These are the submission, and 4.5 to 4.7 are the mainnet deployment the rules require.
 
 ## 5. Hard questions, tracked as work
 
@@ -252,3 +258,5 @@ Do all of these in the same commit as your change:
 | 2026-12-06 | While re-running 2.7 after the cap change, found that a realm rejecting input is invisible to `measure`: `Publish` returns `error: ParseFuncs: 32 functions, limit 16` as a normal return value, the transaction succeeds, and the report records `pass` (8,818,399 gas) with `check` exit 0. Added 2.10 for it. The cap itself is unchanged by this, since the numbers that set it came from entries the old 64 function limit accepted. | agent |
 | 2026-12-06 | Finished 2.10 and revisited the cap (D18). `measure` reads the string a call returns, so a realm refusal (`("error: ..." string)` with an `OK!` line) is a `failed` call and `check` exits 1; proved on a local `gnodev` with a short hash (2,821,647 gas, no store) and with 65 functions, and the receipt is a fixture. The 16 function cap was wrong because it was set against the tool's own gas limit, not the chain: `onyx-1` allows 3,000,000,000 gas per block, a measured 64 function entry is 52,696,422 gas, and a real 64 function publish landed at 52,696,232 gas with `-gas-wanted 64000000`. The cap returns to 64, so the CLI accepts what the deployed realm accepts, and only the gas limit grows (A25, A26). Total 46/49 (93%), phase 2 10/10 done, readiness 41/48 (85%). | agent |
 | 2026-12-06 | Proved the 64 function publish through `publish` itself: a 64 call report published on a throwaway `gnodev` exited 0, used 58,153,386 gas at height 7 and the board rendered 64 rows, against 52,696,232 for the same count sent as a raw `gnokey` call. The command costs more because the stored values carry more digits, so `DefaultGasWanted` is 80,000,000 (27% headroom) instead of 64,000,000, with the plan tests updated. Numbers in A26 and the README table, D18 updated. Total and readiness unchanged at 46/49 (93%) and 41/48 (85%). | agent |
+| 2026-12-12 | Wired the `measure` command (1.14), added `mainnet` as a config source (1.15) and implemented `scripts/demo.sh` (3.11). The demo ran end to end: package deploy 9,026,529 gas, realm 11,696,421 gas, `measure` 4,442,330 gas, `check` pass, exit 0. `go build`, `go vet` and `go test ./...` pass. Added the mainnet tasks 4.5 to 4.7 and `docs/mainnet-runbook.md`. Total 44/54, readiness 81%. | agent |
+| 2026-12-12 | Audited the entry against the hackathon rules as a judge would. Mainnet `gnoland-1` is live at `https://rpc.gno.land:443`, the gas price is 1000 gas per 1ugnot, the storage deposit is 100ugnot per byte, and the owner key holds 0 GNOT there (A27). The `onyx-1` board was read back over RPC and has one row. The audit found the missing mainnet deployment is the only disqualifier. | agent |

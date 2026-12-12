@@ -139,7 +139,7 @@ func TestDecodeInvalid(t *testing.T) {
 		{
 			name:      "unknown node source",
 			old:       `source = "gnodev"`,
-			new:       `source = "mainnet"`,
+			new:       `source = "devnet"`,
 			wantField: "node.source",
 			wantKind:  "validation",
 		},
@@ -339,5 +339,39 @@ func TestLoad(t *testing.T) {
 func TestLoadMissingFile(t *testing.T) {
 	if _, err := Load(filepath.Join(t.TempDir(), "absent.toml")); err == nil {
 		t.Fatal("Load returned no error for a missing file")
+	}
+}
+
+// TestLoadMainnetSource proves gnoland-1 can be labelled mainnet. Before
+// 2026-12-12 the loader accepted only gnodev and testnet, so a mainnet publish
+// would have reached the board with the wrong source label.
+func TestLoadMainnetSource(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "realmbudget.toml")
+	const file = `[realm]
+path = "gno.land/r/realmbudget/sample"
+dir = "./realm"
+
+[node]
+source = "mainnet"
+remote = "https://rpc.gno.land:443"
+chain_id = "gnoland-1"
+key = "mykey"
+
+[[call]]
+name = "List"
+func = "List"
+`
+	if err := os.WriteFile(path, []byte(file), 0o644); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if got, want := cfg.Node.Source, "mainnet"; got != want {
+		t.Errorf("Node.Source = %q, want %q", got, want)
+	}
+	if got, want := cfg.Node.ChainID, "gnoland-1"; got != want {
+		t.Errorf("Node.ChainID = %q, want %q", got, want)
 	}
 }
