@@ -1,0 +1,26 @@
+# Mainnet config: measure the live budgetboard's own Publish on gnoland-1 and
+# send that row back to the same realm. Key is a gnokey key name, never a
+# secret. The call arguments are a well-formed placeholder payload; the numbers
+# in it are labels, not the report that gets published.
+
+[realm]
+path = "gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard"
+dir = "gno/r/budgetboard"
+
+[node]
+source = "mainnet"
+remote = "https://rpc.gno.land:443"
+chain_id = "gnoland-1"
+key = "mykey"
+
+[[call]]
+name = "Publish"
+func = "Publish"
+args = ["gno.land/r/demo/counter", "0.1.0", "mainnet", "Increment:1678077:1700000:pass", "0", "0", "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+max_gas = 20000000
+
+[lint]
+fail_on = "never"
+
+[board]
+path = "gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard"

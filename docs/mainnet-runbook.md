@@ -128,8 +128,11 @@ attempt if a transaction fails.
    are newer than the local `gno` v1.8.1 build. Install the latest release
    binaries and retry; the realm code itself has no version-specific features.
 
-4. Measure and publish the board's own `Publish` on mainnet. The config needs
-   `source = "mainnet"`, which the loader accepts since 2026-12-12:
+4. Measure and publish the board's own `Publish` on mainnet. Wait for the
+   realm to answer 200 first. The repo carries `mainnet.toml` for this step.
+   The runbook's first snippet had only `[realm]` and `[node]`; that failed
+   twice: `publish` needs `board.path`, and both commands need a `[[call]]`
+   entry. The file has all five sections:
 
    ```toml
    [realm]
@@ -141,14 +144,37 @@ attempt if a transaction fails.
    remote = "https://rpc.gno.land:443"
    chain_id = "gnoland-1"
    key = "mykey"
+
+   [[call]]
+   name = "Publish"
+   func = "Publish"
+   args = ["gno.land/r/demo/counter", "0.1.0", "mainnet", "Increment:1678077:1700000:pass", "0", "0", "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+   max_gas = 20000000
+
+   [lint]
+   fail_on = "never"
+
+   [board]
+   path = "gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard"
    ```
 
-   Then:
+   `source = "mainnet"` is accepted since 2026-12-12 (A27). Then:
 
    ```sh
-   realmbudget measure --config mainnet.toml --format json --output report.json
-   realmbudget publish --config mainnet.toml --report report.json
+   realmbudget measure --config mainnet.toml --format json --output report.json \
+     --insecure-password-stdin
+   realmbudget publish --config mainnet.toml --report report.json \
+     --insecure-password-stdin
    ```
+
+   `--insecure-password-stdin` lets `gnokey` read the passphrase as a line
+   from stdin, which is how the demo run on 2026-12-05 worked. The passphrase
+   shows on screen as you type it. Keep the flag on both commands.
+
+   Costs: the measure is a simulation, so it spends nothing. The publish uses
+   `publish.DefaultGasFee`, 1,000,000ugnot (1 GNOT), because the CLI has no
+   fee flag, plus the storage deposit of about 0.22 GNOT for the row. The
+   wallet holds enough for this.
 
    A row labelled `mainnet` should appear on the board. That row is the proof
    the tool works against mainnet, and it is the row a judge sees first.

@@ -17,6 +17,7 @@ realmbudget/
 ├── LICENSE                      MIT
 ├── go.mod / go.sum
 ├── gnowork.toml                 Workspace marker so local Gno modules resolve imports
+├── mainnet.toml                 Config for measuring and publishing the mainnet board
 │
 ├── cmd/
 │   └── realmbudget/
