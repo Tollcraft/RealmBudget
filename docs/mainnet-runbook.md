@@ -44,7 +44,12 @@ slower than the deadline.
 
 `gnoland-1` runs `code_submission_policy = "inert"`. `addpkg` returns success
 but parks the bytes until an approver sends `MsgEnablePackage`. The gpao oracle
-(`g1yaaa6r...`) normally approves within a few blocks, but it can refuse.
+(`g1yaaa6r...`) approves after about 920 blocks, about 92 minutes: on 2026-12-17
+five packages enabled in one window waited 921 to 1814 blocks from submit to
+enable (A29). So a 404 right after the deploy is normal, not a failure. Check
+`vm/qpkgmeta_json` for the path; `inert` with `waiting for a package approver to
+enable it` means parked and fine. A refusal or a long wait is the case to raise
+on Discord.
 
 So a success receipt is not a live realm. `scripts/deploy.sh` retries the render
 query for 45 seconds, and `scripts/mainnet-preflight.sh --deploy` polls the realm
