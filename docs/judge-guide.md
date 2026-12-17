@@ -15,17 +15,25 @@ installing anything, then five minutes with the toolchain.
 | Landing page | https://tollcraft.github.io/RealmBudget/ |
 
 Mainnet is live since 2026-12-17. The package landed at height 2337998 and the
-realm at 2338002. The realm holds one proof row: the board's own `Publish`,
-measured and published from the deployer key `mykey` at height 2341770, hash
-`sha256:e8f2d286...`. The two required mainnet lines sit at the top of the
-DoraHacks Details field.
+realm at 2338002. The board now holds six rows from the 2026-12-17 showcase
+run, all published from the deployer key `mykey`: the board's own `Publish`
+(height 2343959, `sha256:aa135a6e...`), `gov/dao` `Render` (2343962,
+`sha256:262ae6f0...`), Six Bells `Render` (2343963, `sha256:a5d5f24c...`),
+`demo/profile` `SetStringField` (2343966, `sha256:b153637d...`), TavernLedger
+`Register` (2343969, `sha256:76a9a218...`) and RealmProof `RegisterEvidence`
+(2343975, `sha256:a2c1e8f0...`). The two required mainnet lines sit at the top
+of the DoraHacks Details field.
 
 ## Two minutes, no install
 
-1. Open the mainnet board. It lists one row: the board's own `Publish`,
-   measured on `gnoland-1` at height 2341770, with `sha256:e8f2d286...`. The
-   full report stays off chain. The testnet board still lists its own row,
-   `sha256:0943cbd3...` from height 1643233.
+1. Open the mainnet board. It lists six rows: the board's own `Publish`
+   (height 2343959, `sha256:aa135a6e...`), `gov/dao` `Render` (2343962,
+   `sha256:262ae6f0...`), Six Bells `Render` (2343963, `sha256:a5d5f24c...`),
+   `demo/profile` `SetStringField` (2343966, `sha256:b153637d...`),
+   TavernLedger `Register` (2343969, `sha256:76a9a218...`) and RealmProof
+   `RegisterEvidence` (2343975, `sha256:a2c1e8f0...`). The full report stays
+   off chain. The testnet board still lists its own row, `sha256:0943cbd3...`
+   from height 1643233.
 2. Open the package. It holds `ParseFuncs`, `Validate` and `Escape`, the wire
    format the CLI writes and the realm checks.
 3. Open the demo. It shows the loop: lint catches a costly `Render`, the fix is
@@ -67,6 +75,12 @@ whether each deploy path is absent, parked or live.
 | Board `Publish`, transaction | 4,363,399 gas, height 1643233 | `onyx-1`, 2026-12-05 |
 | Board `Publish`, simulated | 4,442,991 gas | `gnoland-1`, 2026-12-17 |
 | Board `Publish`, transaction | 4,367,484 gas, 2,227 bytes, 322,700ugnot, height 2341770 | `gnoland-1`, 2026-12-17 |
+| Showcase `Publish`, transaction | 4,373,167 gas, height 2343959, `sha256:aa135a6e...` | `gnoland-1`, 2026-12-17 |
+| Showcase `gov/dao` `Render`, transaction | 4,363,794 gas, height 2343962, `sha256:262ae6f0...` | `gnoland-1`, 2026-12-17 |
+| Showcase Six Bells `Render`, transaction | 4,380,117 gas, height 2343963, `sha256:a5d5f24c...` | `gnoland-1`, 2026-12-17 |
+| Showcase `demo/profile` `SetStringField`, transaction | 4,525,723 gas, height 2343966, `sha256:b153637d...` | `gnoland-1`, 2026-12-17 |
+| Showcase TavernLedger `Register`, transaction | 4,395,169 gas, height 2343969, `sha256:76a9a218...` | `gnoland-1`, 2026-12-17 |
+| Showcase RealmProof `RegisterEvidence`, transaction | 4,578,696 gas, height 2343975, `sha256:a2c1e8f0...` | `gnoland-1`, 2026-12-17 |
 | Board `Publish`, 64 functions | 52,696,422 gas, 1.8% of a block | local `gnodev`, 2026-12-06 |
 | Lint RB001, fix | saves 661,086 gas | `docs/lint-rules.md` |
 | Lint RB004, fix | saves 1,908,891 gas | `docs/lint-rules.md` |

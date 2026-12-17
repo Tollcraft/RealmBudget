@@ -201,8 +201,15 @@ attempt if a transaction fails.
    `SetStringField`), and two third-party realms (TavernLedger and RealmProof)
    measured from source on a throwaway `gnodev`. The configs are `mainnet.toml`
    and `examples/mainnet/*.toml`. Each publish costs about 0.32 GNOT (storage
-   deposit plus fee), so all six cost about 1.9 GNOT. A failed measurement is
+   deposit plus fee), so all six cost about 1.9 GNOT.    A failed measurement is
    skipped and does not stop the other rows.
+
+   The 2026-12-17 run published all six rows: `Publish` at height 2343959
+   (`sha256:aa135a6e...`), `gov/dao` `Render` at 2343962
+   (`sha256:262ae6f0...`), Six Bells `Render` at 2343963 (`sha256:a5d5f24c...`),
+   `demo/profile` `SetStringField` at 2343966 (`sha256:b153637d...`),
+   TavernLedger `Register` at 2343969 (`sha256:76a9a218...`) and RealmProof
+   `RegisterEvidence` at 2343975 (`sha256:a2c1e8f0...`).
 
    Only a crossing function can be called by a transaction, so `measure` can
    read only functions that declare `cur realm`. `gnoland/blog`,

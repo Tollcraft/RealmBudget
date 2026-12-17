@@ -10,7 +10,7 @@ Three lint rules ship, and each one ships only because its fix was measured to s
 
 `realmbudget publish` sends the per-function numbers and the SHA-256 of the full report to the budgetboard realm. One entry per realm and publisher, no history, no admin. The full report stays in the repository; the hash ties the on-chain numbers to it without paying chain storage for the whole file.
 
-The package and realm are live on mainnet (deployed 2026-12-17) and on the Onyx testnet, in the deployer's namespace. The mainnet board holds one proof row: the board's own `Publish`, measured and published at height 2341770 with hash `sha256:e8f2d286...`.
+The package and realm are live on mainnet (deployed 2026-12-17) and on the Onyx testnet, in the deployer's namespace. The mainnet board holds six rows from the 2026-12-17 showcase run, all published by the deployer: `Publish` at height 2343959 (`sha256:aa135a6e...`), `gov/dao` `Render` at 2343962 (`sha256:262ae6f0...`), Six Bells `Render` at 2343963 (`sha256:a5d5f24c...`), `demo/profile` `SetStringField` at 2343966 (`sha256:b153637d...`), TavernLedger `Register` at 2343969 (`sha256:76a9a218...`) and RealmProof `RegisterEvidence` at 2343975 (`sha256:a2c1e8f0...`).
 
 Every Gno fact in the repository was checked by running it and is recorded in docs/assumptions.md. The decision log is in ARCHITECTURE.md. The roadmap records the evidence for each task, including the measurements of three other builders' realms: TavernLedger 2,815,835 gas, TavernQuests 3,046,517 and RealmProof 2,093,605, reproducible with `./scripts/third-party-bench.sh`.
 

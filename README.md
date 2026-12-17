@@ -21,12 +21,23 @@ The board stores one row per realm and publisher: per-function gas, the status, 
 
 | What | Where | Proof |
 |------|-------|-------|
-| Mainnet realm `gnoland-1` | https://gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard | live since 2026-12-17; own `Publish` row at height 2341770, hash `sha256:e8f2d286...` |
+| Mainnet realm `gnoland-1` | https://gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard | live since 2026-12-17; six rows published 2026-12-17, heights 2343959 to 2343975 |
 | Mainnet package `gnoland-1` | https://gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport | live since 2026-12-17 |
 | Testnet board `onyx-1` | https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard | live since 2026-12-05, first row published at height 1643233 |
 | Testnet package `onyx-1` | https://onyx.testnets.gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport | live since 2026-12-05 |
 
-Mainnet runtime detail: `gnoland-1` parks new code until an approvals oracle enables it, about 920 blocks after submit (about 90 minutes). That was measured on five packages in the same window and recorded in `docs/assumptions.md` (A29). The deploy landed at heights 2337998 and 2338002, and both pages answer 200 since 2026-12-17. The mainnet board holds one proof row: the board's own `Publish`, measured and published from the deployer key `mykey` at height 2341770. To make the board fuller, `scripts/mainnet-showcase.sh` measures and publishes six entries with one passphrase prompt: the board itself with `Publish`, three live mainnet realms with crossing calls (`gov/dao` `Render`, Six Bells `Render`, `demo/profile` `SetStringField`) measured on `gnoland-1`, and two third-party realms (TavernLedger and RealmProof) measured from source on a throwaway `gnodev`. Each publish costs about 0.32 GNOT, about 1.9 GNOT for all six.
+Mainnet runtime detail: `gnoland-1` parks new code until an approvals oracle enables it, about 920 blocks after submit (about 90 minutes). That was measured on five packages in the same window and recorded in `docs/assumptions.md` (A29). The deploy landed at heights 2337998 and 2338002, and both pages answer 200 since 2026-12-17. The mainnet board now holds six rows from the 2026-12-17 showcase run, all published from the deployer key `mykey`: the board's own `Publish` (height 2343959, hash `sha256:aa135a6e...`), `gov/dao` `Render` (2343962, `sha256:262ae6f0...`), Six Bells `Render` (2343963, `sha256:a5d5f24c...`), `demo/profile` `SetStringField` (2343966, `sha256:b153637d...`), TavernLedger `Register` (2343969, `sha256:76a9a218...`) and RealmProof `RegisterEvidence` (2343975, `sha256:a2c1e8f0...`). The first proof row at height 2341770 (`sha256:e8f2d286...`) was replaced by the new `Publish` row.
+
+`scripts/mainnet-showcase.sh` measures and publishes all six with one passphrase prompt: the board itself with `Publish`, three live mainnet realms with crossing calls (`gov/dao` `Render`, Six Bells `Render`, `demo/profile` `SetStringField`) measured on `gnoland-1`, and two third-party realms (TavernLedger and RealmProof) measured from source on a throwaway `gnodev`. Each publish costs about 0.32 GNOT, about 1.9 GNOT for all six.
+
+| Realm | Function | Simulated gas / budget | Transaction gas | Height | Hash |
+|-------|----------|------------------------|-----------------|--------|------|
+| `.../budgetboard` | `Publish` | 4,469,989 / 20,000,000 | 4,373,167 | 2343959 | `sha256:aa135a6e...` |
+| `gno.land/r/gov/dao` | `Render` | 28,822,818 / 35,000,000 | 4,363,794 | 2343962 | `sha256:262ae6f0...` |
+| `.../sixbells` | `Render` | 2,673,710 / 20,000,000 | 4,380,117 | 2343963 | `sha256:a5d5f24c...` |
+| `gno.land/r/demo/profile` | `SetStringField` | 7,267,550 / 10,000,000 | 4,525,723 | 2343966 | `sha256:b153637d...` |
+| `gno.land/r/tavernledger` | `Register` | 2,815,835 / 3,000,000 | 4,395,169 | 2343969 | `sha256:76a9a218...` |
+| `gno.land/r/dev/verification` | `RegisterEvidence` | 2,093,605 / 2,300,000 | 4,578,696 | 2343975 | `sha256:a2c1e8f0...` |
 
 ## Why this entry fits the judging criteria
 
