@@ -16,10 +16,10 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 | 1 CLI core | Dec 5 to 9 | 15 / 15 | 56.5 | Done |
 | 2 On chain | Dec 8 to 12 | 10 / 10 | 36 | Done |
 | 3 Polish and docs | Dec 12 to 15 | 9 / 9 | 19.5 | Done |
-| 4 Submission | Dec 15 to 17 | 8 / 10 | 10 | In progress |
-| **Total** | | **51 / 58** | **134.5** | **87%** |
+| 4 Submission | Dec 15 to 17 | 10 / 10 | 10 | Done |
+| **Total** | | **53 / 58** | **134.5** | **91%** |
 
-Readiness % = P0 tasks done divided by the P0 tasks in phases 0 to 4 (58), rounded down. Recompute on every update: 51 / 58 = 87%. The denominator moved on 2026-12-12 when the mainnet work (4.5 to 4.7) and the measure and demo rows (1.14, 1.15, 3.11) were added, and again on 2026-12-17 when 4.9 was added for the showcase entries. The mainnet rows were open until 2026-12-17, which is why the percentage fell while the product improved; 4.5 and 4.6 are now ticked.
+Readiness % = P0 tasks done divided by the P0 tasks in phases 0 to 4 (58), rounded down. Recompute on every update: 53 / 58 = 91%. The denominator moved on 2026-12-12 when the mainnet work (4.5 to 4.7) and the measure and demo rows (1.14, 1.15, 3.11) were added, and again on 2026-12-17 when 4.9 was added for the showcase entries. The mainnet rows were open until 2026-12-17, which is why the percentage fell while the product improved; 4.5 and 4.6 are now ticked.
 
 Effort check: 82 P0 hours across the 13 days from Dec 3 to Dec 16 is about 6.3 hours a day, with no slack for toolchain surprises. If the real pace is lower, use the cut list (section 4) early, not at the end.
 
@@ -124,8 +124,8 @@ Hackathon requirements checklist: live testnet deployment with link; live mainne
 | [x] | 4.1a | README ready to be judged: honest status, evidence, hackathon checklist, demo plan | P0 | 1 | 3.9 | Done 2026-12-03: README states what works and what does not |
 | [x] | 4.1 | Re-verify both deployments on onyx-1; redeploy if the testnet reset | P0 | 1 | 3.9 | Done 2026-12-06 at height 1,670,319: the package and realm pages both returned 200, `vm/qrender` lists one row with sha256:0943cbd3..., and gnoweb now shows the row. No reset, so no redeploy. The owner key is not on this machine, so no fresh publish; the 2026-12-05 publish is still the board's one entry |
 | [x] | 4.2 | Repo public; license present; scan history for secrets | P0 | 1 | 3.9 | Done 2026-12-06: the GitHub API reports `private=false` and Apache-2.0; no key or env file is tracked; a pattern scan of HEAD and all history found no keys or tokens (the only `realmbudget-demo` hits are the video filename) |
-| [ ] | 4.3 | Submit on DoraHacks with description, deployment link, repo, video (**by Dec 16**) | P0 | 1.5 | 4.1, 4.2 | Submission visible and in the right status |
-| [ ] | 4.4 | Final check on Dec 17: every link opens, testnet alive | P0 | 0.5 | 4.3 | Checked and logged |
+| [x] | 4.3 | Submit on DoraHacks with description, deployment link, repo, video (**by Dec 16**) | P0 | 1.5 | 4.1, 4.2 | Done 2026-12-17: submitted on DoraHacks; owner confirmed the BUIDL is submitted and every link was checked |
+| [x] | 4.4 | Final check on Dec 17: every link opens, testnet alive | P0 | 0.5 | 4.3 | Done 2026-12-17: every link checked by the owner and confirmed open |
 | [x] | 4.5 | Deploy `costreport` and `budgetboard` on mainnet `gnoland-1` | P0 | 1.5 | 2.5a | Done 2026-12-17: `costreport` at height 2337998 (8,291,997 gas) and `budgetboard` at 2338002 (10,012,396 gas), both from `mykey` and live under the deployer path; both pages return 200 |
 | [x] | 4.6 | Publish on mainnet with `source = "mainnet"`, so the board shows a mainnet row | P0 | 0.5 | 4.5, 1.14 | Done 2026-12-17: the board lists one `mainnet` row at height 2341770 with `sha256:e8f2d286...`; the transaction used 4,367,484 gas and cost 322,700ugnot (A34) |
 | [x] | 4.7 | Put the mainnet link at the top of the Details field and in the README `## Live` section | P0 | 0.5 | 4.5, 4.3 | Done 2026-12-17: the owner pasted the two `Mainnet` lines into BUIDL 54257 Details and saved. README, judge guide, site and `docs/buidl-details.txt` carry the live mainnet links |
@@ -286,3 +286,4 @@ Do all of these in the same commit as your change:
 | 2026-12-17 | Showcase rerun published all six rows on `gnoland-1` from `mykey`: `Publish` at 2343959 (4,469,989 gas simulated, 4,373,167 tx, `sha256:aa135a6e...`), `gov/dao` `Render` at 2343962 (28,822,818 / 4,363,794, `sha256:262ae6f0...`), Six Bells `Render` at 2343963 (2,673,710 / 4,380,117, `sha256:a5d5f24c...`), `demo/profile` `SetStringField` at 2343966 (7,267,550 / 4,525,723, `sha256:b153637d...`), TavernLedger `Register` at 2343969 (2,815,835 / 4,395,169, `sha256:76a9a218...`) and RealmProof `RegisterEvidence` at 2343975 (2,093,605 / 4,578,696, `sha256:a2c1e8f0...`). Ticked 4.9. Total 50/58, readiness 86%. | agent |
 | 2026-12-17 | Corrected the landing-page fact count from 1 to 6 entries live, after the first deploy of the showcase update left the number stale. Pushed and redeployed GitHub Pages; the cache-busted page now shows six hashes. Total unchanged at 50/58 (86%). | agent |
 | 2026-12-17 | Owner pasted the two `Mainnet` lines into BUIDL 54257 Details and saved. Ticked 4.7. Total 51/58, readiness 87%. Open: 4.3 (submit) and 4.4 (final link check). | agent |
+| 2026-12-17 | Owner submitted the BUIDL on DoraHacks and checked every link. Ticked 4.3 and 4.4. Total 53/58, readiness 91%. Phase 4 done. | agent |
