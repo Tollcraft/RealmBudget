@@ -1,12 +1,16 @@
-# Measure the live gno.land blog realm on mainnet.
+# Measure the live Six Bells realm on mainnet.
 #
 # The source is not in this repo, so lint has no files to read:
 # realm.dir points at an empty folder and fail_on is never. The report is a
-# mainnet measurement of the blog's Render page, published by
+# mainnet measurement of the home page's Render, published by
 # scripts/mainnet-showcase.sh.
+#
+# `gno.land/r/g10yerexcq87glsm8tknp2pcyam9lq3tv9n5nvz0/sixbells` declares
+# Render(cur realm, path string), so it is a crossing function and a
+# transaction can call it. Render("") reads the latest rooms and never writes.
 
 [realm]
-path = "gno.land/r/gnoland/blog"
+path = "gno.land/r/g10yerexcq87glsm8tknp2pcyam9lq3tv9n5nvz0/sixbells"
 dir = "examples/mainnet/no-source"
 
 [node]

@@ -1,0 +1,33 @@
+# Measure the live demo profile realm on mainnet.
+#
+# The source is not in this repo, so lint has no files to read:
+# realm.dir points at an empty folder and fail_on is never. The report is a
+# mainnet measurement of SetStringField, published by
+# scripts/mainnet-showcase.sh.
+#
+# `gno.land/r/demo/profile` declares SetStringField(cur realm, field, value
+# string) bool, so it is a crossing function. The call sets the deployer's
+# DisplayName to RealmBudget. `-simulate only` does not store the change; it
+# only reports what the call would cost.
+
+[realm]
+path = "gno.land/r/demo/profile"
+dir = "examples/mainnet/no-source"
+
+[node]
+source = "mainnet"
+remote = "https://rpc.gno.land:443"
+chain_id = "gnoland-1"
+key = "mykey"
+
+[[call]]
+name = "SetStringField"
+func = "SetStringField"
+args = ["DisplayName", "RealmBudget"]
+max_gas = 10000000
+
+[lint]
+fail_on = "never"
+
+[board]
+path = "gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard"

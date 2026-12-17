@@ -4,6 +4,11 @@
 # realm.dir points at an empty folder and fail_on is never. The report is a
 # mainnet measurement of the proposals page's Render, published by
 # scripts/mainnet-showcase.sh.
+#
+# `gno.land/r/gov/dao` declares Render(cur realm, p string), so it is a
+# crossing function and a transaction can call it. The first call on
+# 2026-12-17 used 28,822,818 gas for Render(""); the budget below leaves about
+# 21 percent headroom.
 
 [realm]
 path = "gno.land/r/gov/dao"
@@ -19,7 +24,7 @@ key = "mykey"
 name = "Render"
 func = "Render"
 args = [""]
-max_gas = 20000000
+max_gas = 35000000
 
 [lint]
 fail_on = "never"

@@ -384,8 +384,8 @@ func TestMainnetShowcaseConfigsLoad(t *testing.T) {
 	if err != nil {
 		t.Fatalf("glob: %v", err)
 	}
-	if len(more) != 6 {
-		t.Fatalf("found %d mainnet example configs, want 6", len(more))
+	if len(more) != 5 {
+		t.Fatalf("found %d mainnet example configs, want 5", len(more))
 	}
 	paths = append(paths, more...)
 	for _, path := range paths {

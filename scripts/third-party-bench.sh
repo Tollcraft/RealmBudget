@@ -108,6 +108,13 @@ if [ "$ready" != 1 ]; then
 	exit 1
 fi
 
+# The example config points at the default clone path under
+# /tmp/realmbudget-third-party. When the clone lives elsewhere, for example in
+# a showcase temp dir, write a copy with realm.dir set to the real source.
+config_copy=$tmp/$name.toml
+sed "s|^dir = .*|dir = \"$srcdir\"|" "$config" >"$config_copy"
+config=$config_copy
+
 report=$work/$name-report.json
 echo
 echo "measuring $name"

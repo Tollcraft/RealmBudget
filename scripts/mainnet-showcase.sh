@@ -1,19 +1,26 @@
 #!/usr/bin/env bash
 # Measure and publish showcase entries to the mainnet budgetboard.
 #
-# One passphrase prompt (for the gnokey key `mykey`), then seven rows:
+# One passphrase prompt (for the gnokey key `mykey`), then six rows:
 #
-#   1. the board's own realm, with Publish and three Render paths (4 functions)
-#   2. gnoland/blog      Render, measured on mainnet
-#   3. gnops/valopers    Render, measured on mainnet
-#   4. gov/dao           Render, measured on mainnet
-#   5. sys/params        Render, measured on mainnet
-#   6. tavernledger      Register, measured from source on a throwaway gnodev
-#   7. dev/verification  RegisterEvidence, measured from source on gnodev
+#   1. the board's own realm, Publish, measured on mainnet
+#   2. gov/dao        Render, measured on mainnet (crossing function)
+#   3. sixbells       Render, measured on mainnet (crossing function)
+#   4. demo/profile   SetStringField, measured on mainnet (crossing function)
+#   5. tavernledger   Register, measured from source on a throwaway gnodev
+#   6. dev/verification  RegisterEvidence, measured from source on gnodev
+#
+# Each config in this script has one call, so each measure and publish runs one
+# gnokey process and needs one passphrase line.
+#
+# Only crossing functions (those with a first `cur realm` argument) can be
+# called by a transaction. `gnoland/blog`, `gnops/valopers` and `sys/params`
+# expose `Render(path string)` without `cur realm`, so the node refuses that
+# call. The mainnet realms here declare crossing functions.
 #
 # Each publish is one transaction of about 0.32 GNOT (0.22 storage deposit plus
 # the 0.10 fee). A row replaces the same realm and publisher row, so a second
-# run refreshes the same seven rows. A failed measurement is reported and
+# run refreshes the same six rows. A failed measurement is reported and
 # skipped; the other entries still go through.
 #
 # Report files stay in a temporary directory. Run it from anywhere:
@@ -45,15 +52,11 @@ IFS= read -rs pass || {
 }
 printf '\n' >&2
 
-# gnokey reads one passphrase line per call. Feed enough lines for every call
-# in a config. The passphrase stays in a shell variable and a pipe; it is
-# never written to disk.
+# gnokey reads stdin through a buffered reader, so one line per gnokey process
+# is enough and a pipe with extra lines is not safe. The passphrase stays in a
+# shell variable and a pipe; it is never written to disk.
 feed() {
-	i=0
-	while [ "$i" -lt 64 ]; do
-		printf '%s\n' "$pass"
-		i=$((i + 1))
-	done
+	printf '%s\n' "$pass"
 }
 
 published=0
@@ -104,10 +107,9 @@ publish_report() {
 }
 
 measure_publish budgetboard mainnet.toml mainnet.toml
-measure_publish blog examples/mainnet/blog.toml examples/mainnet/blog.toml
-measure_publish valopers examples/mainnet/valopers.toml examples/mainnet/valopers.toml
 measure_publish gov-dao examples/mainnet/gov-dao.toml examples/mainnet/gov-dao.toml
-measure_publish sys-params examples/mainnet/sys-params.toml examples/mainnet/sys-params.toml
+measure_publish sixbells examples/mainnet/sixbells.toml examples/mainnet/sixbells.toml
+measure_publish demo-profile examples/mainnet/demo-profile.toml examples/mainnet/demo-profile.toml
 
 third=$work/third-party
 for name in tavernledger realmproof; do

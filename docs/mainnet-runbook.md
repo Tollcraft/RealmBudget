@@ -195,14 +195,21 @@ attempt if a transaction fails.
    ./scripts/mainnet-showcase.sh
    ```
 
-   It asks for the `mykey` passphrase once, then measures and publishes seven
-   rows: the board's own realm with `Publish` plus three `Render` paths, four
-   live mainnet realms (`gnoland/blog`, `gnops/valopers`, `gov/dao`,
-   `sys/params`) with their `Render`, and two third-party realms
-   (TavernLedger and RealmProof) measured from source on a throwaway `gnodev`.
-   The configs are `mainnet.toml` and `examples/mainnet/*.toml`. Each publish
-   costs about 0.32 GNOT (storage deposit plus fee), so all seven cost about
-   2.2 GNOT. A failed measurement is skipped and does not stop the other rows.
+   It asks for the `mykey` passphrase once, then measures and publishes six
+   rows: the board's own realm with `Publish`, three live mainnet realms with
+   crossing calls (`gov/dao` `Render`, Six Bells `Render`, `demo/profile`
+   `SetStringField`), and two third-party realms (TavernLedger and RealmProof)
+   measured from source on a throwaway `gnodev`. The configs are `mainnet.toml`
+   and `examples/mainnet/*.toml`. Each publish costs about 0.32 GNOT (storage
+   deposit plus fee), so all six cost about 1.9 GNOT. A failed measurement is
+   skipped and does not stop the other rows.
+
+   Only a crossing function can be called by a transaction, so `measure` can
+   read only functions that declare `cur realm`. `gnoland/blog`,
+   `gnops/valopers` and `sys/params` expose `Render(path string)` without
+   `cur realm`; the node refuses that call, and the showcase leaves those
+   realms out. `gov/dao` and Six Bells declare `Render(cur realm, ...)` and
+   can be measured.
 
 5. Add these two lines at the top of the Details field, in this exact form
    (organizer update, 2026-12-11):

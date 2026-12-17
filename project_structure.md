@@ -56,7 +56,7 @@ realmbudget/
 │
 ├── scripts/
 │   ├── deploy.sh                From empty chain to deployed package and realm
-│   ├── mainnet-showcase.sh      Measures and publishes the seven showcase rows
+│   ├── mainnet-showcase.sh      Measures and publishes the six showcase rows
 │   ├── demo.sh                  End-to-end run used for the demo video
 │   ├── measure-cap.sh           Measures Publish at 1 to 64 functions (2.7)
 │   └── check-env.sh             Prints toolchain versions, fails if missing
