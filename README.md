@@ -112,6 +112,7 @@ The passphrase never touches disk: the script prompts once per deploy, pipes the
 - `--simulate only` returns no storage fee for some calls, and gas moves with the signing key, so comparisons stay same-key.
 - The scaling probe (O(n) against O(log n)) is a P2 stub and does not affect any number above.
 - Not yet done: a second publish from a different machine, and a set of third-party teams using the board.
+- The mainnet deployment (2026-12-17) and the testnet deployment (2026-12-05) were built before the 2026-12-17 label cap in `costreport.Validate`. Public Gno packages are immutable, so the repo, the tests and the package source carry the cap, while the deployed bytes still accept any `Source` and `ToolVersion`. A redeploy at a new path would carry the cap.
 
 ## Repository map
 

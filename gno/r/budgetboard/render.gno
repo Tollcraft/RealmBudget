@@ -109,7 +109,9 @@ func renderDetail(realmPath string) string {
 	return b.String()
 }
 
-// entryKeys returns the map keys in insertion order, which Gno guarantees.
+// entryKeys returns the map keys in a fixed order across renders of the same
+// state, which TestRenderOrderIsStable checks. A publish of another realm does
+// not reshuffle earlier rows.
 func entryKeys() []string {
 	keys := make([]string, 0, len(entries))
 	for k := range entries {

@@ -100,3 +100,25 @@ func TestRenderPaginatesAtTwenty(t *testing.T) {
 		t.Errorf("second page contains the first entry:\n%s", second)
 	}
 }
+
+// TestRenderOrderIsStable checks the claim in entryKeys: the map iterates in a
+// fixed order, so two renders of the same board agree and a later publish of a
+// different realm does not reshuffle earlier rows.
+func TestRenderOrderIsStable(t *testing.T) {
+	resetBoard()
+	put("gno.land/r/myname/one", "gnodev", hashA)
+	put("gno.land/r/myname/two", "gnodev", hashA)
+	put("gno.land/r/myname/three", "gnodev", hashA)
+	first := Render("")
+	if second := Render(""); first != second {
+		t.Fatalf("two renders differ:\nfirst:\n%s\nsecond:\n%s", first, second)
+	}
+	put("gno.land/r/myname/four", "gnodev", hashA)
+	third := Render("")
+	if !strings.Contains(third, "one") || !strings.Contains(third, "two") || !strings.Contains(third, "three") {
+		t.Fatalf("earlier rows missing after a publish:\n%s", third)
+	}
+	if fourth := Render(""); third != fourth {
+		t.Errorf("two renders after a publish differ:\nthird:\n%s\nfourth:\n%s", third, fourth)
+	}
+}

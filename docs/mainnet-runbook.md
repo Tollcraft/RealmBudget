@@ -207,6 +207,10 @@ attempt if a transaction fails.
 - **A failed transaction still costs its fee.** Gas is not refunded.
 - **The deposit is per package, not per transaction.** Redeploying under a new
   path pays the deposit again. Deploy once, then publish.
+- **The deployed bytes predate the 2026-12-17 label cap.** The mainnet and
+  testnet deployments were built before `costreport.Validate` capped `Source`
+  and `ToolVersion`. Public packages are immutable, so those paths keep the old
+  validation. The repo and its tests carry the cap for any new deploy.
 - **A second publish from the same key overwrites the row.** That is intended;
   the board keeps the latest entry per realm and publisher.
 
