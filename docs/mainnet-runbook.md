@@ -189,6 +189,21 @@ attempt if a transaction fails.
    storage 2,227 bytes, storage fee 222,700ugnot, gas fee 100,000ugnot, total
    322,700ugnot. The board page shows the row with source `mainnet` (A34).
 
+   For more than the proof row, run the showcase script from the repo root:
+
+   ```sh
+   ./scripts/mainnet-showcase.sh
+   ```
+
+   It asks for the `mykey` passphrase once, then measures and publishes seven
+   rows: the board's own realm with `Publish` plus three `Render` paths, four
+   live mainnet realms (`gnoland/blog`, `gnops/valopers`, `gov/dao`,
+   `sys/params`) with their `Render`, and two third-party realms
+   (TavernLedger and RealmProof) measured from source on a throwaway `gnodev`.
+   The configs are `mainnet.toml` and `examples/mainnet/*.toml`. Each publish
+   costs about 0.32 GNOT (storage deposit plus fee), so all seven cost about
+   2.2 GNOT. A failed measurement is skipped and does not stop the other rows.
+
 5. Add these two lines at the top of the Details field, in this exact form
    (organizer update, 2026-12-11):
 

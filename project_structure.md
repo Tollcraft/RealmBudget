@@ -44,7 +44,9 @@ realmbudget/
 │   ├── sample-realm-bad/        Realm with deliberate cost problems
 │   ├── sample-realm-good/       Same realm, fixed
 │   ├── realmbudget.toml         Working config for the sample
-│   └── ci.yml                   Sample GitHub Actions workflow
+│   ├── ci.yml                   Sample GitHub Actions workflow
+│   ├── third-party/             Configs for TavernLedger, TavernQuests, RealmProof
+│   └── mainnet/                 Configs for the live mainnet showcase rows
 │
 ├── testdata/
 │   ├── lint/                    pass/ and fail/ fixtures per rule, plus golden output
@@ -54,6 +56,7 @@ realmbudget/
 │
 ├── scripts/
 │   ├── deploy.sh                From empty chain to deployed package and realm
+│   ├── mainnet-showcase.sh      Measures and publishes the seven showcase rows
 │   ├── demo.sh                  End-to-end run used for the demo video
 │   ├── measure-cap.sh           Measures Publish at 1 to 64 functions (2.7)
 │   └── check-env.sh             Prints toolchain versions, fails if missing

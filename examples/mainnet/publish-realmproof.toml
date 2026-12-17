@@ -1,0 +1,26 @@
+# Publish the RealmProof report from scripts/third-party-bench.sh to the
+# mainnet board. `publish` reads the realm, calls, source and hash from the
+# report; this file only supplies the board path and the mainnet signer.
+# The [[call]] entry satisfies config validation and is never run.
+
+[realm]
+path = "gno.land/r/dev/verification"
+dir = "examples/mainnet/no-source"
+
+[node]
+source = "mainnet"
+remote = "https://rpc.gno.land:443"
+chain_id = "gnoland-1"
+key = "mykey"
+
+[[call]]
+name = "RegisterEvidence"
+func = "RegisterEvidence"
+args = ["3f2a9c1d4be58cd2f30a7b6105e8c94d3a72b1f6c05e9d4a8b31c7f60d29e5ab"]
+max_gas = 2300000
+
+[lint]
+fail_on = "never"
+
+[board]
+path = "gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard"

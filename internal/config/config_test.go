@@ -378,6 +378,23 @@ func = "List"
 
 // TestThirdPartyConfigsLoad keeps the three example configs valid, so a copy and
 // paste on deploy day cannot fail on a typo in the file.
+func TestMainnetShowcaseConfigsLoad(t *testing.T) {
+	paths := []string{"../../mainnet.toml"}
+	more, err := filepath.Glob("../../examples/mainnet/*.toml")
+	if err != nil {
+		t.Fatalf("glob: %v", err)
+	}
+	if len(more) != 6 {
+		t.Fatalf("found %d mainnet example configs, want 6", len(more))
+	}
+	paths = append(paths, more...)
+	for _, path := range paths {
+		if _, err := Load(path); err != nil {
+			t.Errorf("%s: %v", path, err)
+		}
+	}
+}
+
 func TestThirdPartyConfigsLoad(t *testing.T) {
 	paths, err := filepath.Glob("../../examples/third-party/*.toml")
 	if err != nil {

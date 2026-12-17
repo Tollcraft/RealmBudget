@@ -1,7 +1,11 @@
-# Mainnet config: measure the live budgetboard's own Publish on gnoland-1 and
-# send that row back to the same realm. Key is a gnokey key name, never a
-# secret. The call arguments are a well-formed placeholder payload; the numbers
-# in it are labels, not the report that gets published.
+# Mainnet config for the budgetboard's own entry.
+#
+# `scripts/mainnet-showcase.sh` measures this file and publishes the report to
+# the mainnet board, replacing the board's current row with a richer one.
+#
+# The Publish call simulates the board's cost with a well-formed placeholder
+# payload; its numbers are labels, not the report that gets published. The
+# three Render calls measure the board page, the about page and a detail page.
 
 [realm]
 path = "gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard"
@@ -17,6 +21,24 @@ key = "mykey"
 name = "Publish"
 func = "Publish"
 args = ["gno.land/r/demo/counter", "0.1.0", "mainnet", "Increment:1678077:1700000:pass", "0", "0", "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+max_gas = 20000000
+
+[[call]]
+name = "RenderBoard"
+func = "Render"
+args = [""]
+max_gas = 20000000
+
+[[call]]
+name = "RenderAbout"
+func = "Render"
+args = ["about"]
+max_gas = 20000000
+
+[[call]]
+name = "RenderDetail"
+func = "Render"
+args = ["realm/gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard"]
 max_gas = 20000000
 
 [lint]

@@ -26,7 +26,7 @@ The board stores one row per realm and publisher: per-function gas, the status, 
 | Testnet board `onyx-1` | https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard | live since 2026-12-05, first row published at height 1643233 |
 | Testnet package `onyx-1` | https://onyx.testnets.gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport | live since 2026-12-05 |
 
-Mainnet runtime detail: `gnoland-1` parks new code until an approvals oracle enables it, about 920 blocks after submit (about 90 minutes). That was measured on five packages in the same window and recorded in `docs/assumptions.md` (A29). The deploy landed at heights 2337998 and 2338002, and both pages answer 200 since 2026-12-17. The mainnet board holds one proof row: the board's own `Publish`, measured and published from the deployer key `mykey` at height 2341770.
+Mainnet runtime detail: `gnoland-1` parks new code until an approvals oracle enables it, about 920 blocks after submit (about 90 minutes). That was measured on five packages in the same window and recorded in `docs/assumptions.md` (A29). The deploy landed at heights 2337998 and 2338002, and both pages answer 200 since 2026-12-17. The mainnet board holds one proof row: the board's own `Publish`, measured and published from the deployer key `mykey` at height 2341770. To make the board fuller, `scripts/mainnet-showcase.sh` measures and publishes seven entries with one passphrase prompt: the board itself with `Publish` and three `Render` paths, four live mainnet realms (`gnoland/blog`, `gnops/valopers`, `gov/dao`, `sys/params`) measured on `gnoland-1`, and two third-party realms (TavernLedger and RealmProof) measured from source on a throwaway `gnodev`. Each publish costs about 0.32 GNOT, about 2.2 GNOT for all seven.
 
 ## Why this entry fits the judging criteria
 
@@ -128,7 +128,8 @@ internal/lint/         rule engine and three measured rules
 internal/publish/      board publishing to the chain
 gno/p/costreport/      on-chain wire format and validation
 gno/r/budgetboard/     on-chain board
-scripts/               deploy, preflight, demo, local-check, third-party-bench
+scripts/               deploy, preflight, demo, local-check, third-party-bench, mainnet-showcase
+examples/mainnet/      configs for the live mainnet showcase rows
 site/                  landing page, logo, demo video
 docs/                  judge guide, runbook, assumptions, demo script, lint rules
 ```
