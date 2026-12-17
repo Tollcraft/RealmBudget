@@ -28,6 +28,12 @@ const MaxRealmPath = 200
 // MaxFuncName is the function name limit in bytes.
 const MaxFuncName = 64
 
+// MaxLabel is the limit for Source and ToolVersion in bytes. Both are short
+// labels, not free text. Bounding them keeps a hostile publish from breaking
+// the markdown table in Render with "|" or newlines, and keeps stored state
+// small. Allowed characters are [A-Za-z0-9._-].
+const MaxLabel = 32
+
 // FuncCost is one measured call. Max of 0 means the call was unbudgeted.
 // Status is one of pass, over, unbudgeted, failed.
 type FuncCost struct {
@@ -96,6 +102,9 @@ func Validate(s Summary) bool {
 	if !strings.HasPrefix(s.Realm, "gno.land/r/") || len(s.Realm) > MaxRealmPath {
 		return false
 	}
+	if !validLabel(s.Source) || !validLabel(s.ToolVersion) {
+		return false
+	}
 	if len(s.Funcs) > MaxFunctions {
 		return false
 	}
@@ -137,6 +146,22 @@ func validName(name string) bool {
 	for i := 0; i < len(name); i++ {
 		c := name[i]
 		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' {
+			continue
+		}
+		return false
+	}
+	return true
+}
+
+// validLabel reports whether text is 1 to MaxLabel bytes of [A-Za-z0-9._-].
+func validLabel(text string) bool {
+	if len(text) == 0 || len(text) > MaxLabel {
+		return false
+	}
+	for i := 0; i < len(text); i++ {
+		c := text[i]
+		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' ||
+			c == '.' || c == '_' || c == '-' {
 			continue
 		}
 		return false

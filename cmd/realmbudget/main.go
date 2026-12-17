@@ -426,10 +426,20 @@ func runMeasureCommand(ctx context.Context, path, format string, timeout time.Du
 // runMeasure records one report and leaves the budget and lint gate to
 // `check`. A call the realm refused or the node could not run still exits 1,
 // because that is a missing number, not a passing one.
+//
+// measure never broadcasts or spends: a config with a setup call or a send
+// amount is refused, because measure is the read-only recording command.
+// `check` is the command that runs setup transactions.
 func runMeasure(ctx context.Context, cfg *config.Config, source scenarioSource, format, outputPath string, stdout, stderr io.Writer) int {
 	if !validFormat(format, true) {
 		fmt.Fprintf(stderr, "realmbudget: unknown format %q\n", format)
 		return exitConfig
+	}
+	for _, call := range cfg.Calls {
+		if call.Send != "" || len(call.Setup) > 0 {
+			fmt.Fprintf(stderr, "realmbudget: measure: call %q uses send or setup; measure never sends transactions or coins, use check for that\n", call.Name)
+			return exitConfig
+		}
 	}
 
 	r, err := buildReport(ctx, cfg, source)

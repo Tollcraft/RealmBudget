@@ -1,121 +1,61 @@
 # RealmBudget
 
-RealmBudget is a cost-regression toolkit for Gno realms. It measures what each
-call costs in gas and storage, compares the numbers with a budget, lints the
-source, and publishes a per-function summary to an on-chain board.
+A cost-regression tool for Gno realms: budget gas per call, catch regressions, publish the numbers to an on-chain board.
 
-Built for the [Gnome Tavern hackathon](https://dorahacks.io/hackathon/gnome-tavern/detail)
-on Gno.land. The project name has no official connection to Gno.land.
+Built for the [Gnome Tavern hackathon](https://dorahacks.io/hackathon/gnome-tavern/detail). The name has no official connection to Gno.land.
 
-Judging this entry? `docs/judge-guide.md` is the two-minute path: the links, the
-numbers, and what is real today.
+**Mainnet board (deployed 2026-12-17):** https://gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
+**Demo video (1:09, narrated):** https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4
+**Landing page:** https://tollcraft.github.io/RealmBudget/
+**Judge guide (two-minute path):** [`docs/judge-guide.md`](docs/judge-guide.md)
 
-## What it does
+## The problem, in one example
 
-A Gno realm's gas depends on its stored state and its arguments, so a change
-that looks harmless can raise costs for every caller. RealmBudget makes that
-change visible before it ships. A scenario file names realm calls with arguments,
-setup steps and a gas budget. The tool records the cost of each call, fails when
-a call goes over its budget, and keeps a reference number for a pull request.
-Lint rules add a second layer for common mistakes that are cheap to detect.
+A Gno realm's gas depends on its stored state and its arguments. A change that looks harmless can raise what every caller pays. RealmBudget measures each call against a budget, lints the source for patterns that quietly cost more, and puts the result on a board anyone can read.
 
-The published summary is per function, plus a hash of the full report. The full
-report stays in the author's repository; the hash lets anyone check the numbers
-without paying chain storage for them.
+Three lint rules ship, and each one exists only because its fix was measured to save gas: `RB001` saves 661,086 gas per call, `RB004` saves 1,908,891, `RB005` saves 144,510. Two more candidate rules were deleted because their fixes measured slower.
 
-## Live
+The board stores one row per realm and publisher: per-function gas, the status, and a SHA-256 hash of the full report. The full report stays in the repository, so nobody pays chain storage for it.
 
-- Testnet `onyx-1`, deployed 2026-12-05: board https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard and package https://onyx.testnets.gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport
-- Mainnet `gnoland-1`: not deployed yet. The steps and the cost estimate are in `docs/mainnet-runbook.md`, and the link belongs at the top of the submission Details field.
-- Demo video, 1:09, narrated: https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4
-- Landing page: https://tollcraft.github.io/RealmBudget/
-- Code: https://github.com/Tollcraft/RealmBudget
+## Live deployments
 
-## Status
+| What | Where | Proof |
+|------|-------|-------|
+| Mainnet realm `gnoland-1` | https://gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard | deployed 2026-12-17 at height 2338002, 10,012,396 gas |
+| Mainnet package `gnoland-1` | https://gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport | height 2337998, 8,291,997 gas |
+| Testnet board `onyx-1` | https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard | live since 2026-12-05, first row published at height 1643233 |
+| Testnet package `onyx-1` | https://onyx.testnets.gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport | live since 2026-12-05 |
 
-This is a work in progress, and the README says exactly where it stands.
+Mainnet runtime detail: `gnoland-1` parks new code until an approvals oracle enables it, about 920 blocks after submit (about 90 minutes). That was measured on five packages in the same window and recorded in `docs/assumptions.md` (A29). The mainnet deploy was submitted 2026-12-17; if the page answers 404, the oracle has not reached it yet, and no other failure is known.
 
-Working today:
+## Why this entry fits the judging criteria
 
-- `internal/config`: strict TOML loading with typed field errors, duplicate
-  detection, setup ordering and realm limits.
-- `init`: writes a starter `realmbudget.toml` that loads and validates
-  unchanged, and refuses to overwrite a file that already exists.
-- `--format json` on every command, for CI consumers; `check` also prints
-  Markdown.
-- `internal/exec`: a real OS runner with timeouts, separate stdout, stderr and
-  exit code, stdin, environment, and a fake runner for tests.
-- `internal/measure`: `gnokey maketx call -simulate only` measurement, receipt
-  parsing, a recorded fixture set, setup calls as real transactions, and a
-  `failed` result for a panicking call.
-- An opt-in live test that starts its own `gnodev` on the vendored realm in a
-  temporary key home and passes from a clean checkout.
-- `scripts/deploy.sh`: one idempotent command deploys `costreport` then
-  `budgetboard` to a chain. It has been run end to end against a local
-  `gnodev` and on the `onyx-1` testnet on 2026-12-05.
-- `internal/publish` and the `publish` command: a check report becomes one
-  `gnokey maketx call` to `budgetboard`, validated locally with the same
-  limits the realm enforces.
-- The live board has one entry, published on 2026-12-05 from the same key:
-  the board's own `Publish` simulated at 4,442,361 gas and the publish
-  transaction used 4,363,399 gas at height 1643233.
-- `scripts/measure-cap.sh`: starts a throwaway `gnodev`, deploys both
-  packages and measures the board's own `Publish` at 1, 8, 16, 32, 48 and
-  64 functions. A full entry costs 52,696,422 gas, 1.8% of the 3,000,000,000
-  a block allows, so the 64 function entry cap stands and `publish` sends an
-  80,000,000 gas limit instead of 5,000,000. Publishing a 64 call report
-  through the command used 58,153,386 gas at height 7 and the board rendered
-  all 64 rows.
-- `measure` runs the configured calls and prints the report as text, JSON or
-  Markdown. `--output` writes the same JSON that `publish` reads. It records,
-  it does not gate; `check` is the gate.
-- `examples/third-party/` and `scripts/third-party-bench.sh`: three other
-  builders' realms measured from source on a throwaway `gnodev`, each with a
-  budget from the recorded gas and a printout of the publish command.
-- `scripts/demo.sh` runs the story behind the video with no public network: the
-  env check, the test suite, a lint finding on the bad sample, then a local
-  deploy and a passing `check`. It exits 0 on a clean machine.
-- `measure` records a call the realm refused as `failed` with the returned
-  text, so `check` exits 1 instead of passing it.
+| Criterion | Evidence in this repo |
+|-----------|-----------------------|
+| Technical quality | A Go CLI (`cmd/realmbudget`), a Gno package `costreport` and a live Gno realm `budgetboard`; Go tests and `gno test` suites; strict TOML config with typed errors; the tool never touches keys, `gnokey` signs; every Gno fact checked by running it, logged in `docs/assumptions.md` |
+| Creativity | Cost numbers on chain, not in a dashboard; a report hash ties the on-chain summary to a full local report; lint rules are admitted only with a measured gas saving, and two were cut after measuring; measured three other builders' realms as real workloads |
+| Appeal | A landing page with a working theme and a narrated demo video showing the lint finding, the measured saving, the live `check`, the `publish` receipt and the board row |
+| Docs and demo | This README, a two-minute `docs/judge-guide.md`, a 1:09 narrated video, a shot-by-shot `docs/demo-script.md`, a deploy runbook with costs and failure modes, and a dated evidence log in `ROADMAP.md` |
 
-Measured on 2026-12-12 with `scripts/demo.sh` on a local `gnodev`: the package
-`costreport` deployed at 9,026,529 gas and the realm `budgetboard` at
-11,696,421 gas, `measure` read the board's own `Publish` at 4,442,330 gas under
-a 20,000,000 budget, and `check` passed with the same number.
+## Measured numbers
 
-Not working yet:
+| What | Number | Where |
+|------|--------|-------|
+| Board `Publish`, simulated | 4,442,361 gas under a 20,000,000 budget | `onyx-1`, 2026-12-05 |
+| Board `Publish`, real transaction | 4,363,399 gas, 2,227 bytes, 222,700ugnot deposit | `onyx-1`, height 1643233 |
+| 64-function entry, simulated | 52,696,422 gas (1.8% of the 3,000,000,000 block limit) | local `gnodev` |
+| 64-call report through `publish` | 58,153,386 gas, 64 rows rendered | local `gnodev`, height 7 |
+| Realm deploy | 10,012,313 gas on testnet, 10,012,396 on mainnet | heights 1643001, 2338002 |
+| Package deploy | about 8.5M gas, 7,149 bytes | testnet and mainnet |
+| Lint savings `RB001` / `RB004` / `RB005` | 661,086 / 1,908,891 / 144,510 gas | `docs/lint-rules.md` |
 
-- The scaling probe (O(n) against O(log n) detection) is a stub. It is a P2
-  item and it does not affect the numbers above.
-- No mainnet deployment yet.
+Third-party workloads, each measured from source on a throwaway `gnodev` and reproducible with `./scripts/third-party-bench.sh`: TavernLedger 2,815,835 gas, TavernQuests 3,046,517, RealmProof 2,093,605.
 
-Live on `onyx-1` since 2026-12-05, deployed from the owner's machine:
+Two facts matter for anyone comparing gas. Gas moves with the signing key (three keys measured 1,678,077, 1,678,153 and 1,678,153 on the same state), so the tool compares same-key runs only and has no percentage tolerance. And the realm version is part of the measured state: adding a function raised `Increment` from 1,678,077 to 1,687,216 with identical code.
 
-- package: https://onyx.testnets.gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport
-- realm: https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
+## Try it
 
-The realm deploy used 10,012,313 gas at height 1643001; the package was
-already live and skipped. Later that day the board took its first entry:
-`check` measured the board's own `Publish` at 4,442,361 gas under a
-20,000,000 gas budget, and `publish` used 4,363,399 gas at height 1643233.
-A render query over RPC lists one row (source `testnet`, one function,
-`sha256:0943cbd3...`); the gnoweb page still showed 0 entries right after the
-publish and showed the row when re-checked on 2026-12-06 (A24).
-
-## Install
-
-```sh
-go install github.com/Tollcraft/RealmBudget/cmd/realmbudget@v0.1.0
-realmbudget version
-```
-
-Go 1.25.9 or newer. The binary never handles keys; `gnokey` signs.
-
-## Quick start
-
-Requirements: Go 1.25.9 (the `go` directive in `go.mod`), Gno v1.8.1
-(`gno`, `gnokey`, `gnodev`), and `curl`. If `gno test` reports a missing
-standard library, point `GNOROOT` at a source checkout of the same version:
+Requirements: Go 1.25.9, Gno v1.8.1 or newer (`gno`, `gnokey`, `gnodev`), `curl`. If `gno test` reports a missing standard library, set `GNOROOT` to a source checkout of the same version:
 
 ```sh
 git clone --depth 1 --branch v1.8.1 https://github.com/gnolang/gno "$HOME/.gno/src"
@@ -133,228 +73,74 @@ gno test ./...
 ./scripts/local-check.sh
 ```
 
-`local-check.sh` is the end-to-end path. It starts a throwaway `gnodev` on a
-temporary key home, creates a temporary key, deploys both packages, and runs
-`check` against the board's own `Publish`. It prints one passing call and
-exits 0, without touching a public network. Set `REALMBUDGET_PORT` if 26790
-is busy.
+`local-check.sh` starts a throwaway `gnodev`, creates a temporary key, deploys both packages, and runs `check` against the board's own `Publish`. It exits 0 without touching a public network.
 
-A local chain and gnoweb:
+Measure and publish on mainnet:
 
 ```sh
-gnodev .                                  # local chain, gnoweb on :8888
+go build -o /tmp/realmbudget ./cmd/realmbudget
+/tmp/realmbudget measure --config mainnet.toml --format json --output report.json --insecure-password-stdin
+/tmp/realmbudget publish --config mainnet.toml --report report.json --insecure-password-stdin
 ```
 
-`realmbudget init` writes a starter `realmbudget.toml` in a project that has
-none; edit its placeholder realm path, node and first call, then run `measure`
-to record the numbers or `check` to record them and fail on a budget or lint
-finding. `measure` also writes the report that `publish` reads:
-
-```sh
-realmbudget measure --config realmbudget.toml --format json --output report.json
-realmbudget publish --config realmbudget.toml --report report.json
-```
-
-Three worked examples under `examples/third-party/` measure another builder's
-realm from source, with a budget taken from the recorded number:
-`./scripts/third-party-bench.sh tavernledger` clones, starts a throwaway
-`gnodev`, measures and writes the report plus a publish config. The same works
-for `tavernquests` and `realmproof`.
-
-`scripts/demo.sh` runs the whole local story in one command: the env check, the
-test suite, a lint finding on the bad sample, and the local deploy plus
-`measure` and `check` through `scripts/local-check.sh`.
-
-The opt-in live check used while building the tool:
-
-```sh
-REALMBUDGET_LIVE=1 go test ./internal/measure/ -run TestLiveMeasureMatchesFixture -v
-```
-
-It starts a temporary `gnodev`, a free RPC port, a temporary key home, a
-generated key, and stops the node afterwards. It takes about 3 seconds. When
-`gnodev` or `gnokey` is missing, it skips.
-
-## Deploy
-
-`scripts/deploy.sh` is the only deploy step. One command deploys
-`costreport` first, then `budgetboard`:
-
-```sh
-./scripts/deploy.sh --chain-id onyx-1 \
-  --remote https://rpc.onyx.testnets.gno.land:443 --key mykey
-```
-
-It resolves the deployer address from the signing key (`--deployer` overrides
-the lookup), stages both Gno directories in a temporary tree, drops the test
-files, rewrites `gno.land/p/realmbudget/` and `gno.land/r/realmbudget/` to
-`gno.land/p/<deployer>/` and `gno.land/r/<deployer>/`, and sends one
-`addpkg` per directory. The repository keeps its local paths so `gno test`
-still resolves the import. On success it prints the package path, the realm
-path and the board link, and checks the board with a render query.
-
-For mainnet, `scripts/mainnet-preflight.sh --key mykey --deploy` is the one
-command: it checks the GNOT balance, the chain version from `UPGRADES.md` and
-whether the deploy paths are absent, parked or live, then deploys and waits for
-the approvals oracle to enable the package. Run it without `--deploy` to see the
-checks only.
-
-Running it again is safe: a path that is already live is reported and skipped
-("package already exists"), so a run that stopped halfway can be finished.
-Public packages are immutable on chain, so a changed package needs a new path;
-the script never pretends to update one.
-
-On 2026-12-05 the realm deploy landed on `onyx-1` with 10,012,313 gas at
-height 1643001; the package was already live and skipped. The render check
-in that run raced the node and failed right after the deploy, while gnoweb
-already served the board (A22), so the script now retries the query for up to
-45 seconds.
-
-The whole publish loop has been proven on a local `gnodev`, not only the
-deploy: `check` measured the board's own `Publish` at 4,383,448 gas,
-`publish` returned `ok`, and the board listed the entry with the report hash.
-
-The passphrase never touches the disk: the script prompts for it once per
-deploy and pipes the answer to `gnokey`, which is why the prompt is visible
-even though the deploy output is captured. For a script or CI run,
-`--passphrase-file <path>` gives `gnokey` one passphrase per deploy on stdin,
-and the script never opens the file.
+`measure` is the read-only recorder: it refuses any config with a `send` amount or a `setup` call, so measuring never broadcasts a transaction or moves coins. `check` is the gate and runs setup calls.
 
 ## How it works
 
-1. **Measure.** Each scenario call runs with `gnokey maketx call -simulate only`
-   against a local `gnodev` or the testnet. The tool parses `GAS USED`,
-   `STORAGE DELTA` and `STORAGE FEE` from the printed receipt. A call that
-   panics is recorded as `failed` with the gas it still used.
-2. **Compare.** Each call has an optional gas budget. A call over it is `over`; a
-   call with no budget is `unbudgeted` and fails the check. The report is
-   canonical JSON with a `sha256` hash over its content.
-3. **Lint and publish.** Lint rules run on the source, and the summary goes to
-   `budgetboard` with a short wire format. The board keeps the latest entry per
-   realm and publisher, with no history and no admin.
+1. **Measure.** Each scenario call runs under `gnokey maketx call -simulate only`. The tool parses `GAS USED`, `STORAGE DELTA` and `STORAGE FEE`. A call the realm refuses is recorded as `failed` with the returned text; a panic keeps the gas it still used.
+2. **Compare.** A call over its budget is `over`, a call with no budget is `unbudgeted` and fails, a call within budget is `pass`. The report is canonical JSON with a SHA-256 hash over its content.
+3. **Publish.** `publish` sends the per-function numbers and that hash to `budgetboard`, validated locally with the same limits the realm enforces. The realm stores one row per `(realm, publisher)`: no history, no ranking, no admin. `Source` and `ToolVersion` are capped at 32 bytes of `[A-Za-z0-9._-]`.
 
-The measurement contract and its limits are in `ARCHITECTURE.md` and
-`ARCHITECTURE_ESSENTIALS.md`. Decisions made with evidence are in the decision
-log there; every Gno fact that was run is in `docs/assumptions.md`.
+The board is a public store of claims keyed by publisher address. Anyone can submit a row; the publisher column names who claimed it, and our row comes from the deployer key `g12z38247...zxa2`.
 
-## What the numbers look like
+## Deploy
 
-Recorded on a local `gnodev` with the counter realm in `testdata/live-realm`:
+`scripts/deploy.sh` stages both Gno directories in a temporary tree, drops test files, rewrites module paths into the deployer namespace, and sends one `addpkg` per directory. Re-running skips paths that already exist, because public packages are immutable.
 
-| Call | Gas | Storage | Status |
-|------|-----|---------|--------|
-| `Increment`, no arguments | 1,678,077 or 1,678,153 | 10 bytes, 1000ugnot | pass |
-| `Add(5)` | 1,687,932 | 10 bytes, 1000ugnot | pass |
-| `Increment` with `-send 10ugnot` | 1,967,213 | 0 bytes | failed |
-| `costreport` deploy | about 8.49M | 7,149 bytes, 714,900ugnot | pass |
-| `budgetboard` deploy | about 11.7M | 8,777 bytes, 877,700ugnot | pass |
-| board `Publish`, simulated on `onyx-1` | 4,442,361 | not returned | pass under a 20,000,000 budget |
-| board `Publish`, publish tx on `onyx-1` | 4,363,399 | 2,227 bytes, 222,700ugnot | pass, height 1643233 |
-| board `Publish`, 16 functions, local `gnodev` | 15,644,829 | not returned | pass under a 20,000,000 budget |
-| board `Publish`, 32 functions, local `gnodev` | 27,994,158 | not returned | over a 20,000,000 budget |
-| board `Publish`, 64 functions, local `gnodev` | 52,696,422 | not returned | published as a raw transaction (52,696,232 gas) |
-| board `Publish`, 64 call report through `publish`, local `gnodev` | 58,153,386 | not returned | pass, height 7, 64 rows rendered |
+```sh
+./scripts/deploy.sh --chain-id onyx-1 --remote https://rpc.onyx.testnets.gno.land:443 --key mykey
+```
 
-The two deploy rows are from the same local `gnodev`; the gas depends on the
-signing key (D12), while the storage bytes and fee did not.
+For mainnet, `scripts/mainnet-preflight.sh --key mykey --deploy` checks the chain id, the running release, the GNOT balance and whether each path is absent, parked or live before it spends anything. After the deploy it reports a parked realm as a wait, not a failure. Costs, funding routes and the full step list are in `docs/mainnet-runbook.md`.
 
-The testnet numbers so far are the realm deploy on `onyx-1` (10,012,313 gas
-at height 1643001; the package was skipped) and the board's own `Publish`
-(4,442,361 gas simulated, 4,363,399 gas as a transaction at height 1643233).
-Everything else above is a local reference.
+The passphrase never touches disk: the script prompts once per deploy, pipes the answer to `gnokey`, and keeps it out of the command line.
 
-Two findings matter for anyone comparing gas:
+## Limits
 
-- The realm version is part of the measured state. Adding a function to the
-  realm raised `Increment` from 1678077 to 1687216, with the same stored count
-  and unchanged code for `Increment`. Record the realm version with any number.
-- The receipt includes ante-handler overhead, and part of it depends on the
-  signing key. On one node and state, three keys measured 1678077, 1678153 and
-  1678153, while repeats with one key matched. The tx-size charge is 10 gas
-  per byte (calibrated with a memo: +10 per byte after the first), signature
-  verification is a constant per key type in the source, and the exact 76 gas
-  line item is not identified. A real transaction also moved a later
-  measurement to about 1345k. The live check therefore repeats the call with
-  the same key and state and requires an exact match, compares the storage
-  delta and fee exactly, and fails above a 1,678,200 gas budget (the fixture
-  gas plus the observed signer spread). The fixture gas is a reference, not a
-  target, and there is no percentage tolerance (D12).
+- The board keeps the latest row per realm and publisher. It is not a history and not a ranking.
+- A row is a claim by its publisher; the realm cannot verify the hash against a report it never sees.
+- `--simulate only` returns no storage fee for some calls, and gas moves with the signing key, so comparisons stay same-key.
+- The scaling probe (O(n) against O(log n)) is a P2 stub and does not affect any number above.
+- Not yet done: a second publish from a different machine, and a set of third-party teams using the board.
 
 ## Repository map
 
 ```
-cmd/realmbudget/       CLI entrypoint (init, lint, measure, check, publish)
-internal/config/       TOML config, validation
-internal/exec/         process runner, fake runner for tests
-internal/measure/      gnokey measurement, receipt parser, live test
-internal/report/       canonical report, hash and output formats
+cmd/realmbudget/       CLI: init, lint, measure, check, publish, version
+internal/config/       strict TOML config and validation
+internal/exec/         process runner and fake runner
+internal/measure/      gnokey measurement and receipt parser
+internal/report/       canonical report, hash, text/JSON/Markdown
 internal/lint/         rule engine and three measured rules
 internal/publish/      board publishing to the chain
 gno/p/costreport/      on-chain wire format and validation
 gno/r/budgetboard/     on-chain board
-testdata/              recorded tool output, live realm, sample configs
-examples/              sample scenarios and CI
-docs/                  assumptions, spike results, lint rules
+scripts/               deploy, preflight, demo, local-check, third-party-bench
+site/                  landing page, logo, demo video
+docs/                  judge guide, runbook, assumptions, demo script, lint rules
 ```
-
-## Hackathon checklist
-
-| Requirement | State |
-|-------------|-------|
-| Public repository | yes, Apache 2.0 |
-| README | this file |
-| Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard`, both live on `onyx-1` |
-| Live testnet deployment with link | https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard |
-| Live mainnet deployment with link | not yet: `docs/mainnet-runbook.md`; the link goes at the top of the Details field |
-| Demo video | `site/assets/realmbudget-demo.mp4` (1:09, 1920x1080, 30 fps, narrated), the CLI walkthrough from `docs/demo-script.md`; played on the landing page and served at https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4. A 28 s launch film is kept as a short cut |
-| Short description | "A cost-regression tool for Gno realms: budget gas per call, catch regressions, publish the numbers to an on-chain board." |
-| Submission text | BUIDL form answers and X post drafts in `docs/submission-pack.md` |
-| Name without the "Gno" prefix | yes |
-
-The testnet deployment, the first live publish and the demo video are done and
-linked above. The remaining steps are: the mainnet deployment in
-`docs/mainnet-runbook.md` with its link at the top of the Details field, the
-video uploaded to YouTube or Loom if the form needs a player link, the X draft
-posted, and the BUIDL form sent with `docs/submission-pack.md`. Until the form
-is submitted, this README does not claim the checklist is complete.
-
-## Demo plan
-
-`docs/demo-script.md` has the shot list and the exact commands for the
-three minute CLI walkthrough. That walkthrough is shipped as
-`site/assets/realmbudget-demo.mp4` (1:09, 1920x1080, 30 fps, narrated): the
-env check, the RB005 finding, the paged fix and its measured saving, the
-`check` on the deployed board, the `publish` receipt, and the board row with
-its hash. It replays the 2026-12-05 `onyx-1` session and shows those numbers.
-The landing page plays this walkthrough, with the 28 second launch film
-(`site/assets/realmbudget-launch.mp4`) kept as a short cut below it. The page
-is `site/index.html`, published by `.github/workflows/pages.yml`.
 
 ## Docs
 
-- `PRD.md`: problem, users, scope, the minimum winning slice.
-- `ARCHITECTURE.md`: contracts, decisions, error handling, the fallback plan.
-- `ARCHITECTURE_ESSENTIALS.md`: what a reviewer needs in five minutes.
-- `ROADMAP.md`: tasks, evidence and progress; the source of truth for status.
+- `docs/judge-guide.md`: two-minute path, evidence table, honest limits.
+- `docs/demo-script.md`: the 1:09 walkthrough shot by shot with the exact commands.
+- `docs/lint-rules.md`: each rule and the gas it saves.
 - `docs/assumptions.md`: every Gno fact checked by running it.
-- `docs/spike-measurement.md`: the spike that confirmed the measurement source.
-- `docs/lint-rules.md`: lint rules and their evidence.
-- `docs/third-party-measurement.md`: the first third-party realm attempt, and
-  the load failure it hit.
-- `docs/demo-script.md`: the three minute demo shot list with its commands.
-- `docs/submission-pack.md`: BUIDL form answers, X post drafts and the
-  submission checklist.
-- `docs/judge-guide.md`: the two-minute path for a reviewer, the evidence table
-  and the honest limits.
-- `docs/mainnet-runbook.md`: chain facts, cost, funding routes and the deploy,
-  publish and checklist steps for `gnoland-1`.
+- `docs/mainnet-runbook.md`: mainnet facts, costs, deploy and publish steps.
+- `docs/submission-pack.md`: form answers and submission checklist.
+- `ARCHITECTURE.md` and `ARCHITECTURE_ESSENTIALS.md`: contracts, decisions, error handling.
+- `ROADMAP.md`: every task, its evidence, and a dated progress log.
 
-## Credits
+## Credits and license
 
-Go standard library, `github.com/pelletier/go-toml/v2`, the Gno toolchain, and
-the Gno documentation. No other code was copied. The work is the author's own,
-written task by task with the evidence recorded in `ROADMAP.md`.
-
-## License
-
-Apache License 2.0. See `LICENSE`.
+Go standard library, `github.com/pelletier/go-toml/v2`, the Gno toolchain and the Gno documentation. No other code was copied. Apache License 2.0, see `LICENSE`.

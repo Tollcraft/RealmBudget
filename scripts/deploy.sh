@@ -24,7 +24,7 @@ set -eu
 chain_id=onyx-1
 remote=https://rpc.onyx.testnets.gno.land:443
 key=mykey
-gas_fee=1000000ugnot
+gas_fee=100000ugnot
 gas_wanted=20000000
 max_deposit=
 deployer=
@@ -42,7 +42,7 @@ the current testnet (onyx-1) and the key mykey.
   --chain-id <id>           chain ID to sign for (default onyx-1)
   --remote <url>            RPC endpoint (default https://rpc.onyx.testnets.gno.land:443)
   --key <name>              gnokey key that signs and owns the namespace (default mykey)
-  --gas-fee <coin>          fee paid per deploy transaction (default 1000000ugnot)
+  --gas-fee <coin>          fee paid per deploy transaction (default 100000ugnot)
   --gas-wanted <n>          gas limit per deploy transaction (default 20000000)
   --max-deposit <coin>      cap the storage deposit (off by default)
   --deployer <g1...>        deployer address when the key is not in this keybase
@@ -253,6 +253,15 @@ while :; do
 	fi
 	tries=$((tries + 1))
 	if [ "$tries" -ge 15 ]; then
+		# Mainnet parks new code under the inert policy until the gpao oracle
+		# enables it, about 920 blocks later (A29). A parked realm is a good
+		# deploy, not a failure, so ask the chain for its state before failing.
+		meta=$(gnokey query vm/qpkgmeta_json -data "$realm_path" -remote "$remote" 2>&1) || meta=
+		if printf '%s' "$meta" | grep -Eq '"status": *"inert"'; then
+			echo "deploy.sh: $realm_path is parked and waits for the approvals oracle (about 920 blocks on mainnet)"
+			echo "deploy.sh: the deploy succeeded; the realm answers a render query once the oracle enables it"
+			break
+		fi
 		die "the board does not answer a render query after 45s: $rendered"
 	fi
 	sleep 3

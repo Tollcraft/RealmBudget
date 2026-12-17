@@ -202,7 +202,7 @@ Publish(cur realm, realmPath, toolVersion, source, funcs string,
 ## 6. Realm behaviour and limits
 
 - `Publish` is a crossing function; the caller address becomes `Publisher`.
-- Limits enforced in `costreport.Validate`: realm path must start with `gno.land/r/` and be at most 200 bytes; at most 64 functions (a full entry is 1.8% of a block, see D18); function names at most 64 bytes using `[A-Za-z0-9_]`; gas values non-negative; status from the fixed set; hash must be `sha256:` plus 64 hex characters.
+- Limits enforced in `costreport.Validate`: realm path must start with `gno.land/r/` and be at most 200 bytes; at most 64 functions (a full entry is 1.8% of a block, see D18); function names at most 64 bytes using `[A-Za-z0-9_]`; `Source` and `ToolVersion` 1 to 32 bytes of `[A-Za-z0-9._-]`; gas values non-negative; status from the fixed set; hash must be `sha256:` plus 64 hex characters.
 - All loops in the realm are bounded by these limits.
 - `Render` paths: `""` (board: realms, latest status, publisher), `realm/<path>` (detail), `about`. Every user-supplied string is escaped before output. Use the community sanitizer package if one exists at a stable path [Unverified; one entry's README references `gno.land/p/nt/markdown/sanitize/v0`], otherwise write a small escaper in `costreport` and test it.
 - The board pages are paginated at 20 entries.
@@ -275,6 +275,7 @@ Evidence and sources: `docs/assumptions.md`. Resolve the remaining rows there wi
 
 | Date | Decision | By |
 |------|----------|----|
+| 2026-12-17 | D20: pre-launch review fixes. `costreport.Validate` caps `Source` and `ToolVersion` at 32 bytes of `[A-Za-z0-9._-]`, so one publish cannot inject `|` or newlines into the markdown table in `Render`; existing `gnodev`, `testnet`, `mainnet` and `0.1.0` labels still pass. `internal/publish` defaults to 100,000ugnot, 25% above the 80,000ugnot mainnet floor for its 80,000,000 gas limit, instead of 1,000,000ugnot. `measure` refuses configs with `send` or `setup`, so the recording command never broadcasts or moves coins; `check` keeps the setup path. Both scripts tell a parked realm from a broken one through `vm/qpkgmeta_json`. | agent |
 | 2026-12-12 | D19: `measure` records, `check` gates. Both build the same report through one `buildReport`, so the numbers cannot drift, and `measure` exits 0 on a call over budget but 1 on a call with no number. The alternative was to delete the command, since `check --format json` already prints the report; it stays because `--output` gives `publish` its input and a recorder is what a CI job wants before it turns the gate on. |
 | 2026-12-03 | Initial decisions D1 to D9 proposed. D1 open pending spike. | draft |
 | 2026-12-03 | D1 refined: measure with `-simulate only`; state-changing setup only on local `gnodev`. Docs verification recorded in `docs/assumptions.md`. | agent |

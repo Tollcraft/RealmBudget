@@ -52,10 +52,13 @@ enable it` means parked and fine. A refusal or a long wait is the case to raise
 on Discord.
 
 So a success receipt is not a live realm. `scripts/deploy.sh` retries the render
-query for 45 seconds, and `scripts/mainnet-preflight.sh --deploy` polls the realm
-for 90 seconds after the deploy. On 2026-12-12 `vm/qinertpaths` listed 117 parked
-packages. If the page still says not found, wait a block and retry,
-and check the parked paths with `vm/qinertpaths`. If it stays parked, ask on
+query for 45 seconds, then reads `vm/qpkgmeta_json`, and when the state is
+`inert` it prints "parked and waits for the approvals oracle" and exits 0.
+`scripts/mainnet-preflight.sh --deploy` polls the realm for 90 seconds after
+the deploy and then reports the same parked state with exit 0. A parked realm
+is a good deploy. On 2026-12-17 the deploy printed that parked message and the
+on-chain state read `waiting for a package approver to enable it`. If the page
+still says not found after about 90 minutes, check `vm/qinertpaths` and ask on
 Discord before writing the link into the submission.
 
 ## Cost estimate
@@ -71,11 +74,12 @@ bytes go on chain.
 | One publish row | 2,227 bytes, plus the gas | 0.22 GNOT deposit, plus the fee |
 | **To be live with one row** | | **about 2 GNOT** |
 
-Two fee defaults matter here. `scripts/deploy.sh` sends `--gas-fee 1000000ugnot`
-per transaction and `internal/publish` sends the same, so the defaults cost one
-GNOT per transaction on top of the deposit. At the mainnet gas price of 0.001
-ugnot per gas, a 20,000,000 gas deploy only needs 20,000ugnot. Pass a smaller
-fee:
+Two fee defaults matter here. At the mainnet gas price of 1000 gas per 1ugnot,
+a 20,000,000 gas deploy needs 20,000ugnot and an 80,000,000 gas publish needs
+80,000ugnot. Since 2026-12-17 both `scripts/deploy.sh` and `internal/publish`
+default to 100,000ugnot, which is 25% headroom over the publish floor. Earlier
+defaults were 1,000,000ugnot, which cost 1 GNOT per transaction on top of the
+deposit. The mainnet deploy on 2026-12-17 passed the smaller fee explicitly:
 
 ```sh
 ./scripts/deploy.sh --chain-id gnoland-1 --remote https://rpc.gno.land:443 \
@@ -172,8 +176,9 @@ attempt if a transaction fails.
    shows on screen as you type it. Keep the flag on both commands.
 
    Costs: the measure is a simulation, so it spends nothing. The publish uses
-   `publish.DefaultGasFee`, 1,000,000ugnot (1 GNOT), because the CLI has no
-   fee flag, plus the storage deposit of about 0.22 GNOT for the row. The
+   `publish.DefaultGasFee`, 100,000ugnot (0.1 GNOT) since 2026-12-17, plus the
+   storage deposit of about 0.22 GNOT for the row. `measure` also refuses a
+   config with `send` or `setup`, so it can never broadcast or spend. The
    wallet holds enough for this.
 
    A row labelled `mainnet` should appear on the board. That row is the proof

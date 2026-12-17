@@ -204,11 +204,12 @@ fi
 
 echo
 echo "deploying"
-./scripts/deploy.sh --chain-id "$chain" --remote "$remote" --key "$key" \
+script_dir=$(cd "$(dirname "$0")" && pwd)
+"$script_dir/deploy.sh" --chain-id "$chain" --remote "$remote" --key "$key" \
 	--gas-wanted 20000000 --gas-fee 100000ugnot
 
 echo
-echo "waiting for $realm to answer (the approvals oracle usually clears it in a few blocks)"
+echo "waiting up to 90 seconds for $realm to answer (the approvals oracle takes about 920 blocks, about 90 minutes, on mainnet)"
 live=0
 for _ in $(seq 1 45); do
 	if query_data 'vm/qrender' "$realm:" >/dev/null 2>&1; then
@@ -223,12 +224,25 @@ if [ "$live" = 1 ]; then
 	echo "live: https://gno.land/r/$address/budgetboard"
 	echo
 	echo "next, measure and publish on mainnet:"
-	echo "  realmbudget measure --config mainnet.toml --format json --output report.json"
-	echo "  realmbudget publish --config mainnet.toml --report report.json"
+	echo "  realmbudget measure --config mainnet.toml --format json --output report.json --insecure-password-stdin"
+	echo "  realmbudget publish --config mainnet.toml --report report.json --insecure-password-stdin"
 	echo "then put that link at the top of the Details field (ROADMAP 4.7)"
 	exit 0
 fi
 
-echo "the realm is not answering yet. Check vm/qinertpaths for $realm and wait a block." >&2
-echo "If it stays parked, ask on Discord before writing the link into the submission." >&2
+# A parked realm is the normal state right after a mainnet deploy. Report it
+# as a wait, not a failure, and keep the exit code 0 so a script does not
+# treat a good deploy as broken.
+meta=$(query_data 'vm/qpkgmeta_json' "$realm" 2>/dev/null) || meta=
+case "$meta" in
+*'"status":"inert"'*)
+	echo "parked: $realm waits for the approvals oracle (about 920 blocks, about 90 minutes)"
+	echo "The deploy succeeded. Check the page later; do not deploy again."
+	echo "  curl -s -o /dev/null -w '%{http_code}\n' https://gno.land/r/$address/budgetboard"
+	exit 0
+	;;
+esac
+
+echo "the realm is absent, not parked, and does not answer a render query." >&2
+echo "Check the deploy output above. If it stays missing, ask on Discord before writing the link into the submission." >&2
 exit 1

@@ -102,3 +102,15 @@ func TestPublishRejectsNegativeLint(cur realm, t *testing.T) {
 	rejects(t, Publish(cross(cur), "gno.land/r/myname/myrealm", "0.1.0", "gnodev",
 		"Increment:1:2:pass", -1, 0, hashA))
 }
+
+func TestPublishRejectsBadLabels(cur realm, t *testing.T) {
+	resetBoard()
+	testing.SetRealm(testing.NewUserRealm(publisherA))
+	rejects(t, Publish(cross(cur), "gno.land/r/myname/myrealm", "0.1.0", "bad source",
+		"Increment:1:2:pass", 0, 0, hashA))
+	rejects(t, Publish(cross(cur), "gno.land/r/myname/myrealm", "0.1.0|0.2.0", "gnodev",
+		"Increment:1:2:pass", 0, 0, hashA))
+	if len(entries) != 0 {
+		t.Errorf("stored %d entries for invalid labels", len(entries))
+	}
+}

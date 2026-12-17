@@ -25,9 +25,16 @@ const (
 	MaxRealmPath = 200
 	// MaxFunctions matches the cap in costreport, which stays at 64 because a
 	// full entry is 1.8% of a block (D18).
-	MaxFunctions  = 64
-	MaxFuncName   = 64
-	DefaultGasFee = "1000000ugnot"
+	MaxFunctions = 64
+	MaxFuncName  = 64
+	// MaxLabel bounds ToolVersion and Source, the same cap costreport.Validate
+	// enforces on chain. Both are short labels, never free text.
+	MaxLabel = 32
+	// DefaultGasFee covers DefaultGasWanted at the mainnet gas price of 1000
+	// gas per 1ugnot: 80,000,000 gas needs 80,000ugnot. 100,000ugnot is 25%
+	// headroom. It was 1,000,000ugnot, which overpaid every publish by 0.9
+	// GNOT (review item 1).
+	DefaultGasFee = "100000ugnot"
 	// DefaultGasWanted covers a full 64 function entry. A publish of such a
 	// report through the command used 58,153,386 gas on a local gnodev, so this
 	// is 27% headroom; a raw call with the same count used 52,696,232. It is a
@@ -39,6 +46,9 @@ const (
 
 var funcName = regexp.MustCompile(`^[A-Za-z0-9_]{1,64}$`)
 var reportHash = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+var label = regexp.MustCompile(`^[A-Za-z0-9._-]{1,32}$`)
+
+func validLabel(text string) bool { return label.MatchString(text) }
 
 // statuses accepted on chain.
 var validStatuses = map[string]bool{
@@ -168,6 +178,12 @@ func Build(req Request, opts Options) (Plan, error) {
 	}
 	if !reportHash.MatchString(req.ReportHash) {
 		return Plan{}, fmt.Errorf("publish: report hash %q must be sha256: plus 64 hex characters", req.ReportHash)
+	}
+	if !validLabel(req.ToolVersion) {
+		return Plan{}, fmt.Errorf("publish: tool version %q must be 1 to %d characters of [A-Za-z0-9._-]", req.ToolVersion, MaxLabel)
+	}
+	if !validLabel(req.Source) {
+		return Plan{}, fmt.Errorf("publish: source %q must be 1 to %d characters of [A-Za-z0-9._-]", req.Source, MaxLabel)
 	}
 
 	wire := make([]string, len(req.Funcs))

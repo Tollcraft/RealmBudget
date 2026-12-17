@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Tollcraft/RealmBudget/internal/config"
 	"github.com/Tollcraft/RealmBudget/internal/measure"
 )
 
@@ -124,5 +125,36 @@ func TestRunMeasureNodeErrorExitsEnv(t *testing.T) {
 	code := runMeasure(context.Background(), sampleConfig(150000), source, "text", "", &stdout, &stderr)
 	if code != exitEnv {
 		t.Fatalf("exit = %d, want %d", code, exitEnv)
+	}
+}
+
+// TestRunMeasureRefusesSendAndSetup proves measure never broadcasts: a call
+// with a send amount or a setup step is refused before the source runs.
+func TestRunMeasureRefusesSendAndSetup(t *testing.T) {
+	cases := []struct {
+		name string
+		edit func(*config.Call)
+	}{
+		{"send", func(c *config.Call) { c.Send = "10ugnot" }},
+		{"setup", func(c *config.Call) { c.Setup = []string{"Increment"} }},
+	}
+	for _, tc := range cases {
+		cfg := sampleConfig(150000)
+		tc.edit(&cfg.Calls[0])
+		source := &fakeSource{
+			name:    "gnodev",
+			results: []measure.Result{{Name: "Increment", Func: "Increment", Gas: 100000, Status: measure.StatusPass}},
+		}
+		var stdout, stderr bytes.Buffer
+		code := runMeasure(context.Background(), cfg, source, "text", "", &stdout, &stderr)
+		if code != exitConfig {
+			t.Errorf("%s: exit = %d, want %d; stderr=%s", tc.name, code, exitConfig, stderr.String())
+		}
+		if source.scenarios != 0 {
+			t.Errorf("%s: source ran %d times, want 0", tc.name, source.scenarios)
+		}
+		if !strings.Contains(stderr.String(), "never sends") {
+			t.Errorf("%s: stderr does not explain the refusal: %s", tc.name, stderr.String())
+		}
 	}
 }

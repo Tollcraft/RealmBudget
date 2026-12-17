@@ -61,9 +61,11 @@ func TestParseFuncsRejectsTooMany(t *testing.T) {
 
 func goodSummary() Summary {
 	return Summary{
-		Realm:      "gno.land/r/myname/myrealm",
-		Funcs:      []FuncCost{{Name: "Increment", Gas: 1678077, Max: 1700000, Status: "pass"}},
-		ReportHash: goodHash,
+		Realm:       "gno.land/r/myname/myrealm",
+		ToolVersion: "0.1.0",
+		Source:      "gnodev",
+		Funcs:       []FuncCost{{Name: "Increment", Gas: 1678077, Max: 1700000, Status: "pass"}},
+		ReportHash:  goodHash,
 	}
 }
 
@@ -139,5 +141,34 @@ func TestEscape(t *testing.T) {
 	}
 	if Escape("café") != "café" {
 		t.Error("Escape changed Unicode text")
+	}
+}
+
+func TestValidateRejectsBadLabels(t *testing.T) {
+	bad := []struct {
+		name string
+		set  func(*Summary)
+	}{
+		{"empty source", func(s *Summary) { s.Source = "" }},
+		{"empty tool version", func(s *Summary) { s.ToolVersion = "" }},
+		{"source too long", func(s *Summary) { s.Source = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }},
+		{"tool version too long", func(s *Summary) { s.ToolVersion = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }},
+		{"pipe in source", func(s *Summary) { s.Source = "a|b" }},
+		{"newline in source", func(s *Summary) { s.Source = "a\nb" }},
+		{"space in tool version", func(s *Summary) { s.ToolVersion = "0.1.0 dev" }},
+		{"markup in source", func(s *Summary) { s.Source = "<b>x" }},
+	}
+	for i := 0; i < len(bad); i++ {
+		summary := goodSummary()
+		bad[i].set(&summary)
+		if Validate(summary) {
+			t.Errorf("accepted %s", bad[i].name)
+		}
+	}
+	good := goodSummary()
+	good.Source = "mainnet"
+	good.ToolVersion = "v0.1.0_rc-1"
+	if !Validate(good) {
+		t.Error("rejected valid labels")
 	}
 }
