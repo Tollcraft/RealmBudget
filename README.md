@@ -55,10 +55,10 @@ Two facts matter for anyone comparing gas. Gas moves with the signing key (three
 
 ## Try it
 
-Requirements: Go 1.25.9, Gno v1.8.1 or newer (`gno`, `gnokey`, `gnodev`), `curl`. If `gno test` reports a missing standard library, set `GNOROOT` to a source checkout of the same version:
+Requirements: Go 1.25.9, Gno v1.9.0 (`gno`, `gnokey`, `gnodev`), `curl`. CI tests v1.9.0, which is the release mainnet runs; v1.8.1 also built and deployed the same code. If `gno test` reports a missing standard library, set `GNOROOT` to a source checkout of the same version:
 
 ```sh
-git clone --depth 1 --branch v1.8.1 https://github.com/gnolang/gno "$HOME/.gno/src"
+git clone --depth 1 --branch v1.9.0 https://github.com/gnolang/gno "$HOME/.gno/src"
 export GNOROOT=$HOME/.gno/src
 ```
 
@@ -112,7 +112,7 @@ The passphrase never touches disk: the script prompts once per deploy, pipes the
 - `--simulate only` returns no storage fee for some calls, and gas moves with the signing key, so comparisons stay same-key.
 - The scaling probe (O(n) against O(log n)) is a P2 stub and does not affect any number above.
 - Not yet done: a second publish from a different machine, and a set of third-party teams using the board.
-- The mainnet deployment (2026-12-17) and the testnet deployment (2026-12-05) were built before the 2026-12-17 label cap in `costreport.Validate`. Public Gno packages are immutable, so the repo, the tests and the package source carry the cap, while the deployed bytes still accept any `Source` and `ToolVersion`. A redeploy at a new path would carry the cap.
+- The mainnet deployment (2026-12-17) and the testnet deployment (2026-12-05) were built before the 2026-12-17 label cap in `costreport.Validate` and before the per-realm detail index in `budgetboard`. Public Gno packages are immutable, so the repo, the tests and the package source carry the cap, while the deployed bytes still accept any `Source` and `ToolVersion`, and their detail page still scans every row. A redeploy at a new path would carry both changes.
 
 ## Repository map
 

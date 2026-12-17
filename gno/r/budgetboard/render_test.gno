@@ -10,7 +10,11 @@ import (
 
 func put(realmPath, source, hash string) {
 	publisher := publisherA
-	entries[realmPath+"|"+publisher.String()] = costreport.Summary{
+	key := realmPath + "|" + publisher.String()
+	if _, exists := entries[key]; !exists {
+		byRealm[realmPath] = append(byRealm[realmPath], key)
+	}
+	entries[key] = costreport.Summary{
 		Realm:       realmPath,
 		Publisher:   publisher,
 		ToolVersion: "0.1.0",

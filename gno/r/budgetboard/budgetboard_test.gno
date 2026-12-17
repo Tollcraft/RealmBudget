@@ -1,6 +1,7 @@
 package budgetboard
 
 import (
+	"strings"
 	"testing"
 
 	"gno.land/p/realmbudget/costreport"
@@ -15,6 +16,7 @@ const (
 
 func resetBoard() {
 	entries = map[string]costreport.Summary{}
+	byRealm = map[string][]string{}
 }
 
 func publishAs(cur realm, publisher address, hash string) string {
@@ -112,5 +114,40 @@ func TestPublishRejectsBadLabels(cur realm, t *testing.T) {
 		"Increment:1:2:pass", 0, 0, hashA))
 	if len(entries) != 0 {
 		t.Errorf("stored %d entries for invalid labels", len(entries))
+	}
+}
+
+func TestPublishKeepsOneDetailRowOnOverwrite(cur realm, t *testing.T) {
+	resetBoard()
+	publishAs(cur, publisherA, hashA)
+	publishAs(cur, publisherA, hashB)
+	keys := byRealm["gno.land/r/myname/myrealm"]
+	if len(keys) != 1 {
+		t.Fatalf("index has %d keys after an overwrite, want 1", len(keys))
+	}
+	out := Render("realm/gno.land/r/myname/myrealm")
+	if got := countString(out, "## Publisher"); got != 1 {
+		t.Errorf("detail shows %d publishers, want 1:\n%s", got, out)
+	}
+}
+
+func TestIndexGrowsWithBoard(cur realm, t *testing.T) {
+	resetBoard()
+	publishAs(cur, publisherA, hashA)
+	publishAs(cur, publisherB, hashB)
+	if got := len(byRealm["gno.land/r/myname/myrealm"]); got != 2 {
+		t.Errorf("index has %d keys, want 2", got)
+	}
+}
+
+func countString(text, part string) int {
+	count := 0
+	for {
+		i := strings.Index(text, part)
+		if i < 0 {
+			return count
+		}
+		count++
+		text = text[i+len(part):]
 	}
 }

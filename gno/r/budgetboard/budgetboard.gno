@@ -19,6 +19,10 @@ import (
 // TODO(ROADMAP 2.4): replace with avl.Tree once Render needs ordering.
 var entries = map[string]costreport.Summary{}
 
+// byRealm lists the entry keys for each realm in publish order, so the detail
+// page reads only that realm's rows instead of scanning the whole board.
+var byRealm = map[string][]string{}
+
 // Publish stores one summary for the calling publisher, replacing any previous
 // entry for the same realm and caller. Arguments are plain strings (D6).
 //
@@ -45,6 +49,10 @@ func Publish(cur realm, realmPath, toolVersion, source, funcs string,
 	if lintErrors < 0 || lintWarns < 0 || !costreport.Validate(summary) {
 		return "error: invalid summary"
 	}
-	entries[realmPath+"|"+publisher.String()] = summary
+	key := realmPath + "|" + publisher.String()
+	if _, exists := entries[key]; !exists {
+		byRealm[realmPath] = append(byRealm[realmPath], key)
+	}
+	entries[key] = summary
 	return "ok"
 }

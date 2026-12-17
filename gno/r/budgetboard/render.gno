@@ -82,10 +82,10 @@ func renderDetail(realmPath string) string {
 	var b strings.Builder
 	b.WriteString("# " + costreport.Escape(realmPath) + "\n\n")
 	found := 0
-	keys := entryKeys()
+	keys := byRealm[realmPath]
 	for i := 0; i < len(keys); i++ {
-		entry := entries[keys[i]]
-		if entry.Realm != realmPath {
+		entry, ok := entries[keys[i]]
+		if !ok {
 			continue
 		}
 		found++
