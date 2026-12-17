@@ -7,21 +7,25 @@ installing anything, then five minutes with the toolchain.
 
 | What | Where |
 |------|-------|
-| Live board on testnet `onyx-1` | https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard |
-| Package on chain | https://onyx.testnets.gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport |
+| Live board on mainnet `gnoland-1` | https://gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard |
+| Mainnet package `costreport` | https://gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport |
+| Testnet board `onyx-1` | https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard |
 | Code | https://github.com/Tollcraft/RealmBudget |
 | Demo, 1:09, narrated | https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4 |
 | Landing page | https://tollcraft.github.io/RealmBudget/ |
-| Mainnet | deployment pending, see `docs/mainnet-runbook.md` |
 
-The submission needs a mainnet deployment and a mainnet link at the top of the
-Details field. That row is open in `ROADMAP.md` as 4.5 to 4.7, and the runbook
-and `scripts/mainnet-preflight.sh` are ready for the moment the key is funded.
+Mainnet is live since 2026-12-17. The package landed at height 2337998 and the
+realm at 2338002. The realm holds one proof row: the board's own `Publish`,
+measured and published from the deployer key `mykey` at height 2341770, hash
+`sha256:e8f2d286...`. The two required mainnet lines sit at the top of the
+DoraHacks Details field.
 
 ## Two minutes, no install
 
-1. Open the board. It lists one row: the board's own `Publish`, measured on
-   `onyx-1`, with `sha256:0943cbd3...`. The full report stays off chain.
+1. Open the mainnet board. It lists one row: the board's own `Publish`,
+   measured on `gnoland-1` at height 2341770, with `sha256:e8f2d286...`. The
+   full report stays off chain. The testnet board still lists its own row,
+   `sha256:0943cbd3...` from height 1643233.
 2. Open the package. It holds `ParseFuncs`, `Validate` and `Escape`, the wire
    format the CLI writes and the realm checks.
 3. Open the demo. It shows the loop: lint catches a costly `Render`, the fix is
@@ -57,8 +61,12 @@ whether each deploy path is absent, parked or live.
 |-------|--------|----------------------|
 | Package deploy | 9,026,529 gas, 7,149 bytes | local `gnodev`, 2026-12-12, `scripts/demo.sh` |
 | Realm deploy | 11,696,421 gas, 8,777 bytes | local `gnodev`, 2026-12-12 |
+| Mainnet package deploy | 8,291,997 gas, height 2337998 | `gnoland-1`, 2026-12-17 |
+| Mainnet realm deploy | 10,012,396 gas, height 2338002 | `gnoland-1`, 2026-12-17 |
 | Board `Publish`, simulated | 4,442,361 gas | `onyx-1`, 2026-12-05 |
 | Board `Publish`, transaction | 4,363,399 gas, height 1643233 | `onyx-1`, 2026-12-05 |
+| Board `Publish`, simulated | 4,442,991 gas | `gnoland-1`, 2026-12-17 |
+| Board `Publish`, transaction | 4,367,484 gas, 2,227 bytes, 322,700ugnot, height 2341770 | `gnoland-1`, 2026-12-17 |
 | Board `Publish`, 64 functions | 52,696,422 gas, 1.8% of a block | local `gnodev`, 2026-12-06 |
 | Lint RB001, fix | saves 661,086 gas | `docs/lint-rules.md` |
 | Lint RB004, fix | saves 1,908,891 gas | `docs/lint-rules.md` |
@@ -67,16 +75,18 @@ whether each deploy path is absent, parked or live.
 | TavernQuests `PostQuest` | 3,046,517 gas | local `gnodev`, reproduced 2026-12-12 |
 | RealmProof `RegisterEvidence` | 2,093,605 gas | local `gnodev`, reproduced 2026-12-12 |
 | Go tests | all pass | `go test ./...` on 2026-12-12 |
-| CI | green | GitHub Actions on `47a52b4` |
+| CI | green on Gno v1.9.0 | GitHub Actions on `6e98dde`, 2026-12-17 |
 
 ## What is real, and what is not
 
-Real: the CLI, the package and realm on `onyx-1`, a publish transaction, three
-lint rules with measured savings, a canonical report with a hash, tests, CI,
-and a reproducible local demo.
+Real: the CLI, the package and realm on testnet `onyx-1` and mainnet
+`gnoland-1`, publish transactions on both chains, three lint rules with measured
+savings, a canonical report with a hash, tests, CI, and a reproducible local
+demo.
 
-Not done yet: the mainnet deployment, and the scaling probe, which is a P2 stub
-that no claim here depends on.
+Not done yet: the scaling probe, which is a P2 stub that no claim here depends
+on. The deployed realm bytes predate the label cap and the per-realm index in
+the repo; `README.md` Limits explains that gap.
 
 The lint rules ship only when their fix measures faster. Two proposed rules,
 RB002 and RB003, were deleted because their fixes measured slower. That

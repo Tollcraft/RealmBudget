@@ -1481,7 +1481,7 @@
                 <div>
                     <a class="hero__kicker" href="#board">
                         <span class="pulse" aria-hidden="true"></span>
-                        live on onyx-1 <span aria-hidden="true">/</span> mainnet preflight ready
+                        live on gnoland-1 <span aria-hidden="true">/</span> mainnet proof row published
                     </a>
 
                     <h1 class="hero__title">
@@ -1497,12 +1497,10 @@
                     </p>
 
                     <div class="hero__ctas">
-                        <a class="btn btn--primary" href="https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard">
+                        <a class="btn btn--primary" href="https://gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard">
                             Open the live board
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
                         </a>
-                        <!-- MAINNET (ROADMAP 4.5): when gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
-                             answers, add a primary button to that link above "Open the live board". -->
                         <a class="btn btn--ghost" href="https://github.com/Tollcraft/RealmBudget#quick-start">
                             Read the quickstart
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
@@ -1655,8 +1653,8 @@
                             <li>board paginated at 20 entries</li>
                         </ul>
                         <div class="tier__foot">
-                            <span>live publish</span>
-                            <b>4,363,399 gas @ 1643233</b>
+                            <span>mainnet publish</span>
+                            <b>4,367,484 gas @ 2341770</b>
                         </div>
                     </article>
                 </div>
@@ -1794,7 +1792,26 @@
                                 <td class="num">4,442,330</td>
                                 <td><span class="status pass">pass</span></td>
                             </tr>
-                            <tr class="grp"><td colspan="4">the live board on onyx-1</td></tr>
+                            <tr class="grp"><td colspan="4">the live board on mainnet gnoland-1, 2026-12-17</td></tr>
+                            <tr>
+                                <td class="what">package <code>costreport</code>, deploy</td>
+                                <td class="where">mainnet</td>
+                                <td class="num">8,291,997</td>
+                                <td><span class="status pass">pass</span></td>
+                            </tr>
+                            <tr>
+                                <td class="what">realm <code>budgetboard</code>, deploy</td>
+                                <td class="where">mainnet</td>
+                                <td class="num">10,012,396</td>
+                                <td><span class="status pass">pass</span></td>
+                            </tr>
+                            <tr>
+                                <td class="what">board <code>Publish</code>, as a transaction</td>
+                                <td class="where">mainnet</td>
+                                <td class="num">4,367,484</td>
+                                <td><span class="status pass">pass</span></td>
+                            </tr>
+                            <tr class="grp"><td colspan="4">the live board on testnet onyx-1</td></tr>
                             <tr>
                                 <td class="what">board <code>Publish</code>, simulated</td>
                                 <td class="where">testnet</td>
@@ -1834,9 +1851,9 @@
                             <div class="panel__head"><span>working today</span><b>honest status</b></div>
                             <ul class="statuslist">
                                 <li class="yes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9 17.5 20 6.5"/></svg><span><code>init</code>, <code>lint</code>, <code>measure</code>, <code>check</code> and <code>publish</code> wired end to end</span></li>
-                                <li class="yes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9 17.5 20 6.5"/></svg><span>package and realm live on <code>onyx-1</code>, one entry published</span></li>
+                                <li class="yes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9 17.5 20 6.5"/></svg><span>package and realm live on mainnet <code>gnoland-1</code> and testnet <code>onyx-1</code>, proof row published on both</span></li>
                                 <li class="yes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9 17.5 20 6.5"/></svg><span>opt-in live test starts its own node in about 3s</span></li>
-                                <li class="no"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg><span>mainnet deployment waits on GNOT; the runbook and the one-command preflight are ready</span></li>
+                                <li class="yes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9 17.5 20 6.5"/></svg><span>mainnet proof row at height 2341770, <code>sha256:e8f2d286…</code></span></li>
                                 <li class="no"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg><span>scaling probe is a stub</span></li>
                             </ul>
                         </div>
@@ -1869,6 +1886,13 @@
                         </tr>
                         </thead>
                         <tbody>
+                        <tr>
+                            <td><em>…/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard</em></td>
+                            <td>g12z…zxa2</td>
+                            <td>mainnet</td>
+                            <td>1</td>
+                            <td class="h">sha256:e8f2…</td>
+                        </tr>
                         <tr>
                             <td><em>…/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard</em></td>
                             <td>g12z…zxa2</td>
@@ -1981,9 +2005,10 @@
                             <code>testnet</code>, so a report and a board row can name the
                             chain they came from. <code>scripts/mainnet-preflight.sh</code>
                             checks the balance, the running release and whether the packages
-                            are absent, parked or live. The mainnet deployment itself waits on
-                            GNOT, and every report records the source it used, because gas
-                            from two networks is never compared.
+                            are absent, parked or live. The package and realm are live on
+                            mainnet <code>gnoland-1</code> since 2026-12-17, and the board
+                            holds its mainnet proof row. Every report records the source it
+                            used, because gas from two networks is never compared.
                         </p></div>
                     </div>
 
@@ -2060,13 +2085,13 @@
                     <span class="strip__label">repository</span>
                     <span class="strip__value">github.com/Tollcraft/<span>RealmBudget</span></span>
                 </a>
-                <a class="strip__cell" href="https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard">
+                <a class="strip__cell" href="https://gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard">
                     <span class="strip__label">live board</span>
-                    <span class="strip__value">onyx.testnets.gno.land<span>/r/…/budgetboard</span></span>
+                    <span class="strip__value">gno.land<span>/r/…/budgetboard</span></span>
                 </a>
-                <a class="strip__cell" href="https://onyx.testnets.gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport">
+                <a class="strip__cell" href="https://gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport">
                     <span class="strip__label">package</span>
-                    <span class="strip__value">onyx.testnets.gno.land<span>/p/…/costreport</span></span>
+                    <span class="strip__value">gno.land<span>/p/…/costreport</span></span>
                 </a>
             </div>
         </div>
@@ -2122,7 +2147,7 @@
             /* ---- terminal panes ---- */
             var panes = {
                 lint: {
-                    path: "~/realmbudget &nbsp;/&nbsp; onyx-1 &nbsp;/&nbsp; lint",
+                    path: "~/realmbudget &nbsp;/&nbsp; gnoland-1 &nbsp;/&nbsp; lint",
                     ctx: "ctx: <b>RB001</b> saves 661,086 gas · <b>RB004</b> 1,908,891 · <b>RB005</b> 144,510",
                     lines: [
                         '<span class="ln cmd">realmbudget lint --config examples/realmbudget.toml</span>',
@@ -2132,23 +2157,23 @@
                     ]
                 },
                 check: {
-                    path: "~/realmbudget &nbsp;/&nbsp; onyx-1 &nbsp;/&nbsp; check",
-                    ctx: "ctx: gno.land/r/…/budgetboard · <b>Publish</b> · source testnet",
+                    path: "~/realmbudget &nbsp;/&nbsp; gnoland-1 &nbsp;/&nbsp; measure",
+                    ctx: "ctx: gno.land/r/…/budgetboard · <b>Publish</b> · source mainnet",
                     lines: [
-                        '<span class="ln cmd">realmbudget check --config live.toml</span>',
-                        '<span class="ln dim">&gt; measuring 1 call on testnet … done 4.4s</span>',
-                        '<span class="ln">Publish     <span class="am">4,442,361</span> gas   budget 20,000,000   <span class="ok">pass</span></span>',
-                        '<span class="ln dim">report sha256:0943cbd3…  · exit <span class="ok">0</span></span>'
+                        '<span class="ln cmd">realmbudget measure --config mainnet.toml</span>',
+                        '<span class="ln dim">&gt; simulating 1 call on mainnet … done 4.4s</span>',
+                        '<span class="ln">Publish     <span class="am">4,442,991</span> gas   budget 20,000,000   <span class="ok">pass</span></span>',
+                        '<span class="ln dim">report sha256:e8f2d286…  · exit <span class="ok">0</span></span>'
                     ]
                 },
                 publish: {
-                    path: "~/realmbudget &nbsp;/&nbsp; onyx-1 &nbsp;/&nbsp; publish",
-                    ctx: "ctx: board <b>g12z…zxa2</b> · row written at height <b>1643233</b>",
+                    path: "~/realmbudget &nbsp;/&nbsp; gnoland-1 &nbsp;/&nbsp; publish",
+                    ctx: "ctx: board <b>g12z…zxa2</b> · mainnet row at height <b>2341770</b>",
                     lines: [
-                        '<span class="ln cmd">realmbudget publish --report report.json</span>',
-                        '<span class="ln dim">&gt; 1 function, 1 hash, source testnet</span>',
-                        '<span class="ln"><span class="ok">ok</span> · 4,363,399 gas · 2,227 bytes · 222,700ugnot</span>',
-                        '<span class="ln">board lists 1 entry · <span class="am">sha256:0943cbd3…</span></span>'
+                        '<span class="ln cmd">realmbudget publish --config mainnet.toml --report report.json</span>',
+                        '<span class="ln dim">&gt; 1 function, 1 hash, source mainnet</span>',
+                        '<span class="ln"><span class="ok">ok</span> · 4,367,484 gas · 2,227 bytes · 322,700ugnot</span>',
+                        '<span class="ln">board lists 1 entry · <span class="am">sha256:e8f2d286…</span></span>'
                     ]
                 }
             };

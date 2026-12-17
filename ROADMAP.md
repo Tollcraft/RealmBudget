@@ -1,6 +1,6 @@
 # ROADMAP: RealmBudget
 
-Last updated: 2026-12-06 | Submission closes: 2026-12-18 01:00 UTC (02:00 WAT) | Our submit date: 2026-12-16
+Last updated: 2026-12-17 | Submission closes: 2026-12-18 01:00 UTC (02:00 WAT) | Our submit date: 2026-12-16
 
 > **ROADMAP RULE (mandatory for everyone, human or agent):** this file is updated on every contribution, in the same commit or pull request as the change. Tick finished tasks, add newly discovered work, update the progress table, and append a line to the progress log. A change without a roadmap update is not finished. See "How to update this file" at the bottom.
 
@@ -16,10 +16,10 @@ Definition of 100% readiness: every P0 task in phases 0 to 4 is done, the submis
 | 1 CLI core | Dec 5 to 9 | 15 / 15 | 56.5 | Done |
 | 2 On chain | Dec 8 to 12 | 10 / 10 | 36 | Done |
 | 3 Polish and docs | Dec 12 to 15 | 9 / 9 | 19.5 | Done |
-| 4 Submission | Dec 15 to 17 | 4 / 9 | 9 | In progress |
-| **Total** | | **47 / 57** | **133.5** | **82%** |
+| 4 Submission | Dec 15 to 17 | 6 / 9 | 9 | In progress |
+| **Total** | | **49 / 57** | **133.5** | **85%** |
 
-Readiness % = P0 tasks done divided by the P0 tasks in phases 0 to 4 (57), rounded down. Recompute on every update: 47 / 57 = 82%. The denominator moved on 2026-12-12 when the mainnet work (4.5 to 4.7) and the measure and demo rows (1.14, 1.15, 3.11) were added. The mainnet rows are open, which is why the percentage fell while the product improved.
+Readiness % = P0 tasks done divided by the P0 tasks in phases 0 to 4 (57), rounded down. Recompute on every update: 49 / 57 = 85%. The denominator moved on 2026-12-12 when the mainnet work (4.5 to 4.7) and the measure and demo rows (1.14, 1.15, 3.11) were added. The mainnet rows were open until 2026-12-17, which is why the percentage fell while the product improved; 4.5 and 4.6 are now ticked.
 
 Effort check: 82 P0 hours across the 13 days from Dec 3 to Dec 16 is about 6.3 hours a day, with no slack for toolchain surprises. If the real pace is lower, use the cut list (section 4) early, not at the end.
 
@@ -126,9 +126,9 @@ Hackathon requirements checklist: live testnet deployment with link; live mainne
 | [x] | 4.2 | Repo public; license present; scan history for secrets | P0 | 1 | 3.9 | Done 2026-12-06: the GitHub API reports `private=false` and Apache-2.0; no key or env file is tracked; a pattern scan of HEAD and all history found no keys or tokens (the only `realmbudget-demo` hits are the video filename) |
 | [ ] | 4.3 | Submit on DoraHacks with description, deployment link, repo, video (**by Dec 16**) | P0 | 1.5 | 4.1, 4.2 | Submission visible and in the right status |
 | [ ] | 4.4 | Final check on Dec 17: every link opens, testnet alive | P0 | 0.5 | 4.3 | Checked and logged |
-| [ ] | 4.5 | Deploy `costreport` and `budgetboard` on mainnet `gnoland-1` | P0 | 1.5 | 2.5a | `https://gno.land/r/<deployer>/budgetboard` returns 200. Blocked: the owner key holds 0 GNOT on mainnet and there is no faucet; the estimate is about 2 GNOT, see `docs/mainnet-runbook.md` |
-| [ ] | 4.6 | Publish on mainnet with `source = "mainnet"`, so the board shows a mainnet row | P0 | 0.5 | 4.5, 1.14 | The board lists the row with its hash |
-| [ ] | 4.7 | Put the mainnet link at the top of the Details field and in the README `## Live` section | P0 | 0.5 | 4.5, 4.3 | The two `Mainnet` lines sit at the top of Details, saved before 2026-12-18 01:00 UTC |
+| [x] | 4.5 | Deploy `costreport` and `budgetboard` on mainnet `gnoland-1` | P0 | 1.5 | 2.5a | Done 2026-12-17: `costreport` at height 2337998 (8,291,997 gas) and `budgetboard` at 2338002 (10,012,396 gas), both from `mykey` and live under the deployer path; both pages return 200 |
+| [x] | 4.6 | Publish on mainnet with `source = "mainnet"`, so the board shows a mainnet row | P0 | 0.5 | 4.5, 1.14 | Done 2026-12-17: the board lists one `mainnet` row at height 2341770 with `sha256:e8f2d286...`; the transaction used 4,367,484 gas and cost 322,700ugnot (A34) |
+| [ ] | 4.7 | Put the mainnet link at the top of the Details field and in the README `## Live` section | P0 | 0.5 | 4.5, 4.3 | README, judge guide, site and `docs/buidl-details.txt` now carry the live mainnet links. Left: paste the two `Mainnet` lines into BUIDL 54257 Details and save before 2026-12-18 01:00 UTC |
 | [x] | 4.8 | `scripts/mainnet-preflight.sh`: one command that checks the balance, the chain version and the deploy paths, then deploys and waits for the package to be enabled | P0 | 1.5 | 4.5, 1.15 | Done 2026-12-12: checks gnokey, the RPC and its chain id, the release from `UPGRADES.md` against `gnokey version`, the balance against `--min-gnot`, and each path as absent, parked (`vm/qinertpaths`) or live (`vm/qrender`). `--deploy` runs `deploy.sh` only after the checks pass and polls the realm for 90 seconds. Tested against mainnet: a zero balance fails the run with exit 1, `--min-gnot 0` passes, and the parked match was verified against the 117 paths the chain lists |
 
 ### Phase 5: After submission (not counted in readiness)
@@ -279,3 +279,4 @@ Do all of these in the same commit as your change:
 | 2026-12-17 | Pre-launch review fixes. Publish default fee 1,000,000 to 100,000ugnot (D20), and deploy.sh default the same. `measure` refuses `send` and `setup` and exits 2 before the source runs, with a test. `Validate` caps Source and ToolVersion at 32 bytes of `[A-Za-z0-9._-]`, with tests in costreport and budgetboard; publish mirrors the check. deploy.sh and preflight report a parked realm from `vm/qpkgmeta_json` and exit 0 (A30); preflight prints `--insecure-password-stdin` and calls deploy.sh by its own path. go test, go vet and gno test pass. README rewritten for judges. | agent |
 | 2026-12-17 | Next review items. A31: mainnet `Block.MaxGas` is 3,000,000,000, so the 1,000,000,000 default gas wanted for `measure` fits; no change. A32: added `TestRenderOrderIsStable` to `render_test.gno` and corrected the `entryKeys` comment; it proves stability, not insertion order. Pinned all GitHub Actions to commit SHAs. Recorded that the deployed mainnet and testnet bytes predate the label cap (D20). Detail-page index deferred: the deployed realm cannot change in place. | agent |
 | 2026-12-17 | Review items 8 and 16. Added `byRealm` to `budgetboard` so the detail page reads one realm's rows; tests cover overwrite keeping one row and index growth. Tested the repo on Gno v1.9.0 (A33) and moved CI to v1.9.0. Recorded the deployed-bytes gap for the index too (D21). | agent |
+| 2026-12-17 | Mainnet is live and has its proof row. Both packages show `live` in `vm/qpkgmeta_json` and return 200. `publish` from `mainnet.toml` landed at height 2341770: simulation 4,442,991 gas, transaction 4,367,484 gas, 2,227 bytes, 322,700ugnot total, hash `sha256:e8f2d286...` (A34). Pointed README, judge guide, landing page links and terminal panes, submission pack and BUIDL Details draft at the mainnet board and package. Ticked 4.5 and 4.6. Open: 4.7 Details paste by the owner (the file is ready) and 4.3/4.4. Total 49/57, readiness 85%. | agent |

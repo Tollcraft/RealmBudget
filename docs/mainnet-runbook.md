@@ -184,6 +184,11 @@ attempt if a transaction fails.
    A row labelled `mainnet` should appear on the board. That row is the proof
    the tool works against mainnet, and it is the row a judge sees first.
 
+   Done 2026-12-17. `measure` reported 4,442,991 gas and hash
+   `sha256:e8f2d286...`. `publish` landed at height 2341770: 4,367,484 gas,
+   storage 2,227 bytes, storage fee 222,700ugnot, gas fee 100,000ugnot, total
+   322,700ugnot. The board page shows the row with source `mainnet` (A34).
+
 5. Add these two lines at the top of the Details field, in this exact form
    (organizer update, 2026-12-11):
 

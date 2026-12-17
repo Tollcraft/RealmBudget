@@ -21,12 +21,12 @@ The board stores one row per realm and publisher: per-function gas, the status, 
 
 | What | Where | Proof |
 |------|-------|-------|
-| Mainnet realm `gnoland-1` | https://gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard | deployed 2026-12-17 at height 2338002, 10,012,396 gas |
-| Mainnet package `gnoland-1` | https://gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport | height 2337998, 8,291,997 gas |
+| Mainnet realm `gnoland-1` | https://gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard | live since 2026-12-17; own `Publish` row at height 2341770, hash `sha256:e8f2d286...` |
+| Mainnet package `gnoland-1` | https://gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport | live since 2026-12-17 |
 | Testnet board `onyx-1` | https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard | live since 2026-12-05, first row published at height 1643233 |
 | Testnet package `onyx-1` | https://onyx.testnets.gno.land/p/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/costreport | live since 2026-12-05 |
 
-Mainnet runtime detail: `gnoland-1` parks new code until an approvals oracle enables it, about 920 blocks after submit (about 90 minutes). That was measured on five packages in the same window and recorded in `docs/assumptions.md` (A29). The mainnet deploy was submitted 2026-12-17; if the page answers 404, the oracle has not reached it yet, and no other failure is known.
+Mainnet runtime detail: `gnoland-1` parks new code until an approvals oracle enables it, about 920 blocks after submit (about 90 minutes). That was measured on five packages in the same window and recorded in `docs/assumptions.md` (A29). The deploy landed at heights 2337998 and 2338002, and both pages answer 200 since 2026-12-17. The mainnet board holds one proof row: the board's own `Publish`, measured and published from the deployer key `mykey` at height 2341770.
 
 ## Why this entry fits the judging criteria
 
@@ -43,6 +43,8 @@ Mainnet runtime detail: `gnoland-1` parks new code until an approvals oracle ena
 |------|--------|-------|
 | Board `Publish`, simulated | 4,442,361 gas under a 20,000,000 budget | `onyx-1`, 2026-12-05 |
 | Board `Publish`, real transaction | 4,363,399 gas, 2,227 bytes, 222,700ugnot deposit | `onyx-1`, height 1643233 |
+| Board `Publish`, simulated on mainnet | 4,442,991 gas under a 20,000,000 budget | `gnoland-1`, 2026-12-17 |
+| Board `Publish`, mainnet transaction | 4,367,484 gas, 2,227 bytes, 222,700ugnot deposit, 322,700ugnot total | `gnoland-1`, height 2341770 |
 | 64-function entry, simulated | 52,696,422 gas (1.8% of the 3,000,000,000 block limit) | local `gnodev` |
 | 64-call report through `publish` | 58,153,386 gas, 64 rows rendered | local `gnodev`, height 7 |
 | Realm deploy | 10,012,313 gas on testnet, 10,012,396 on mainnet | heights 1643001, 2338002 |

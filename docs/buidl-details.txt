@@ -1,6 +1,6 @@
-Mainnet deployment link: pending. The deploy waits on GNOT, and the preflight is ready. The testnet board below is live.
+Mainnet deployment link: https://gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
 
-Mainnet realm or package path: gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard (live on onyx-1, same path on mainnet after the deploy)
+Mainnet realm or package path: gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
 
 RealmBudget is a cost-regression toolkit for Gno realms. A realm's gas cost depends on its stored state and its arguments, so a change that looks harmless can charge every caller more. RealmBudget makes that cost visible before it ships.
 
@@ -10,10 +10,10 @@ Three lint rules ship, and each one ships only because its fix was measured to s
 
 `realmbudget publish` sends the per-function numbers and the SHA-256 of the full report to the budgetboard realm. One entry per realm and publisher, no history, no admin. The full report stays in the repository; the hash ties the on-chain numbers to it without paying chain storage for the whole file.
 
-The package and realm are live on the Onyx testnet, in the deployer's namespace, deployed by `scripts/deploy.sh`, which stages copies, rewrites module paths and skips what is already live. There is one command for mainnet: `./scripts/mainnet-preflight.sh --key mykey --deploy` checks the GNOT balance, the running chain release and whether each path is absent, parked or live before it spends anything.
+The package and realm are live on mainnet (deployed 2026-12-17) and on the Onyx testnet, in the deployer's namespace. The mainnet board holds one proof row: the board's own `Publish`, measured and published at height 2341770 with hash `sha256:e8f2d286...`.
 
 Every Gno fact in the repository was checked by running it and is recorded in docs/assumptions.md. The decision log is in ARCHITECTURE.md. The roadmap records the evidence for each task, including the measurements of three other builders' realms: TavernLedger 2,815,835 gas, TavernQuests 3,046,517 and RealmProof 2,093,605, reproducible with `./scripts/third-party-bench.sh`.
 
 Known limits: the board is a latest-value board, not a history or a ranking; simulated gas differs with the signing key, so the live test compares same-key runs; the tool can only measure crossing calls.
 
-Repo: https://github.com/Tollcraft/RealmBudget Testnet board: https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard Judge guide: https://github.com/Tollcraft/RealmBudget/blob/main/docs/judge-guide.md Demo video: https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4
+Repo: https://github.com/Tollcraft/RealmBudget Mainnet board: https://gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard Testnet board: https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard Judge guide: https://github.com/Tollcraft/RealmBudget/blob/main/docs/judge-guide.md Demo video: https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4

@@ -14,7 +14,7 @@ close 2026-12-18 01:00 UTC.
 | Public repository | yes, `https://github.com/Tollcraft/RealmBudget`, public, Apache 2.0 |
 | README | yes, honest status, quickstart, checklist |
 | Genuine Gno component | `gno/p/costreport` and `gno/r/budgetboard` |
-| Live mainnet deployment | no: chain `gnoland-1`, pair `gno.land/r/<deployer>/budgetboard` returns 404; runbook in `docs/mainnet-runbook.md` |
+| Live mainnet deployment | yes since 2026-12-17: `costreport` at height 2337998, `budgetboard` at 2338002, both return 200; the board holds one `mainnet` proof row from height 2341770 with `sha256:e8f2d286...` |
 | Live testnet deployment | yes, the realm is live at https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard; the board has 1 entry with `sha256:0943cbd3...` |
 | Demo video | `site/assets/realmbudget-demo.mp4` (1:09, 1920x1080, 30 fps, narrated), the CLI walkthrough from `docs/demo-script.md`; played on the landing page and at https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4 |
 | Short description | in the README checklist |
@@ -128,8 +128,8 @@ A cost-regression tool for Gno realms: budget gas per call, catch regressions, p
 Full description:
 
 ```markdown
-Mainnet deployment link: PENDING, filled after the deploy.
-Mainnet realm or package path: PENDING, filled after the deploy.
+Mainnet deployment link: https://gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
+Mainnet realm or package path: gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
 
 RealmBudget is a cost-regression toolkit for Gno realms. A realm's gas cost
 depends on its stored state and its arguments, so a change that looks harmless
@@ -153,12 +153,11 @@ report to the budgetboard realm. One entry per realm and publisher, no history,
 no admin. The full report stays in the repository; the hash ties the on-chain
 numbers to it without paying chain storage for the whole file.
 
-The package and realm are live on the Onyx testnet, in the deployer's
-namespace, deployed by `scripts/deploy.sh`, which stages copies, rewrites module
-paths and skips what is already live. There is one command for mainnet:
-`./scripts/mainnet-preflight.sh --key mykey --deploy` checks the GNOT balance,
-the running chain release and whether each path is absent, parked or live before
-it spends anything.
+The package and realm are live on mainnet `gnoland-1` (deployed 2026-12-17)
+and on the Onyx testnet, in the deployer's namespace, deployed by
+`scripts/deploy.sh`, which stages copies, rewrites module paths and skips what
+is already live. The mainnet board holds one proof row: the board's own
+`Publish`, measured and published at height 2341770.
 
 Every Gno fact in the repository was checked by running it and is recorded in
 docs/assumptions.md. The decision log is in ARCHITECTURE.md. The roadmap records
@@ -171,6 +170,7 @@ simulated gas differs with the signing key, so the live test compares same-key
 runs; the tool can only measure crossing calls.
 
 Repo: https://github.com/Tollcraft/RealmBudget
+Mainnet board: https://gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
 Testnet board: https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
 Judge guide: https://github.com/Tollcraft/RealmBudget/blob/main/docs/judge-guide.md
 Demo video: https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4
@@ -188,10 +188,10 @@ Demo video:
 https://tollcraft.github.io/RealmBudget/assets/realmbudget-demo.mp4
 ```
 
-Live testnet deployment:
+Live mainnet deployment:
 
 ```
-https://onyx.testnets.gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
+https://gno.land/r/g12z38247rp6acgmyfzd20lqxn0ja8w0ggzztxa2/budgetboard
 ```
 
 Tags: `Gno`, `Go`, `Smart Contracts`, `Developer Tools`, `Testing`, `Gas`
